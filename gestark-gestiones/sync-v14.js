@@ -243,7 +243,7 @@ async function changeTrash(id,restoring,expected){
   if(epoch!==token)return;
   const msg=committed?'Operación guardada. Recarga para actualizar la bandeja.':'No se confirmó la operación. Revisa la conexión, los permisos o posibles cambios simultáneos.';
   trashStatus.textContent=msg;toast(msg);
-  if(committed){trashReady=false;trashError=true;fail(e);}
+  if(committed){trashReady=false;trashError=true;blocked=true;setLocked('Operación confirmada en Firebase. Recarga esta página para actualizar la bandeja.');}
  }finally{
   if(epoch===token){trashBusy=false;if(ready&&!blocked)shell.inert=false;showTrashRows();}
  }
