@@ -71,6 +71,25 @@ async function listDocs(collection,token,fields=[]){
  }while(next);
  return items;
 }
+// Filtrar en Firestore sólo los dispositivos con la preferencia activada.
+// La prueba manual mantiene la lista completa. Si la consulta no está disponible,
+// conservar el listado original y el filtro local del envío.
+async function listSubscriptions(mode,token,request=fetch,fallback=listDocs){
+ const collection='gestark_push_subscriptions_v1';
+ const fields=['uid','endpoint','p256dh','auth','checklistEnabled','ordersEnabled'];
+ const field=mode==='checklist_1230'?'checklistEnabled':mode.startsWith('orders_')?'ordersEnabled':null;
+ if(!field)return fallback(collection,token,fields);
+ try{
+  const structuredQuery={select:{fields:fields.map(fieldPath=>({fieldPath}))},from:[{collectionId:collection}],where:{fieldFilter:{field:{fieldPath:field},op:'EQUAL',value:{booleanValue:true}}}};
+  const resp=await request(BASE+':runQuery',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({structuredQuery})});
+  const rows=await resp.json();
+  if(!resp.ok||!Array.isArray(rows)||rows.length===0||rows.some(r=>!r||r.error||(!r.document&&!r.readTime&&!r.done)))throw Error('Respuesta de consulta no válida');
+  return rows.filter(r=>r.document).map(r=>decodeDoc(r.document)).filter(x=>x[field]===true);
+ }catch(e){
+  console.warn('Consulta de preferencias no disponible; se conserva el listado completo.');
+  return fallback(collection,token,fields);
+ }
+}
 async function main(env=process.env){
  const mode=modeFromEvent(env),now=localTime();
  if(!mode){console.log('No hay horario seleccionado; se omite ejecución.');return;}
@@ -88,7 +107,7 @@ async function main(env=process.env){
   console.log('O.F. pendientes contabilizadas:',count);
   if(!count){console.log('No hay O.F. por cerrar: no se enviarán notificaciones.');return;}
  }
- const subscribed=(await listDocs('gestark_push_subscriptions_v1',token,['uid','endpoint','p256dh','auth','checklistEnabled','ordersEnabled'])).filter(x=>x && typeof x.endpoint==='string' && x.uid);
+ const subscribed=(await listSubscriptions(mode,token)).filter(x=>x && typeof x.endpoint==='string' && x.uid);
  if(!subscribed.length){console.log('No hay dispositivos suscritos.');return;}
  const body=mode==='prueba'?'Prueba de Gestark: el sistema de notificaciones está funcionando.':
   mode==='checklist_1230'?'Recuerda enviar el Checklist diario antes de las 13:00.':
@@ -119,4 +138,4 @@ async function main(env=process.env){
  if(failed && !ok)process.exitCode=1;
 }
 if(fileURLToPath(import.meta.url)===path.resolve(process.argv[1]||'')){main().catch(e=>{console.error('Gestark Push:',e.message||e);process.exitCode=1;});}
-export {fromFirestore,decodeDoc,pendingOF,validEndpoint,modeFromEvent,localTime,main};
+export {fromFirestore,decodeDoc,pendingOF,validEndpoint,modeFromEvent,localTime,listSubscriptions,main};
