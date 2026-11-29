@@ -30,7 +30,7 @@ const history=()=>{const a=readJSON(HISTORY,[]);return Array.isArray(a)?a:[]};
 const random=()=>crypto.randomUUID?.()||('s'+Date.now()+'_'+Math.random().toString(36).slice(2));
 let client=null,remote=[],rosters=new Map(),outbox=[],sending=false,server=false,rostersReady=false,lastDraft=local();
 let sessionId=localStorage.getItem(sessionKey)||'',poll=null,watching=false,banner=null,statusLine=null;
-let lastJSON=JSON.stringify(lastDraft),busyDelete=new Set(),restoring=false,syncError='',nextRetryAt=0;
+let lastJSON=JSON.stringify(lastDraft),busyDelete=new Set(),deleteRetry=new Map(),restoring=false,syncError='',nextRetryAt=0;
 function saveOutbox(){try{localStorage.setItem(outboxKey,JSON.stringify(outbox));return true}catch(e){setStatus('ALERTA: No se pudo guardar cola de respaldo. No cierres la aplicación.',true);return false}}
 function enqueue(id,record){
  const previous=outbox.slice();outbox=outbox.filter(x=>x.id!==id);
@@ -141,7 +141,7 @@ async function flush(){
 async function cleanup(){
  if(!client||!rostersReady||!server)return;
  for(const r of remote){
-  if(r.ownerUid!==user.uid||r.state!=='awaiting-cloud'||!r.entryId||busyDelete.has(r.id))continue;
+  if(r.ownerUid!==user.uid||r.state!=='awaiting-cloud'||!r.entryId||busyDelete.has(r.id)||Date.now()<(deleteRetry.get(r.id)||0))continue;
   const roster=rosters.get(r.entryId);
   if(!roster||roster.deleted===true)continue;
   const saved=new Set((roster.orders||[]).map(x=>x.of));
@@ -149,8 +149,8 @@ async function cleanup(){
   const ref=cleanClientRef(r.clientRef);if(ref&&cleanClientRef(roster.clientRef)?.id!==ref.id)continue;
   if(outbox.some(x=>x.id===r.id))continue;
   busyDelete.add(r.id);
-  try{await client.fs.deleteDoc(client.fs.doc(client.db,DRAFTS,r.id))}
-  catch(e){console.warn('Gestark: comprobación de borrador confirmado',e)}
+  try{await client.fs.deleteDoc(client.fs.doc(client.db,DRAFTS,r.id));deleteRetry.delete(r.id)}
+  catch(e){deleteRetry.set(r.id,Date.now()+30000);console.warn('Gestark: comprobación de borrador confirmado',e)}
   finally{busyDelete.delete(r.id)}
  }
 }
@@ -180,7 +180,7 @@ async function start(){
   await auth.authStateReady();if(auth.currentUser?.uid!==user.uid)throw Error('El usuario Firebase no coincide con la sesión');
   client={db:fs.getFirestore(app),fs};
   fs.onSnapshot(fs.query(fs.collection(client.db,DRAFTS),fs.where('ownerUid','==',user.uid)),{includeMetadataChanges:true},snap=>{
-   server=!snap.metadata.fromCache;
+   server=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;
    remote=snap.docs.map(d=>({id:d.id,...d.data()}));
    // Finalizaciones locales anteriores al inicio del módulo: detectarlas y
    // esperar hasta que la nómina de Firebase confirme su incorporación.
@@ -193,7 +193,7 @@ async function start(){
    updateUI();void cleanup();
   },e=>{server=false;setStatus('⚠ No se pudieron consultar borradores en Firebase: '+(e.code||e.message),true)});
   fs.onSnapshot(fs.collection(client.db,ROSTERS),{includeMetadataChanges:true},snap=>{
-   rostersReady=!snap.metadata.fromCache;
+   rostersReady=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;
    rosters=new Map(snap.docs.map(d=>[d.id,d.data()]));void cleanup();
   },e=>{rostersReady=false;console.warn('Gestark: nómina no disponible para confirmar borradores',e)});
   void flush();updateUI();

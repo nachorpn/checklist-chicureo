@@ -60,10 +60,10 @@ async function authToken(email,password){
  const obj=await resp.json();if(!resp.ok||!obj.idToken)throw Error('No se pudo iniciar sesión con la cuenta notificador de Firebase ('+String(obj.error?.message||resp.status)+').');
  return obj.idToken;
 }
-async function listDocs(collection,token){
+async function listDocs(collection,token,fields=[]){
  let next='',items=[],pages=0;
  do{
-  const url=new URL(`${BASE}/${collection}`);url.searchParams.set('pageSize','200');if(next)url.searchParams.set('pageToken',next);
+  const url=new URL(`${BASE}/${collection}`);url.searchParams.set('pageSize','200');for(const field of fields)url.searchParams.append('mask.fieldPaths',field);if(next)url.searchParams.set('pageToken',next);
   const resp=await fetch(url,{headers:{Authorization:'Bearer '+token}});const obj=await resp.json();
   if(!resp.ok)throw Error('Firestore '+collection+': '+String(obj.error?.message||resp.status));
   items.push(...(obj.documents||[]).map(decodeDoc));next=obj.nextPageToken||'';
@@ -83,12 +83,12 @@ async function main(env=process.env){
  const token=await authToken(env.GESTARK_NOTIFIER_EMAIL,env.GESTARK_NOTIFIER_PASSWORD);
  let count=0;
  if(mode.startsWith('orders_')){
-  const rosters=await listDocs('gestark_client_deliveries_v1',token);
+  const rosters=await listDocs('gestark_client_deliveries_v1',token,['deleted','orders','closures']);
   count=pendingOF(rosters);
   console.log('O.F. pendientes contabilizadas:',count);
   if(!count){console.log('No hay O.F. por cerrar: no se enviarán notificaciones.');return;}
  }
- const subscribed=(await listDocs('gestark_push_subscriptions_v1',token)).filter(x=>x && typeof x.endpoint==='string' && x.uid);
+ const subscribed=(await listDocs('gestark_push_subscriptions_v1',token,['uid','endpoint','p256dh','auth','checklistEnabled','ordersEnabled'])).filter(x=>x && typeof x.endpoint==='string' && x.uid);
  if(!subscribed.length){console.log('No hay dispositivos suscritos.');return;}
  const body=mode==='prueba'?'Prueba de Gestark: el sistema de notificaciones está funcionando.':
   mode==='checklist_1230'?'Recuerda enviar el Checklist diario antes de las 13:00.':

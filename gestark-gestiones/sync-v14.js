@@ -193,7 +193,7 @@ function showTrashRows(){
 function startTrash(token){
  if(!isTrashAdmin()){trashButtons();return;}
  trashButtons();
- trashUnsub=F.onSnapshot(F.collection(db,TRASH_COL),{includeMetadataChanges:true},s=>{
+ trashUnsub=F.onSnapshot(F.query(F.collection(db,TRASH_COL),F.where('deleted','==',true)),{includeMetadataChanges:true},s=>{
   if(token!==epoch||s.metadata.fromCache||s.metadata.hasPendingWrites)return;
   trashRows=new Map(s.docs.map(d=>[d.id,d.data()]));trashReady=true;trashError=false;showTrashRows();
  },e=>{if(token!==epoch)return;console.warn('Gestark papelera',e);trashRows.clear();trashReady=false;trashError=true;trashStatus.textContent='No se pudo consultar la papelera. Comprueba las reglas de Firebase.';showTrashRows();});
@@ -231,7 +231,7 @@ async function changeTrash(id,restoring,expected){
   });
   committed=true;
   if(epoch!==token)return;
-  const [liveSnap,archiveSnap]=await Promise.all([F.getDocsFromServer(F.collection(db,COL)),F.getDocsFromServer(F.collection(db,TRASH_COL))]);
+  const [liveSnap,archiveSnap]=await Promise.all([F.getDocsFromServer(F.collection(db,COL)),F.getDocsFromServer(F.query(F.collection(db,TRASH_COL),F.where('deleted','==',true)))]);
   if(epoch!==token)return;
   remote=snapshotCases(liveSnap);reconcile();
   trashRows=new Map(archiveSnap.docs.map(d=>[d.id,d.data()]));

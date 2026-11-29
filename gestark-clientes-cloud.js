@@ -26,6 +26,7 @@ let client = null, remote = new Map(), known = {}, queue = [], serverReady = fal
 let syncing = false, applyingRemote = false, stopped = false, queueDurable = true, notifyError = '';
 let rawSetItem = Storage.prototype.setItem;
 let lastSnapshotFromCache = true;
+let retryAfter=0;
 let indicator = null;
 const safeJSON = (str, fallback) => { try { const v = JSON.parse(str); return v && typeof v === 'object' ? v : fallback; } catch { return fallback; } };
 function localArr(key){const r=safeJSON(localStorage.getItem(key),[]);return Array.isArray(r)?r:[]}
@@ -59,7 +60,7 @@ function makeStatus() {
  message.textContent='Preparando sincronización…';
  const retry=document.createElement('button');retry.type='button';retry.textContent='Sincronizar';retry.title='Enviar registros pendientes, conservando los datos locales';
  retry.style.cssText='border:1px solid #bfd8ca;background:white;color:#206247;border-radius:8px;padding:6px 10px;font:700 11px system-ui';
- retry.addEventListener('click',()=>{captureLocalChanges();if(!serverReady){location.reload();return}notifyError='';showProgress();void flush()});
+ retry.addEventListener('click',()=>{retryAfter=0;if(!queueDurable&&!saveQueue())return;captureLocalChanges();if(!serverReady){location.reload();return}notifyError='';showProgress();void flush()});
  const backup=document.createElement('button');backup.type='button';backup.textContent='Respaldo';backup.title='Guardar respaldo local de nóminas, cierres y cambios pendientes';
  backup.style.cssText='border:1px solid #bfd8ca;background:white;color:#206247;border-radius:8px;padding:6px 10px;font:700 11px system-ui';
  backup.addEventListener('click',exportBackup);
@@ -268,7 +269,7 @@ async function uploadRemoval(op){
  });return returned;
 }
 async function flush(){
- if(syncing||!serverReady||!client||stopped||!navigator.onLine)return;
+ if(syncing||!serverReady||!client||stopped||!navigator.onLine||!queueDurable||Date.now()<retryAfter)return;
  syncing=true;
  try {
   while(queue.length&&serverReady&&navigator.onLine&&!stopped){
@@ -278,8 +279,11 @@ async function flush(){
     if(op.type==='create'){known[op.id]=true;saveKnown()}
     if(returned)remote.set(op.id,returned);
     // Quitar sólo la operación confirmada; preserva otras agregadas mientras se esperaba la red.
-    queue.shift();saveQueue();notifyError='';reflectRemote();showProgress();
+    queue=queue.filter(item=>item.nonce!==op.nonce);
+    if(!saveQueue())break;
+    notifyError='';reflectRemote();showProgress();
    } catch(error){
+    retryAfter=Date.now()+30000;
     const code=error?.code||'';
     notifyError=code==='permission-denied'?'Firebase rechazó el acceso a Entregas clientes. Revisa las reglas de Firestore.':
       code==='unavailable'?'Sin conexión. Los cambios siguen guardados en este dispositivo.':
@@ -302,7 +306,7 @@ async function boot(){
  observeLocalChanges();
  const oldCount=prepareLegacy();
  if(oldCount)setStatus('Preparando '+oldCount+' retiro(s) guardados en este dispositivo…',true);
- window.addEventListener('online',()=>{captureLocalChanges();notifyError='';showProgress();void flush()});
+ window.addEventListener('online',()=>{retryAfter=0;captureLocalChanges();notifyError='';showProgress();void flush()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){captureLocalChanges();showProgress();void flush()}});
  // No cerrar el listener en pagehide: Safari puede suspender y restaurar una PWA.
  // Si el documento se destruye, el navegador libera sus listeners automáticamente.
@@ -325,7 +329,7 @@ async function boot(){
    lastSnapshotFromCache=snapshot.metadata.fromCache;
    serverReady=!lastSnapshotFromCache;
    remote=new Map(snapshot.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
-   if(serverReady){if(queueDurable)notifyError='';reflectRemote();void flush()}
+   if(serverReady){if(queueDurable&&Date.now()>=retryAfter)notifyError='';reflectRemote();void flush()}
    showProgress();
   },error=>{
    serverReady=false;notifyError=error?.code==='permission-denied'?'Sin permiso para consultar Entregas clientes: añade las reglas indicadas.':'Error de sincronización: '+String(error?.message||error);
@@ -336,6 +340,6 @@ async function boot(){
  }
 }
 // Permite probar de forma local la integración sin exponer credenciales ni SDKs.
-if (typeof window!=='undefined') window.GestarkClientsCloud={version:VERSION,status:()=>({ready:serverReady,pending:queue.length,lastSnapshotFromCache}),retry:()=>{captureLocalChanges();notifyError='';showProgress();void flush()}};
+if (typeof window!=='undefined') window.GestarkClientsCloud={version:VERSION,status:()=>({ready:serverReady,pending:queue.length,lastSnapshotFromCache}),retry:()=>{retryAfter=0;if(!queueDurable&&!saveQueue())return;captureLocalChanges();notifyError='';showProgress();void flush()}};
 void boot();
 })();

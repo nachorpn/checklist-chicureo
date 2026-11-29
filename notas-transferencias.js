@@ -54,11 +54,12 @@ function render(){const entries=$('entries'),bank=state.items;entries.replaceChi
 function updateQueueView(){state.queue=loadQueue();render()}
 // Al registrar una entrega contingente con pago por transferencia, sincronizarla una sola vez.
 // La cola local se retira SÓLO después del commit confirmado por Firestore.
-async function syncContingencyQueue(){if(state.syncingQueue||!state.connected||!state.online)return;const pending=loadQueue().filter(x=>x.method==='transfer');if(!pending.length)return;state.syncingQueue=true;let done=0;
+let contingencyRetryAfter=0;
+async function syncContingencyQueue(){if(state.syncingQueue||!state.connected||!state.online||Date.now()<contingencyRetryAfter)return;const pending=loadQueue().filter(x=>x.method==='transfer');if(!pending.length)return;state.syncingQueue=true;let done=0;
  try{for(const item of pending){if(!state.online)break;const client=clean(item.payer),amount=item.amount;if(!client||client.length>80||!Number.isSafeInteger(amount)||amount<=0||amount>999999999)continue;const id='cont_'+item.of,ref=state.fs.doc(state.db,COLLECTION,id);try{await state.fs.runTransaction(state.db,async tx=>{const old=await tx.get(ref);if(!old.exists())tx.set(ref,makeDocData({client,amount,source:'import_contingency',sourceKey:item.of,of:item.of,date:today()}))});
  // Eliminar exclusivamente esta entrada de transferencia; no tocar el efectivo.
  const current=loadQueue();const next=current.filter(q=>!(q.method==='transfer'&&q.of===item.of&&q.id===item.id));localStorage.setItem(QUEUE_KEY,JSON.stringify(next));state.queue=next;done++;
- }catch(e){toast('Cobro O.F. '+item.of+' pendiente de sincronización. '+errorText(e),true);break}}
+ }catch(e){contingencyRetryAfter=Date.now()+30000;toast('Cobro O.F. '+item.of+' pendiente de sincronización. '+errorText(e),true);break}}
  if(done)toast(done+' cobro(s) contingente(s) sincronizado(s) con Firebase ✓');
  }finally{state.syncingQueue=false;updateQueueView()}}
 async function clearBankData(){requireOnline();const fs=state.fs;const rows=await fs.getDocs(fs.collection(state.db,COLLECTION));let done=0;const docs=rows.docs;for(let i=0;i<docs.length;i+=400){const batch=fs.writeBatch(state.db);for(const d of docs.slice(i,i+400))batch.delete(d.ref);await batch.commit();done+=Math.min(400,docs.length-i)}return done}
@@ -82,6 +83,7 @@ function initEvents(){
  document.addEventListener('gestark:ready',e=>{state.identity=e.detail;if(e.detail?.provider!=='firebase'){notice('Se requiere sesión Firebase','warn');showAccessMessage('Para sincronizar Transferencias, utiliza «Usar Firebase» en tu sesión Gestark. Los accesos locales todavía no tienen permiso en Firestore.');return}void initFirebase(e.detail)});
  if(window.GestarkAuth?.getUser?.()){const identity=window.GestarkAuth.getUser();if(identity?.provider==='firebase')void initFirebase(identity)};
  window.addEventListener('storage',e=>{if(e.key===QUEUE_KEY&&state.connected){updateQueueView();void syncContingencyQueue()}});
+ window.addEventListener('online',()=>{contingencyRetryAfter=0;if(state.connected)void syncContingencyQueue()});
  window.addEventListener('focus',()=>{if(state.connected){updateQueueView();void syncContingencyQueue()}});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.connected){updateQueueView();void syncContingencyQueue()}});
 }
