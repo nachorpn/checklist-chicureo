@@ -176,4 +176,4 @@ function saveReplacementWaiting(c){c.managed=true;if(c.state!==2)c.state=1;close
 function openReceivedOutlook(c){if(!c.ticketClosed||c.state===3)return;if(!confirm('Se abrirá Outlook Web real con un borrador. No se enviará automáticamente. ¿Continuar?'))return;const enc=v=>encodeURIComponent(v.replace(/ /g,'\u00a0'));newExternal('https://outlook.office.com/mail/0/deeplink/compose?subject='+enc(mailSubject(c))+'&body='+enc(mailBody(c)));}
 $('stage-root').addEventListener('input',e=>{const c=getCase();if(!c||!received(c)||!replacement(c)||c.state===3)return;if(e.target.id==='td-v5-response'&&!c.ticketClosed)c.result=e.target.value;});
 
-</script><script src="../gestark-firebase-config.js"></script><script src="./sync-v13.js?actualizar=20261128.4"></script></body></html>
+</script><script src="../gestark-firebase-config.js"></script><script src="./sync-v14.js?actualizar=20261128.5"></script></body></html>
