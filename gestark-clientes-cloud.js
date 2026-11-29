@@ -27,6 +27,20 @@ let syncing = false, applyingRemote = false, stopped = false, queueDurable = tru
 let rawSetItem = Storage.prototype.setItem;
 let lastSnapshotFromCache = true;
 let retryAfter=0;
+ // Instantáneas compartidas sólo dentro del documento y con el mismo UID.
+ let rosterSnapshot=null,rosterFailure=null;
+ const rosterObservers=new Set();
+ function notifyRoster(observer,snapshot,error){try{if(error)observer.error(error);else observer.next(snapshot)}catch(e){console.warn('Gestark: observador de nómina',e)}}
+ function publishRoster(snapshot,error=null){
+  rosterSnapshot=snapshot;rosterFailure=error;
+  for(const observer of [...rosterObservers])notifyRoster(observer,snapshot,error);
+ }
+ function watchRoster(uid,next,error){
+  if(!uid||uid!==current?.uid||stopped||window.GestarkAuth?.getUser?.()?.uid!==uid)return null;
+  const observer={next,error};rosterObservers.add(observer);
+  if(rosterFailure||rosterSnapshot)notifyRoster(observer,rosterSnapshot,rosterFailure);
+  return ()=>rosterObservers.delete(observer);
+ }
 let indicator = null;
 const safeJSON = (str, fallback) => { try { const v = JSON.parse(str); return v && typeof v === 'object' ? v : fallback; } catch { return fallback; } };
 function localArr(key){const r=safeJSON(localStorage.getItem(key),[]);return Array.isArray(r)?r:[]}
@@ -329,23 +343,26 @@ async function boot(){
   let feed=null;try{if(window.parent!==window&&window.parent.location.origin===location.origin)feed=window.parent.GestarkReadHub?.offerRoster(current.uid)||null}catch(_){}
   const endFeed=()=>{feed?.end();feed=null;};
   window.addEventListener('pagehide',e=>{if(!e.persisted)endFeed()});
-  document.addEventListener('gestark:sessionlost',()=>{endFeed();stopped=true;serverReady=false;client.unsubscribe?.()});
+  document.addEventListener('gestark:sessionlost',()=>{endFeed();stopped=true;serverReady=false;publishRoster(null,Error('Sesión finalizada'));rosterObservers.clear();client.unsubscribe?.()});
   client.unsubscribe=fs.onSnapshot(fs.collection(db,COLLECTION),{includeMetadataChanges:true},snapshot=>{
-   feed?.publish(snapshot);
+   if(stopped||auth.currentUser?.uid!==current.uid||window.GestarkAuth?.getUser?.()?.uid!==current.uid){publishRoster(null,Error('Sesión finalizada'));return;}
+    feed?.publish(snapshot);
+    publishRoster(snapshot);
    lastSnapshotFromCache=snapshot.metadata.fromCache;
    serverReady=!lastSnapshotFromCache;
    remote=new Map(snapshot.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
    if(serverReady){if(queueDurable&&Date.now()>=retryAfter)notifyError='';reflectRemote();void flush()}
    showProgress();
   },error=>{
-   endFeed();serverReady=false;notifyError=error?.code==='permission-denied'?'Sin permiso para consultar Entregas clientes: añade las reglas indicadas.':'Error de sincronización: '+String(error?.message||error);
+   endFeed();publishRoster(null,error);serverReady=false;notifyError=error?.code==='permission-denied'?'Sin permiso para consultar Entregas clientes: añade las reglas indicadas.':'Error de sincronización: '+String(error?.message||error);
    showProgress();
   });
  }catch(error){
-  serverReady=false;notifyError=String(error?.message||error);showProgress();console.warn('Gestark: inicio Cloud clientes',error)
+  publishRoster(null,error);serverReady=false;notifyError=String(error?.message||error);showProgress();console.warn('Gestark: inicio Cloud clientes',error)
  }
 }
 // Permite probar de forma local la integración sin exponer credenciales ni SDKs.
-if (typeof window!=='undefined') window.GestarkClientsCloud={version:VERSION,status:()=>({ready:serverReady,pending:queue.length,lastSnapshotFromCache}),retry:()=>{retryAfter=0;if(!queueDurable&&!saveQueue())return;captureLocalChanges();notifyError='';showProgress();void flush()}};
-void boot();
+if (typeof window!=='undefined') window.GestarkClientsCloud={version:VERSION,watchRoster,status:()=>({ready:serverReady,pending:queue.length,lastSnapshotFromCache}),retry:()=>{retryAfter=0;if(!queueDurable&&!saveQueue())return;captureLocalChanges();notifyError='';showProgress();void flush()}};
+document.dispatchEvent(new Event('gestark:roster-feed-ready'));
+ void boot();
 })();
