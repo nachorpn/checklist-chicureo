@@ -45,20 +45,20 @@ function makeStore(db){
   }
  };
 }
-async function run(event){
+async function run(event, allowLabTest=false){
  let slot=slotFor(event.scheduleTime);
  const project=targetProject.value();
  const expiry=Date.parse(process.env.GESTARK_LAB_TEST_UNTIL||'');
- const labTest=!slot&&project==='gestark-lab'&&Number.isFinite(expiry)&&Date.now()<expiry&&expiry-Date.now()<=3600000&&event.jobName==='projects/gestark-lab/locations/southamerica-east1/jobs/gestark-avisos-hora';
+ const labTest=!slot&&project==='gestark-lab'&&Number.isFinite(expiry)&&Date.now()<expiry&&expiry-Date.now()<=3600000&&allowLabTest;
  if(labTest){const time='2026-11-30T13:00:00Z';slot={...slotFor(time,new Date(time)),key:'lab-test-20261129:orders_1000'};}
- if(!slot)return;
+ if(!slot){logger.info('Horario descartado',{hasJobName:typeof event.jobName==='string',scheduleTime:event.scheduleTime||null,allowLabTest});return;}
  const runtime=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||JSON.parse(process.env.FIREBASE_CONFIG||'{}').projectId;
  if(!allowed.has(project)||project!==runtime)throw Error('Proyecto de ejecución no coincide.');
  const app=getApps()[0]||initializeApp({projectId:project});
  if(app.options.projectId!==project)throw Error('Proyecto Admin SDK incorrecto.');
  const db=getFirestore(app);
  const control=(await db.doc(controlPath).get()).data();
- const mode=labTest?(control?.gestark==='dry-run'?(control.labTestMode==='live'?'live':'dry-run'):'off'):modeFor(control,slot.family);
+ const mode=labTest?(control?.gestark==='dry-run'?'dry-run':'off'):modeFor(control,slot.family);
  if(mode==='off'){logger.info('Notificador desactivado',{family:slot.family});return;}
  if(mode==='live')webPush.setVapidDetails('https://'+project+'.web.app/',publicKey.value(),privateKey.value());
  const store=makeStore(db);
@@ -67,5 +67,5 @@ async function run(event){
  logger.info('Resultado notificador',{slot:slot.slot,labTest,...result});
 }
 const opts={region,serviceAccount,memory:'256MiB',cpu:1,minInstances:0,maxInstances:1,concurrency:1,timeoutSeconds:60,retryCount:0,timeZone:'America/Santiago',secrets:[privateKey]};
-export const gestarkAvisosHora=onSchedule({...opts,schedule:CRON.hour},run);
-export const gestarkAvisosMediaHora=onSchedule({...opts,schedule:CRON.half},run);
+export const gestarkAvisosHora=onSchedule({...opts,schedule:CRON.hour},event=>run(event,true));
+export const gestarkAvisosMediaHora=onSchedule({...opts,schedule:CRON.half},event=>run(event,false));
