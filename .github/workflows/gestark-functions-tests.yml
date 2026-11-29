@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - name: Pruebas sin Firebase ni credenciales
-        run: node --test firebase-notifications/functions/test.mjs
+        run: node --test firebase-notifications/functions/test.mjs firebase-notifications/functions/admin-trips.test.mjs
       - name: Sintaxis
         run: node --check firebase-notifications/functions/index.mjs
       - name: Instalar SDK sin scripts de instalación
@@ -26,4 +26,4 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Verificar exportaciones SDK sin ejecutar funciones
         working-directory: firebase-notifications/functions
-        run: node --input-type=module -e "const m=await import('./index.mjs');if(!m.gestarkAvisosHora||!m.gestarkAvisosMediaHora)process.exit(1)"
+        run: node --input-type=module -e "const m=await import('./index.mjs');if(!m.gestarkAvisosHora||!m.gestarkAvisosMediaHora||!m.gestarkAvisoMarcajeAdmin)process.exit(1)"

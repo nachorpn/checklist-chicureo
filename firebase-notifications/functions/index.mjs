@@ -1,3 +1,5 @@
+import {onDocumentWritten} from 'firebase-functions/v2/firestore';
+import {adminMode,markEvent,dispatchAdmin} from './admin-trips.mjs';
 import {onSchedule} from 'firebase-functions/v2/scheduler';
 import {defineString,defineSecret} from 'firebase-functions/params';
 import {logger} from 'firebase-functions';
@@ -63,3 +65,24 @@ async function run(event){
 const opts={region,serviceAccount,memory:'256MiB',cpu:1,minInstances:0,maxInstances:1,concurrency:1,timeoutSeconds:60,retryCount:0,timeZone:'America/Santiago',secrets:[privateKey]};
 export const gestarkAvisosHora=onSchedule({...opts,schedule:CRON.hour},run);
 export const gestarkAvisosMediaHora=onSchedule({...opts,schedule:CRON.half},run);
+
+export const gestarkAvisoMarcajeAdmin=onDocumentWritten({document:'gestark_viajes_meses_v1/{month}',region,serviceAccount,memory:'256MiB',cpu:1,minInstances:0,maxInstances:1,concurrency:1,timeoutSeconds:60,retry:false,secrets:[privateKey]},async event=>{
+ const project=targetProject.value();
+ const runtime=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||JSON.parse(process.env.FIREBASE_CONFIG||'{}').projectId;
+ if(!allowed.has(project)||project!==runtime||event.project!==project||event.database!=='(default)')throw Error('Proyecto o base de datos no coincide.');
+ const change=markEvent({month:event.params.month,before:event.data?.before?.data(),after:event.data?.after?.data(),time:event.time});
+ if(!change)return;
+ const app=getApps()[0]||initializeApp({projectId:project});
+ if(app.options.projectId!==project)throw Error('Proyecto Admin SDK incorrecto.');
+ const db=getFirestore(app),mode=adminMode((await db.doc(controlPath).get()).data());
+ if(mode==='off')return;
+ const members=new Map();
+ const store={
+  async member(uid){if(!members.has(uid)){const snap=await db.collection('authorized_users').doc(uid).get();members.set(uid,snap.data());}return members.get(uid);},
+  async subscriptions(limit){const snap=await db.collection('gestark_viajes_push_v1').where('username','==','CIBC').select('uid','username','endpoint','p256dh','auth').limit(limit).get();return snap.docs.map(d=>d.data());},
+  async claim(id,kind){try{await db.collection(ledger).doc('admin_'+id).create({kind,claimedAt:FieldValue.serverTimestamp()});return true;}catch(e){if(e.code===6||e.code==='already-exists'||e.code==='ALREADY_EXISTS')return false;throw e;}}
+ };
+ if(mode==='live')webPush.setVapidDetails('https://'+project+'.web.app/',publicKey.value(),privateKey.value());
+ const result=await dispatchAdmin({mode,event:change,store,send:(s,payload)=>webPush.sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth}},JSON.stringify(payload),{TTL:900,urgency:'normal',timeout:5000})});
+ logger.info('Resultado aviso marcaje admin',result);
+});
