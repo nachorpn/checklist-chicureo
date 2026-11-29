@@ -30,6 +30,10 @@ const history=()=>{const a=readJSON(HISTORY,[]);return Array.isArray(a)?a:[]};
 const random=()=>crypto.randomUUID?.()||('s'+Date.now()+'_'+Math.random().toString(36).slice(2));
 let client=null,remote=[],rosters=new Map(),outbox=[],sending=false,server=false,rostersReady=false,lastDraft=local();
 let sessionId=localStorage.getItem(sessionKey)||'',poll=null,watching=false,banner=null,statusLine=null;
+let sessionClosed=false,authClient=null,stopDrafts=null;
+const activeSession=()=>!sessionClosed&&window.GestarkAuth?.getUser?.()?.uid===user.uid&&(!authClient||authClient.currentUser?.uid===user.uid);
+function stopSession(){sessionClosed=true;server=false;rostersReady=false;remote=[];rosters.clear();clearInterval(poll);poll=null;stopDrafts?.();stopDrafts=null;}
+document.addEventListener('gestark:sessionlost',stopSession,{once:true});
 let lastJSON=JSON.stringify(lastDraft),busyDelete=new Set(),deleteRetry=new Map(),restoring=false,syncError='',nextRetryAt=0;
 function saveOutbox(){try{localStorage.setItem(outboxKey,JSON.stringify(outbox));return true}catch(e){setStatus('ALERTA: No se pudo guardar cola de respaldo. No cierres la aplicación.',true);return false}}
 function enqueue(id,record){
@@ -105,7 +109,7 @@ function updateUI(){
  }
 }
 function capture(){
- if(restoring)return;
+ if(restoring||!activeSession())return;
  const d=local(),serialized=JSON.stringify(d);
  if(serialized===lastJSON)return;
  const previous=lastDraft;
@@ -126,10 +130,10 @@ function capture(){
  updateUI();
 }
 async function flush(){
- if(sending||!client||!navigator.onLine||Date.now()<nextRetryAt)return;
+ if(sending||!client||!activeSession()||!navigator.onLine||Date.now()<nextRetryAt)return;
  sending=true;
  try{
-  while(outbox.length&&navigator.onLine){
+  while(outbox.length&&navigator.onLine&&activeSession()){
    const op=outbox[0],ref=client.fs.doc(client.db,DRAFTS,op.id);
    const payload={...op.record,updatedAt:client.fs.serverTimestamp()};
    try{await client.fs.setDoc(ref,payload);syncError='';nextRetryAt=0}
@@ -139,8 +143,9 @@ async function flush(){
  }finally{sending=false;updateUI()}
 }
 async function cleanup(){
- if(!client||!rostersReady||!server||window.GestarkAuth?.getUser?.()?.uid!==user.uid)return;
+ if(!client||!rostersReady||!server||!activeSession())return;
  for(const r of remote){
+  if(!activeSession()||!rostersReady||!server)return;
   if(r.ownerUid!==user.uid||r.state!=='awaiting-cloud'||!r.entryId||busyDelete.has(r.id)||Date.now()<(deleteRetry.get(r.id)||0))continue;
   const roster=rosters.get(r.entryId);
   if(!roster||roster.deleted===true)continue;
@@ -220,9 +225,10 @@ async function start(){
   if(!cfg?.enabled)throw Error('Configuración Firebase deshabilitada');
   const [appSdk,authSdk,fs]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
   const app=appSdk.getApps().find(x=>x.name==='[DEFAULT]')||appSdk.initializeApp(cfg),auth=authSdk.getAuth(app);
-  await auth.authStateReady();if(auth.currentUser?.uid!==user.uid)throw Error('El usuario Firebase no coincide con la sesión');
+  await auth.authStateReady();authClient=auth;if(!activeSession())throw Error('El usuario Firebase no coincide con la sesión');
   client={db:fs.getFirestore(app),fs};
-  fs.onSnapshot(fs.query(fs.collection(client.db,DRAFTS),fs.where('ownerUid','==',user.uid)),{includeMetadataChanges:true},snap=>{
+  stopDrafts=fs.onSnapshot(fs.query(fs.collection(client.db,DRAFTS),fs.where('ownerUid','==',user.uid)),{includeMetadataChanges:true},snap=>{
+   if(!activeSession())return;
    server=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;
    remote=snap.docs.map(d=>({id:d.id,...d.data()}));
    // Finalizaciones locales anteriores al inicio del módulo: detectarlas y
@@ -234,7 +240,7 @@ async function start(){
     }
    }
    updateUI();void cleanup();
-  },e=>{server=false;setStatus('⚠ No se pudieron consultar borradores en Firebase: '+(e.code||e.message),true)});
+  },e=>{if(!activeSession())return;server=false;setStatus('⚠ No se pudieron consultar borradores en Firebase: '+(e.code||e.message),true)});
   connectRoster(fs,client.db,auth);
   void flush();updateUI();
  }catch(e){setStatus('⚠ Respaldo en nube no disponible: '+(e.message||e)+'. El borrador sigue local.',true)}
