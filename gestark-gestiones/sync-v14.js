@@ -1,0 +1,255 @@
+/* Gestark Gestiones · integración V1.2. Sin credenciales de servicio ni datos ficticios. */
+'use strict';
+const MOBILE=location.pathname.endsWith('/movil.html');
+const SDK='https://www.gstatic.com/firebasejs/12.11.0/';
+const COL='gestark_gestiones_v1';
+const shell=document.querySelector('.shell');
+const overlay=document.createElement('div');overlay.className='gs-access';overlay.innerHTML='<form><img src="../icon-192.png" alt="Gestark" width="56" height="56" style="border-radius:12px"><strong>Gestark · Gestiones</strong><p id="gs-access-msg" role="status">Verificando sesión segura…</p><div id="gs-login-fields" hidden><label>Correo Firebase<input id="gs-email" type="email" autocomplete="username" style="width:100%"></label><label>Contraseña<input id="gs-password" type="password" autocomplete="current-password" style="width:100%"></label><button type="submit">Iniciar sesión</button></div><a href="../gestark-app.html">Volver a Gestark</a></form>';document.body.append(overlay);
+const syncLabel=document.createElement('span');syncLabel.className='gs-sync';syncLabel.setAttribute('role','status');document.querySelector('.top-right').append(syncLabel);
+const homeLink=document.createElement('a');homeLink.className='gs-home';homeLink.href='../gestark-app.html';homeLink.textContent='← Inicio';homeLink.addEventListener('click',e=>{if(!ready||blocked)return;e.preventDefault();void flush().then(()=>location.assign(homeLink.href)).catch(()=>{});});document.querySelector('.top-right').prepend(homeLink);
+const switchLink=document.createElement('a');switchLink.className='gs-home';switchLink.href=MOBILE?'./oficina.html':'./movil.html';switchLink.textContent=MOBILE?'Oficina':'Móvil';if(!MOBILE)document.querySelector('.top-right').prepend(switchLink);
+const demo=document.querySelector('.demo');if(demo)demo.hidden=true;
+$('reset').onclick=null;$('reset').hidden=true;
+let db,auth,F,A,actor=null,unsub=null,ready=false,saving=false,blocked=false,dirtyTimer,remote=null,known=new Map(),directory=[],directoryLoading=null,epoch=0;
+const fields=['id','of','name','type','source','note','phone','rut','ticket','replacement','destination','destinationPhone','result','state','createdAt','dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent','history'];
+const bools=['dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent'];
+function cleanCase(c){const o={};for(const k of fields){if(bools.includes(k))o[k]=c[k]===true;else if(k==='history')o[k]=(c[k]||[]).map(v=>({from:String(v.from||''),to:String(v.to||''),at:Number(v.at),actions:String(v.actions||''),actor:String(v.actor||actor?.username||'')}));else if(['id','state','createdAt'].includes(k))o[k]=Number(c[k]);else o[k]=String(c[k]??(k==='source'?'normal':''));}return o}
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function setStatus(s){syncLabel.textContent=s;}
+function setLocked(s,login=false){ready=false;shell.inert=true;shell.style.visibility='hidden';document.querySelectorAll('dialog[open]').forEach(d=>d.close());overlay.hidden=false;$('gs-access-msg').textContent=s;$('gs-login-fields').hidden=!login;}
+function fail(e){console.error('Gestark sync',e);blocked=true;setStatus('No guardado');const retry=document.createElement('div');retry.className='gs-access';retry.innerHTML='<form><strong>No se pudo confirmar el guardado</strong><p>Puede haber otro usuario editando el expediente o una pérdida de conexión. No continúes enviando mensajes ni cerrando tickets hasta verificar el estado.</p><p>Recargar descarta las modificaciones que no llegaron a Firebase.</p><button type="button">Recargar y revisar</button></form>';retry.querySelector('button').onclick=()=>location.reload();document.body.append(retry);shell.inert=true;document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
+function context(){if(!actor)return;try{localStorage.setItem('gestark:gestiones:ui:'+actor.uid+':'+(MOBILE?'m':'o'),JSON.stringify({selected,stage,view,accordionOpen}))}catch{}}
+function restore(){if(!actor)return;try{const p=JSON.parse(localStorage.getItem('gestark:gestiones:ui:'+actor.uid+':'+(MOBILE?'m':'o'))||'null');if(!p)return;if(p.selected&&cases.some(c=>c.id===p.selected&&c.state<3)){selectCase(p.selected);stage=Math.max(0,Math.min(Number(p.stage)||0,phaseCount(getCase())-1));accordionOpen=p.accordionOpen;renderDetail()}else if(p.view==='finished')showView('finished')}catch{}}
+function pendingChanges(){return cases.map(c=>({c,data:cleanCase(c),base:known.get(String(c.id))})).filter(x=>!x.base||!equal(x.data,x.base.data));}
+function reconcile(){if(!remote||saving||blocked||!ready)return;if(pendingChanges().length)return;const old=getCase();const oldData=old&&cleanCase(old);const oldStage=stage;const oldAcc=accordionOpen;const oldScroll=$('detail-scroll').scrollTop;const current=remote;remote=null;known=current;cases=[...current.values()].map(x=>structuredClone(x.data)).sort((a,b)=>b.createdAt-a.createdAt);renderList();if(selected!==null){const c=getCase();if(!c){closePanel();return;}if(!equal(oldData,cleanCase(c))){stage=Math.min(oldStage,phaseCount(c)-1);accordionOpen=oldAcc;renderDetail();$('detail-scroll').scrollTop=oldScroll;}}}
+async function flush(){if(!ready||blocked)throw Error('Sin acceso');clearTimeout(dirtyTimer);if(saving){await saving;return flush();}const changes=pendingChanges();if(!changes.length){reconcile();context();return;}setStatus('Guardando…');const token=epoch;const identity=actor;saving=(async()=>{for(const x of changes){if(epoch!==token||!ready)throw Error('Sesión cambió');const ref=F.doc(db,COL,String(x.data.id));const rev=await F.runTransaction(db,async tx=>{const snap=await tx.get(ref);if((snap.exists()?snap.data().revision:0)!==(x.base?.revision||0))throw Error('Conflicto de edición');const revision=(x.base?.revision||0)+1;const data={data:x.data,revision,createdBy:snap.exists()?snap.data().createdBy:identity.uid,updatedBy:identity.uid,updatedAt:F.serverTimestamp()};tx.set(ref,data);return revision;});known.set(String(x.data.id),{data:x.data,revision:rev});}})();try{await saving;setStatus('Guardado');}catch(e){fail(e);throw e}finally{saving=false;}if(epoch===token&&!blocked){if(pendingChanges().length)await flush();else { // do not apply a snapshot older than a confirmed transaction
+ if(remote&&[...known].some(([id,x])=>!remote.has(id)||remote.get(id).revision<x.revision)){try{const fresh=await F.getDocsFromServer(F.collection(db,COL));if(epoch===token)remote=snapshotCases(fresh);}catch{remote=null;}}
+ reconcile();context();}}}
+function schedule(delay=160){if(!ready||blocked)return;context();if(!pendingChanges().length)return;setStatus('Cambios pendientes');clearTimeout(dirtyTimer);dirtyTimer=setTimeout(()=>void flush().catch(()=>{}),delay);}
+// Draft text is saved after a pause; committed actions trigger immediate transactions.
+for(const name of ['click','change','submit','input'])document.addEventListener(name,()=>schedule(name==='input'?750:0));
+window.addEventListener('pagehide',()=>{context();if(ready&&!blocked)void flush().catch(()=>{});});
+window.addEventListener('beforeunload',e=>{if(ready&&!blocked&&(saving||pendingChanges().length)){e.preventDefault();e.returnValue='';}});
+// A new ID is generated without exposing identity or relying on a shared serial counter.
+for(const form of [$('new-form'),$('td-form')])form.addEventListener('submit',e=>{if(!ready||blocked||MOBILE&&form.id==='td-form'){e.preventDefault();e.stopImmediatePropagation();return;}const v=new Uint32Array(2);crypto.getRandomValues(v);serial=(v[0]&0xffff)*4294967296+v[1]+1;},true);
+// Save before external navigation. Reserve the tab during the original click for mobile browsers.
+newExternal=function(url,popup=false){if(!ready||blocked)return;const w=Math.min(850,screen.availWidth),hh=Math.min(900,screen.availHeight);let p=window.open('about:blank','_blank',!MOBILE&&popup?`popup=yes,width=${w},height=${hh},left=${Math.max(0,screen.availWidth-w)},top=0,resizable=yes,scrollbars=yes`:undefined);if(!p){toast('Permite abrir ventanas o pestañas emergentes.');return;}try{p.opener=null;p.document.title='Gestark · Guardando';p.document.body.textContent='Guardando avance de Gestark…';}catch{}context();flush().then(()=>{try{p.location.replace(url)}catch{try{p.location.href=url}catch{toast('No fue posible abrir el destino.')}}}).catch(()=>{try{p.close()}catch{}});};
+function openOutlookReal(c){const enc=v=>encodeURIComponent(v.replace(/ /g,'\u00a0'));newExternal('https://outlook.office.com/mail/0/deeplink/compose?subject='+enc(mailSubject(c))+'&body='+enc(mailBody(c)));}
+// WhatsApp · destino grupal para cuatro clientes, coincidencia exacta normalizada.
+const WA_GROUPS=new Map([['moda chic','Moda Chic'],['camperiza','Camperiza'],['gabriela chandia','Gabriela Chandia'],['tio usa','Tio usa']]);
+function waName(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();}
+function groupClient(c){return WA_GROUPS.get(waName(c?.name))||'';}
+function openCaseWhatsApp(c,text,ask=false){
+ const group=groupClient(c);
+ if(group){
+  if(text===null){copy(group);toast('Nombre del grupo copiado. Abre WhatsApp y busca el grupo '+group+'.');return;}
+  if(!confirm('Destino: grupo de '+group+'.\nSelecciona únicamente el grupo correcto en WhatsApp y verifica sus integrantes antes de enviar. No se enviará automáticamente. ¿Continuar?'))return;
+  newExternal('https://wa.me/?text='+encodeURIComponent(text));return;
+ }
+ const n=clPhone(c.phone);
+ if(!n){if(text!==null){copy(text);toast('Sin teléfono válido. Mensaje preparado para copiar.');}else toast('Sin teléfono válido.');return;}
+ if(ask&&!confirm('Se abrirá WhatsApp con el número ingresado. No se enviará nada automáticamente. ¿Continuar?'))return;
+ newExternal('https://wa.me/'+n+(text===null?'':'?text='+encodeURIComponent(text)));
+}
+function openWhatsAppReal(c){openCaseWhatsApp(c,message(c));}
+
+// Explicit directory selection. Typing alone never writes related fields.
+const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const predictorStyle=document.createElement('style');
+predictorStyle.textContent=`.gs-predictor[hidden]{display:none!important}.gs-predictor{display:grid;gap:0;border:1px solid #d6e5dd;border-radius:12px;overflow:hidden;background:#f7fbf8;margin-top:3px;max-height:220px;overflow-y:auto;overscroll-behavior:contain}.gs-predictor button{appearance:none;width:100%;border:0;border-bottom:1px solid #e0eae4;border-radius:0;box-shadow:none;background:transparent;color:#234239;display:grid;gap:3px;text-align:left;padding:10px 12px;font:inherit;min-height:46px;cursor:pointer}.gs-predictor button:last-child{border-bottom:0}.gs-predictor button:focus-visible,.gs-predictor button:hover{background:#e1f0e7;outline-offset:-3px}.gs-predictor button strong{font-size:14px;overflow-wrap:anywhere}.gs-predictor button small,.gs-predictor-status{font-size:12px;color:#526b61;overflow-wrap:anywhere}.gs-predictor-status{padding:9px 12px}.gs-predictor-selected{color:#147755;font-size:12px;line-height:1.35;margin:2px 0 0}.gs-predictor-selected[hidden]{display:none!important}.gs-predictor-hint{font-size:11px;color:#60766b;line-height:1.35;margin-top:4px}.gs-predictor{flex:none;max-height:min(180px,32dvh);touch-action:pan-y}.gs-predictor button{flex:none;min-height:46px}`;
+document.head.append(predictorStyle);
+let directoryState='idle';
+const predictors=[];
+function refreshPredictors(){predictors.forEach(p=>p.render());}
+function loadDirectory(){if(directoryLoading)return directoryLoading;const token=epoch;directoryState='loading';refreshPredictors();directoryLoading=F.getDocsFromServer(F.collection(db,'gestark_directorio_clientes_v1')).then(s=>{if(token!==epoch)return;directory=s.docs.map(d=>d.data()).filter(c=>typeof c.nombre==='string'&&c.nombre.trim());directoryState='ready';refreshPredictors();}).catch(()=>{if(token!==epoch)return;directoryState='error';directoryLoading=null;refreshPredictors();});return directoryLoading;}
+for(const [id,phoneId,rutId] of [['new-name','m-phone','m-rut'],['td-name','td-phone',null]]){
+ const el=$(id);if(!el)continue;const phone=$(phoneId),rut=rutId?$(rutId):null,dialog=el.closest('dialog');
+ el.removeAttribute('list');el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');el.setAttribute('spellcheck','false');
+ const results=document.createElement('div');results.className='gs-predictor';results.hidden=true;results.id='gs-predictor-'+id;results.setAttribute('role','group');results.setAttribute('aria-label','Coincidencias del directorio');el.after(results);el.setAttribute('aria-controls',results.id);
+ const status=document.createElement('div');status.className='gs-predictor-selected';status.hidden=true;status.setAttribute('role','status');results.after(status);
+ const hint=document.createElement('div');hint.className='gs-predictor-hint';hint.textContent='Directorio · Escribe 2 letras y selecciona un cliente (v1.2)';status.after(hint);
+ let picked=null,open=false;
+ const hide=()=>{open=false;results.hidden=true;};
+ function clearPicked(){if(!picked)return;if(phone&&phone.value===picked.phone)phone.value='';if(rut&&rut.value===picked.rut)rut.value='';picked=null;status.hidden=true;status.textContent='';}
+ function choose(c){el.value=c.nombre;const p=c.telefono||'',r=c.rut||'';if(phone&&!phone.disabled)phone.value=p;if(rut&&!rut.disabled)rut.value=r;picked={name:el.value,phone:p,rut:r};status.textContent='Cliente seleccionado del directorio';status.hidden=false;hide();if(MOBILE)el.blur();else el.focus({preventScroll:true});}
+ function render(){const q=norm(el.value);results.replaceChildren();if(!ready||!dialog?.open||!open||picked||q.length<2){results.hidden=true;return;}results.hidden=false;
+  if(directoryState!=='ready'){const m=document.createElement('div');m.className='gs-predictor-status';m.textContent=directoryState==='error'?'Directorio no disponible. Puedes escribir manualmente.':'Buscando en el directorio…';results.append(m);return;}
+  const matches=directory.map(c=>({c,n:norm(c.nombre),a:norm(c.nombreAlternativo)})).filter(x=>x.n.includes(q)||x.a.includes(q)).sort((x,y)=>{const rank=z=>z.n===q||z.a===q?0:z.n.startsWith(q)||z.a.startsWith(q)?1:2;return rank(x)-rank(y)||x.n.localeCompare(y.n,'es');}).slice(0,8);
+  if(!matches.length){const m=document.createElement('div');m.className='gs-predictor-status';m.textContent='Sin coincidencias. Puedes continuar manualmente.';results.append(m);return;}
+  for(const {c} of matches){const btn=document.createElement('button');btn.type='button';const name=document.createElement('strong');name.textContent=c.nombre;btn.append(name);const meta=document.createElement('small');meta.textContent=[c.nombreAlternativo?'Alias: '+c.nombreAlternativo:'',c.rut||''].filter(Boolean).join(' · ');if(meta.textContent)btn.append(meta);btn.addEventListener('click',()=>choose(c));results.append(btn);}
+ }
+ el.addEventListener('input',()=>{if(picked&&el.value!==picked.name)clearPicked();open=true;render();if(ready&&!directoryLoading)void loadDirectory();});
+ el.addEventListener('focus',()=>{if(!picked){open=true;render();if(ready&&!directoryLoading)void loadDirectory();}});
+ el.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!results.hidden){const first=results.querySelector('button');if(first){e.preventDefault();first.focus();}}else if(e.key==='Escape'&&!results.hidden){e.preventDefault();e.stopPropagation();hide();}});
+ results.addEventListener('keydown',e=>{const bs=[...results.querySelectorAll('button')],i=bs.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();(bs[i+(e.key==='ArrowDown'?1:-1)]||el).focus();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hide();el.focus();}});
+ const group=el.parentElement;
+ // iOS puede emitir focusout sin relatedTarget al tocar una sugerencia.
+ // No ocultar antes de que se complete el click del usuario.
+ dialog?.addEventListener('pointerdown',e=>{if(!group.contains(e.target))hide();});
+ results.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.target.closest('button'))e.preventDefault();});
+ const reset=()=>{picked=null;status.hidden=true;status.textContent='';hide();};dialog?.addEventListener('close',reset);el.form?.addEventListener('reset',reset);predictors.push({render,reset});
+}
+for(const id of ['new-case','m-new','new-topdesk'])$(id)?.addEventListener('click',()=>{if(ready)void loadDirectory()});
+// Optional directory creation: never overwrite an existing record and never block the request.
+const dirChoice=document.createElement('label');dirChoice.className='check';dirChoice.innerHTML='<input type="checkbox" id="gs-add-directory"> Agregar al directorio si es un cliente nuevo (RUT y celular válidos)';$('new-form').append(dirChoice);
+function rutInfo(raw){const n=String(raw||'').toUpperCase().replace(/[^0-9K]/g,'');if(!/^\d{7,8}[0-9K]$/.test(n))return null;const b=n.slice(0,-1),d=n.slice(-1);let sum=0,f=2;for(let i=b.length-1;i>=0;i--){sum+=Number(b[i])*f;f=f===7?2:f+1;}const m=11-sum%11;if(d!==(m===11?'0':m===10?'K':String(m)))return null;return {id:b+'-'+d,formatted:b.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+d};}
+$('new-form').addEventListener('submit',()=>{if($('new-dialog').open||!ready||!$('gs-add-directory').checked)return;const c=getCase();if(!c)return;const rut=rutInfo(c.rut),phone=clPhone(c.phone);if(!rut||!/^569\d{8}$/.test(phone)){toast('La solicitud se guarda; no se agrega al directorio sin RUT y celular válidos.');return;}const ref=F.doc(db,'gestark_directorio_clientes_v1',rut.id);void flush().then(()=>F.runTransaction(db,async tx=>{const snap=await tx.get(ref);if(snap.exists())return false;tx.set(ref,{nombre:c.name,nombreAlternativo:'',rut:rut.formatted,telefono:'+56 9 '+phone.slice(3),facturacion:null,createdAt:F.serverTimestamp(),updatedAt:F.serverTimestamp(),updatedBy:actor.uid});return true;})).then(created=>{if(created){directoryLoading=null;toast('Cliente incorporado al directorio.');}else toast('Cliente ya existente. No se sobrescribieron sus datos.');}).catch(()=>toast('La incorporación al directorio no se confirmó. Revisa el directorio.'));});
+// Direct creation from home; return only after server confirmation.
+const quick=new URLSearchParams(location.search).get('nueva')==='1';
+if(quick){$('cancel-new').addEventListener('click',()=>location.assign('../gestark-app.html#home'));
+const originalDetail=renderDetail;renderDetail=function(direction){originalDetail(direction);if(stage===0&&getCase()&&!received(getCase())){const actions=document.querySelector('#stage-root .bottom-actions');if(actions){const b=document.createElement('button');b.className='ghost';b.type='button';b.textContent='Guardar y volver a Inicio';b.onclick=()=>void flush().then(()=>location.assign('../gestark-app.html#home')).catch(()=>{});actions.prepend(b);}}};}
+
+// Indicación explícita del destino, también en gestiones ya registradas.
+const renderWhatsAppBase=renderDetail;
+renderDetail=function(direction){
+ renderWhatsAppBase(direction);
+ const c=getCase(),group=groupClient(c);if(!group)return;
+ const root=$('stage-root');if(!root)return;
+ const buttons=root.querySelectorAll('[data-action="whatsapp"],[data-mobile="initial"],[data-v4="ask-data"],[data-mobile="chat"],[data-v4="open-chat"]');
+ for(const b of buttons){
+  if(b.matches('[data-mobile="chat"],[data-v4="open-chat"]')){b.textContent='Copiar nombre del grupo';}
+  else {b.textContent=b.matches('[data-mobile="initial"]')?'Avisar registro al grupo':b.matches('[data-v4="ask-data"]')?'Solicitar datos al grupo':'Enviar WhatsApp al grupo';}
+  const parent=b.closest('.actions')||b.parentElement;
+  if(parent&&!parent.previousElementSibling?.classList.contains('gs-wa-group')){const note=document.createElement('p');note.className='gs-wa-group';note.style.cssText='font-size:12px;color:#147755;margin:8px 0;line-height:1.4;font-weight:600';note.textContent='WhatsApp grupal · '+group+' · Selección manual en WhatsApp';parent.before(note);}
+ }
+};
+
+
+/* Papelera administrativa · archivo reversible y auditoría transaccional. */
+const TRASH_COL='gestark_gestiones_papelera_v1';
+let trashUnsub=null,trashRows=new Map(),trashReady=false,trashError=false,trashBusy=false;
+const trashStyle=document.createElement('style');
+trashStyle.textContent=`
+.gs-trash-open[hidden],.gs-trash-delete[hidden]{display:none!important}
+.gs-trash-open,.gs-trash-delete{background:#fff;border:1px solid #d8e1e9;color:#50677a;font:inherit;font-size:12px;font-weight:650;min-height:36px;border-radius:8px;padding:7px 11px;white-space:nowrap}
+.gs-trash-delete{color:#a33131;border-color:#ead1d1;flex:none;min-height:40px}
+.gs-trash-open{margin-top:6px}
+.gs-trash-dialog{width:min(92vw,560px);max-height:85dvh;overflow:auto;padding:20px;border:1px solid #d8e1e9;border-radius:14px;background:#fff;color:#243745}
+.gs-trash-dialog::backdrop{background:#24374588}
+.gs-trash-dialog h2{margin:0;font-size:20px}
+.gs-trash-dialog p{font-size:13px;color:#607487;margin:8px 0}
+.gs-trash-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #e3e8ee;overflow-wrap:anywhere}
+.gs-trash-item strong,.gs-trash-item small{display:block}
+.gs-trash-item small{color:#607487;font-size:12px}
+.gs-trash-dialog button{border:1px solid #d8e1e9;background:#fff;color:#314e60;padding:9px 12px;min-height:42px;border-radius:8px;font:inherit;font-weight:650}
+.gs-trash-dialog button:disabled{opacity:.5}
+.gs-trash-dialog .gs-trash-restore{background:#e6f1eb;color:#176344;border-color:#c4dfcf}
+.gs-trash-dialog footer{display:flex;justify-content:flex-end;padding-top:12px}
+@media(max-width:540px){.gs-trash-delete{padding:7px 8px;font-size:11px;min-height:44px}.gs-trash-open{min-height:40px}.gs-trash-dialog{padding:15px}}
+`;
+document.head.append(trashStyle);
+const trashOpen=document.createElement('button');
+trashOpen.type='button';trashOpen.className='gs-trash-open';trashOpen.hidden=true;
+document.querySelector('.toolbar').append(trashOpen);
+const trashDelete=document.createElement('button');
+trashDelete.type='button';trashDelete.className='gs-trash-delete';trashDelete.textContent='Eliminar';trashDelete.hidden=true;
+$('close-panel').before(trashDelete);
+const trashDialog=document.createElement('dialog');
+trashDialog.className='gs-trash-dialog';
+trashDialog.setAttribute('aria-label','Papelera de gestiones');
+trashDialog.innerHTML='<h2>Papelera</h2><p>Solo administración. Las gestiones recuperadas vuelven a su estado anterior. No se eliminan clientes del directorio.</p><div class="gs-trash-status" role="status"></div><div class="gs-trash-items"></div><footer><button type="button" class="gs-trash-close">Cerrar</button></footer>';
+document.body.append(trashDialog);
+const trashStatus=trashDialog.querySelector('.gs-trash-status');
+const trashClose=trashDialog.querySelector('.gs-trash-close');
+trashClose.onclick=()=>{if(!trashBusy)trashDialog.close()};
+trashDialog.addEventListener('cancel',e=>{if(trashBusy)e.preventDefault()});
+const isTrashAdmin=()=>ready&&actor?.role==='admin';
+const activeTrash=()=>[...trashRows.entries()].filter(([,v])=>v.deleted===true);
+function trashButtons(){
+ const allowed=isTrashAdmin();
+ trashOpen.hidden=!allowed;
+ trashOpen.disabled=!trashReady||trashBusy;
+ trashOpen.textContent=trashError?'Papelera · revisar reglas':trashReady?'Papelera ('+activeTrash().length+')':'Papelera · conectando';
+ trashDelete.hidden=!allowed||!trashReady;
+ trashDelete.disabled=trashBusy;
+ trashClose.disabled=trashBusy;
+}
+function resetTrash(){
+ trashUnsub?.();trashUnsub=null;trashRows.clear();trashReady=false;trashError=false;trashBusy=false;
+ if(trashDialog.open)trashDialog.close();
+ trashStatus.textContent='';trashDialog.querySelector('.gs-trash-items').replaceChildren();trashButtons();
+}
+function showTrashRows(){
+ trashButtons();
+ if(!trashDialog.open)return;
+ const items=trashDialog.querySelector('.gs-trash-items');items.replaceChildren();
+ const rows=activeTrash().sort((a,b)=>(b[1].actionAt?.toMillis?.()||0)-(a[1].actionAt?.toMillis?.()||0));
+ if(!rows.length){const p=document.createElement('p');p.textContent=trashReady?'No hay gestiones eliminadas.':'Papelera no disponible.';items.append(p);}
+ for(const [id,v] of rows){
+  const c=v.original.data;
+  const row=document.createElement('div');row.className='gs-trash-item';
+  const info=document.createElement('div'),name=document.createElement('strong'),type=document.createElement('small'),meta=document.createElement('small');
+  name.textContent='OF '+c.of+' · '+c.name;
+  type.textContent=c.type+' · '+stateName(c);
+  const when=v.actionAt?.toDate?.();
+  const date=when?new Intl.DateTimeFormat('es-CL',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santiago'}).format(when):'Fecha no disponible';
+  meta.textContent='Eliminada: '+date+' · Usuario: '+(v.actionBy===actor?.uid?actor.username:v.actionBy);
+  info.append(name,type,meta);
+  const b=document.createElement('button');b.type='button';b.className='gs-trash-restore';b.textContent='Recuperar';b.disabled=trashBusy||!trashReady;
+  b.onclick=()=>{if(confirm('¿Recuperar la OF '+c.of+' en su estado anterior?'))void changeTrash(id,true,v)};
+  row.append(info,b);items.append(row);
+ }
+}
+function startTrash(token){
+ if(!isTrashAdmin()){trashButtons();return;}
+ trashButtons();
+ trashUnsub=F.onSnapshot(F.collection(db,TRASH_COL),{includeMetadataChanges:true},s=>{
+  if(token!==epoch||s.metadata.fromCache||s.metadata.hasPendingWrites)return;
+  trashRows=new Map(s.docs.map(d=>[d.id,d.data()]));trashReady=true;trashError=false;showTrashRows();
+ },e=>{if(token!==epoch)return;console.warn('Gestark papelera',e);trashRows.clear();trashReady=false;trashError=true;trashStatus.textContent='No se pudo consultar la papelera. Comprueba las reglas de Firebase.';showTrashRows();});
+}
+trashOpen.onclick=()=>{if(!isTrashAdmin()||!trashReady||trashBusy)return;trashStatus.textContent='';trashDialog.showModal();showTrashRows()};
+trashDelete.onclick=()=>{
+ const c=getCase();if(!c||finalizing||!isTrashAdmin()||!trashReady||trashBusy||blocked)return;
+ if(confirm('¿Eliminar la gestión OF '+c.of+'? Se moverá a la papelera de Oficina y Móvil.'))void changeTrash(String(c.id),false,null);
+};
+async function changeTrash(id,restoring,expected){
+ if(!isTrashAdmin()||!trashReady||trashBusy||blocked||finalizing)return;
+ const token=epoch,identity=actor;
+ trashBusy=true;shell.inert=true;trashStatus.textContent='Guardando…';showTrashRows();
+ let committed=false;
+ try{
+  await flush();
+  if(epoch!==token||!isTrashAdmin()||blocked)throw Error('Sesión cambió');
+  const rev=known.get(id)?.revision;
+  const live=F.doc(db,COL,id),archive=F.doc(db,TRASH_COL,id);
+  await F.runTransaction(db,async tx=>{
+   if(epoch!==token||!isTrashAdmin())throw Error('Sesión cambió');
+   const [l,t]=await Promise.all([tx.get(live),tx.get(archive)]);
+   const previous=t.exists()?t.data():null;
+   const history=previous?[...previous.history,{deleted:previous.deleted,by:previous.actionBy,at:previous.actionAt}]:[];
+   const action={deleted:!restoring,actionBy:identity.uid,actionAt:F.serverTimestamp(),history};
+   if(restoring){
+    if(l.exists()||!previous?.deleted||!previous.actionAt?.isEqual?.(expected?.actionAt))throw Error('La gestión cambió en otro dispositivo');
+    const original=previous.original;
+    tx.set(live,{data:original.data,revision:original.revision+1,createdBy:original.createdBy,updatedBy:identity.uid,updatedAt:F.serverTimestamp()});
+    tx.set(archive,{...action,original});
+   }else{
+    if(!l.exists()||l.data().revision!==rev||previous?.deleted)throw Error('La gestión cambió en otro dispositivo');
+    tx.set(archive,{...action,original:l.data()});tx.delete(live);
+   }
+  });
+  committed=true;
+  if(epoch!==token)return;
+  const [liveSnap,archiveSnap]=await Promise.all([F.getDocsFromServer(F.collection(db,COL)),F.getDocsFromServer(F.collection(db,TRASH_COL))]);
+  if(epoch!==token)return;
+  remote=snapshotCases(liveSnap);reconcile();
+  trashRows=new Map(archiveSnap.docs.map(d=>[d.id,d.data()]));
+  if(!restoring&&String(selected)===id)closePanel();
+  const msg=restoring?'Gestión recuperada.':'Gestión movida a la papelera.';
+  trashStatus.textContent=msg;toast(msg);
+ }catch(e){
+  console.error('Gestark papelera',e);
+  if(epoch!==token)return;
+  const msg=committed?'Operación guardada. Recarga para actualizar la bandeja.':'No se confirmó la operación. Revisa la conexión, los permisos o posibles cambios simultáneos.';
+  trashStatus.textContent=msg;toast(msg);
+  if(committed){trashReady=false;trashError=true;fail(e);}
+ }finally{
+  if(epoch===token){trashBusy=false;if(ready&&!blocked)shell.inert=false;showTrashRows();}
+ }
+}
+function snapshotCases(s){return new Map(s.docs.map(d=>[d.id,{data:cleanCase(d.data().data),revision:d.data().revision}]));}
+
+(async()=>{try{const [appSDK,a,f]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);A=a;F=f;const {enabled,...cfg}=window.GestarkFirebaseConfig||{};if(!enabled)throw Error('Configuración no disponible');const app=appSDK.getApps()[0]||appSDK.initializeApp(cfg);auth=A.getAuth(app);db=F.getFirestore(app);overlay.querySelector('form').onsubmit=async e=>{e.preventDefault();try{$('gs-access-msg').textContent='Comprobando…';await A.setPersistence(auth,A.browserLocalPersistence);await A.signInWithEmailAndPassword(auth,$('gs-email').value.trim(),$('gs-password').value);$('gs-password').value='';}catch{$('gs-access-msg').textContent='No fue posible iniciar sesión. Revisa tus credenciales.';}};
+A.onAuthStateChanged(auth,async u=>{const token=++epoch;unsub?.();unsub=null;actor=null;ready=false;blocked=false;resetTrash();clearTimeout(dirtyTimer);cases=[];known.clear();directory=[];directoryLoading=null;directoryState='idle';predictors.forEach(p=>p.reset());remote=null;closePanel();setLocked(u?'Verificando autorización…':'Inicia sesión con tu cuenta de Gestark.',!u);if(!u)return;try{const snap=await F.getDocFromServer(F.doc(db,'authorized_users',u.uid));const p=snap.data();if(!p?.active||!['admin','user'].includes(p.role)||!(/^[A-Z0-9_-]{2,30}$/.test(p.username)))throw Error('Cuenta no autorizada');if(token!==epoch)return;actor={uid:u.uid,username:p.username,role:p.role};document.querySelector('.avatar').textContent=p.username;let first=true;unsub=F.onSnapshot(F.collection(db,COL),{includeMetadataChanges:true},s=>{if(token!==epoch||s.metadata.fromCache||s.metadata.hasPendingWrites)return;const map=snapshotCases(s);if(first){first=false;known=map;cases=[...map.values()].map(x=>structuredClone(x.data)).sort((a,b)=>b.createdAt-a.createdAt);ready=true;shell.inert=false;shell.style.visibility='visible';overlay.hidden=true;setStatus('En línea');renderList();startTrash(token);if(quick){$('new-case').click()}else restore();}else{remote=map;reconcile();}},e=>{console.error(e);setLocked('No se pudo acceder a Gestiones. Verifica las reglas publicadas y la conexión.');});}catch(e){setLocked('Cuenta no autorizada o sin conexión. Vuelve a Gestark e inicia sesión.');}});
+}catch(e){console.error(e);setLocked('No fue posible cargar Firebase. Comprueba la conexión.');}})();
