@@ -18,6 +18,7 @@ const fold=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,
 const collator=new Intl.Collator('es-CL',{sensitivity:'base',numeric:true});
 let contacts=[],user=null,client=null,unsub=null,editingId=null,loaded=false,serverReady=false;
 let renderQueued=false;
+function canDeleteContact(profile){return profile?.provider==='firebase'&&!!profile.uid&&profile.role==='admin'&&profile.username==='CIBC';}
 // Estado visual en memoria; no se modifica Firestore ni se guardan datos de factura localmente.
 const expandedInvoices=new Set();
 
@@ -152,8 +153,9 @@ function render(){
   row.append(badge);
   const actions=el('div','rowactions');
   const edit=el('button','iconbtn','Editar');edit.type='button';edit.dataset.edit=c.id;edit.setAttribute('aria-label','Editar '+c.nombre);
-  const del=el('button','iconbtn','×');del.type='button';del.dataset.delete=c.id;del.title='Eliminar';del.setAttribute('aria-label','Eliminar '+c.nombre);
-  actions.append(edit,del);row.append(actions);
+  actions.append(edit);
+  if(canDeleteContact(user)){const del=el('button','iconbtn','×');del.type='button';del.dataset.delete=c.id;del.title='Eliminar';del.setAttribute('aria-label','Eliminar '+c.nombre);actions.append(del);}
+  row.append(actions);
   if(c.factura){row.append(invoicePanel(c));invoiceToggleState(row,expandedInvoices.has(c.id));}
   frag.append(row);
  }
@@ -240,6 +242,7 @@ async function saveContact(event){
  finally{save.disabled=false;save.textContent='Guardar en la nube'}
 }
 async function deleteContact(id){
+ if(!canDeleteContact(user)||!canDeleteContact(window.GestarkAuth?.getUser?.())||window.GestarkAuth.getUser().uid!==user.uid){setStatus('Solo el administrador CIBC puede eliminar clientes.',true);return;}
  const c=contacts.find(x=>x.id===id);if(!c||!client)return;
  if(!confirm('¿Eliminar a '+c.nombre+' ('+c.rut+') del directorio?'))return;
  if(!navigator.onLine){setStatus('Sin internet. No se eliminó el contacto.',true);return}
