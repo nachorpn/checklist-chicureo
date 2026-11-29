@@ -46,3 +46,22 @@ jobs:
           done
           node --input-type=module --check < mis-viajes/app.js
           node --input-type=module --check < mis-viajes/core.js
+
+  trips-ui:
+    name: Mis viajes - regresión independiente
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Lógica y vista de Mis viajes
+        run: |
+          node --input-type=module --check < mis-viajes/app.js
+          node scripts/test-mis-viajes.mjs
+          node scripts/test-mis-viajes-ui.mjs
+          node scripts/test-mis-viajes-push.mjs
+          node --check mis-viajes/sw.js
