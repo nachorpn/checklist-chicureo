@@ -34,6 +34,7 @@ jobs:
         run: |
           node scripts/test-mis-viajes.mjs
           node scripts/test-mis-viajes-ui.mjs
+          node scripts/test-mis-viajes-worker.mjs
       - name: Planificación avisos Mis viajes
         run: node scripts/test-mis-viajes-push.mjs
       - name: Regresión Web Push existente

@@ -45,4 +45,4 @@ check('pastel UI retains transaction and idempotent no-op',ui.includes('F.runTra
 check('last pending day warning before close',ui.includes('¿Confirmar cierre?')&&ui.includes('if(n.closed&&(!willClose||old?.revision!==preview?.revision))'));
 check('concurrent correction requires review',ui.includes('current?.trip!==prev?.trip&&current?.trip!==trip'));
 check('calendar reuses calendar and cached records',ui.includes('const state=!allowed')&&ui.includes('calendar(CAL[month]?month:currentMonth()'));
-check('versioned visual assets and safe areas',html.includes('./app.js?v=4')&&html.includes('safe-area-inset-bottom'));
+check('versioned visual assets and safe areas',html.includes('./app.js?v=5')&&html.includes('safe-area-inset-bottom'));
