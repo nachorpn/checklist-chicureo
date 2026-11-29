@@ -116,7 +116,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <body>
 <header id="native-header"><div class="header-brand"><img src="./icon-192.png" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label">Sucursal Chicureo</div></div></div><div class="header-actions"><span id="online-pill" aria-label="Estado de conectividad"><span class="status-dot"></span><span id="online-label">En línea</span></span><button id="refresh-section" class="icon-button" aria-label="Actualizar sección" title="Actualizar sección"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.2-5.8M20 4v6h-6"/></svg></button><button id="open-app-menu" class="icon-button" aria-label="Opciones de Gestark" title="Opciones de Gestark"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></header>
 <main id="app-body">
- <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026112840" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
+ <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026112841" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
  <section class="pane" id="pane-checklist" aria-label="Checklist"></section>
  <section class="pane" id="pane-clients" aria-label="Clientes"></section>
  <section class="pane" id="pane-transfers" aria-label="Transferencias"></section>
@@ -149,10 +149,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <script>
 (() => {
 'use strict';
- const BUILD='2026.11.28.40';
+ const BUILD='2026.11.28.41';
 const base=new URL('./',location.href);
 const available={
- home:{path:'./gestark-inicio.html?v=2026112840',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
+ home:{path:'./gestark-inicio.html?v=2026112841',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
  clients:{path:'./entregas-clientes.html',title:'Clientes'}, transfers:{path:'./notas-transferencias.html',title:'Transferencias'},
  repositorio:{path:'./repositorio.html',title:'Repositorio'},
  contingencias:{path:'./entregas-contingentes.html',title:'Entregas contingentes'},
@@ -289,7 +289,7 @@ function attach(key,frame){
   if((key==='clients'||key==='transfers')&&!d.getElementById('gs-client-predictor-native-v25')){
     const predictor=d.createElement('script');
     predictor.id='gs-client-predictor-native-v25';
-    predictor.src='./gestark-client-autocomplete.js?v=2026.11.23.29';
+    predictor.src='./gestark-client-autocomplete.js?v=2026112841';
     predictor.async=true;
     (d.head||d.documentElement).append(predictor);
   }
@@ -313,6 +313,15 @@ function attach(key,frame){
  });
  detect();
 }
+// La cola contingente necesita sincronización aunque no se abra Pagos manualmente.
+const CONTINGENCY_QUEUE='gestark:contingency:payments:v1';
+function hasPendingContingencyTransfer(raw){
+ try{const items=JSON.parse(raw||'[]');return Array.isArray(items)&&items.some(x=>x&&x.method==='transfer'&&typeof x.id==='string'&&typeof x.of==='string'&&/^\d{9}$/.test(x.of)&&Number.isSafeInteger(x.amount)&&x.amount>0);}catch(_){return false;}
+}
+function ensureContingencySync(){
+ if(!profile||signingOut||frames.transfers)return;
+ try{if(hasPendingContingencyTransfer(localStorage.getItem(CONTINGENCY_QUEUE)))frameFor('transfers');}catch(_){}
+}
 function authorized(user){if(signingOut)return;
  if(!profile){profile=user;
  $('native-header').classList.add('visible');$('native-tabs').classList.add('visible');$('person-label').textContent=user.name||user.username;
@@ -326,7 +335,8 @@ function authorized(user){if(signingOut)return;
  if(requested!=='home')select(requested,false);
  }
  // Carga bajo demanda: select() abre únicamente la sección solicitada.
- // No precargar documentos Firebase ocultos; conservar los ya abiertos.
+ // Excepción: cobros contingentes pendientes, sin navegar ni borrar la cola.
+ ensureContingencySync();
 }
 function refreshCurrent(){if(!profile)return;const key=active;if(key==='more'){location.reload();return}const f=frames[key];if(!f)return;const u=new URL(available[key].path,base);u.searchParams.set('actualizar',String(Date.now()));f.dataset.ready='';f.src=u.href;showToast('Actualizando '+available[key].title+'…',1500)}
 function menu(open){$('app-menu').classList.toggle('open',open);updateDirectoryFab()}
@@ -342,7 +352,9 @@ $('back-more').addEventListener('click',()=>select('more'));
  directoryFab.addEventListener('pointerup',endFabDrag);directoryFab.addEventListener('pointercancel',endFabDrag);
  window.addEventListener('gestark:operational-summary',updateHome);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){recoverHome();updateDirectoryFab();}});
- window.addEventListener('pageshow',recoverHome);
+ window.addEventListener('pageshow',()=>{recoverHome();ensureContingencySync();});
+ window.addEventListener('storage',e=>{if(e.key===CONTINGENCY_QUEUE)ensureContingencySync();});
+ window.addEventListener('online',ensureContingencySync);
  window.visualViewport?.addEventListener('resize',queueDirectoryFab);
  
  window.addEventListener('resize',queueDirectoryFab);
@@ -365,8 +377,8 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{
 });}
 })();
 </script>
-<script src="./gestark-push.js?v=2026112840"></script>
-<script src="./gestark-operational-alerts.js?v=2026112840"></script>
- <script src="./gestark-gestiones-inicio.js?v=2026112840"></script>
+<script src="./gestark-push.js?v=2026112841"></script>
+<script src="./gestark-operational-alerts.js?v=2026112841"></script>
+ <script src="./gestark-gestiones-inicio.js?v=2026112841"></script>
 </body>
 </html>

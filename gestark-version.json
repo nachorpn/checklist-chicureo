@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.28.40",
+  "version": "2026.11.28.41",
   "name": "Gestark",
-  "changes": "Inicio independiente y carga de módulos bajo demanda. Menos actualizaciones visuales redundantes y reutilización de recursos estáticos versionados. Validación de producción pendiente.",
+  "changes": "Predictor con consulta bajo demanda, alertas incrementales y carga de Pagos si hay cobros contingentes pendientes. Validación de producción pendiente.",
   "labVersion": "2026.11.21.15",
   "labUpdatedAt": "2026-11-21T17:58:00-03:00",
   "contingencyVersion": "2026.11.21.23",
@@ -9,5 +9,5 @@
   "clientsVersion": "2026.11.25.35",
   "directoryVersion": "2026.11.23.31",
   "safetyVersion": "2026.11.23.29",
-  "predictorVersion": "2026.11.23.29"
+  "predictorVersion": "2026.11.28.41"
 }

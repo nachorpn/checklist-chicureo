@@ -13,7 +13,7 @@
      if(window.__gestarkAutocompleteRequested || !window.GestarkAuth?.getUser?.()?.uid)return;
      window.__gestarkAutocompleteRequested=true;
      const script=document.createElement('script');
-     script.src='./gestark-client-autocomplete.js?v=2026.11.23.29';
+     script.src='./gestark-client-autocomplete.js?v=2026112841';
      script.async=true;
      script.onerror=()=>{window.__gestarkAutocompleteRequested=false;console.warn('Gestark: sugerencias no disponibles. El campo manual sigue funcionando.')};
      document.head.append(script);

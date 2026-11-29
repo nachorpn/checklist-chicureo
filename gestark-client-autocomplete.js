@@ -15,7 +15,7 @@ const input=document.getElementById('client');
 if(!input)return;
 const normalize=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-CL').replace(/\s+/g,' ').trim();
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim();
-let started=false,contacts=[],ready=false,active=-1,items=[],visible=false,unsubscribe=null,suppressInput=false;
+let started=false,contacts=[],ready=false,active=-1,items=[],visible=false,unsubscribe=null,suppressInput=false,identity=null,epoch=0;
 const list=document.createElement('div');
 list.id='gs-client-predict-list';list.className='gs-client-predict-list';
 list.setAttribute('role','listbox');
@@ -109,8 +109,17 @@ function render(){
  }
  visible=true;list.hidden=false;input.setAttribute('aria-expanded','true');position();
 }
-input.addEventListener('input',render);
-input.addEventListener('focus',render);
+function requestSuggestions(){
+ if(suppressInput)return;
+ const current=window.GestarkAuth?.getUser?.();
+ if(current?.provider==='firebase'&&current.uid){
+  if(identity?.uid!==current.uid)rememberIdentity(current);
+  if(document.activeElement===input&&normalize(input.value)&&!started)void start(current);
+ }
+ render();
+}
+input.addEventListener('input',requestSuggestions);
+input.addEventListener('focus',requestSuggestions);
 input.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&visible){close();e.preventDefault();e.stopImmediatePropagation();return}
  if(e.key==='Tab'){close();return}
@@ -130,9 +139,15 @@ document.addEventListener('pointerdown',e=>{
 },true);
 window.addEventListener('resize',position);
 document.addEventListener('scroll',position,true);
-document.addEventListener('gestark:sessionlost',()=>{
- unsubscribe?.();unsubscribe=null;contacts=[];ready=false;close();
-});
+function resetIdentity(){
+ ++epoch;unsubscribe?.();unsubscribe=null;identity=null;started=false;contacts=[];ready=false;close();
+}
+function rememberIdentity(user){
+ if(user?.provider!=='firebase'||!user.uid){resetIdentity();return;}
+ if(identity?.uid!==user.uid){resetIdentity();identity=user;}
+ if(document.activeElement===input&&normalize(input.value)&&!started)void start(identity);
+}
+document.addEventListener('gestark:sessionlost',resetIdentity);
 async function loadConfig(){
  if(window.GestarkFirebaseConfig)return window.GestarkFirebaseConfig;
  return new Promise((resolve,reject)=>{
@@ -144,7 +159,9 @@ async function loadConfig(){
 }
 async function start(identity){
  if(started||identity?.provider!=='firebase'||!identity.uid)return;
- started=true;
+ started=true;const token=epoch;
+ const identityAtStart=identity;
+ const valid=()=>token===epoch&&window.GestarkAuth?.getUser?.()?.uid===identityAtStart.uid;
  try{
   const cfg=await loadConfig();if(!cfg?.enabled)throw Error('Firebase no habilitado');
   const [apps,authSDK,fs]=await Promise.all([
@@ -152,24 +169,28 @@ async function start(identity){
   ]);
   const app=apps.getApps().find(a=>a.name==='[DEFAULT]')||apps.initializeApp(cfg);
   const auth=authSDK.getAuth(app);await auth.authStateReady();
+  if(!valid())return;
   if(auth.currentUser?.uid!==identity.uid)throw Error('Sesión Firebase no coincide');
   const db=fs.getFirestore(app);
   unsubscribe=fs.onSnapshot(fs.collection(db,COLLECTION),snapshot=>{
+   if(!valid())return;
    contacts=snapshot.docs.map(doc=>{
     const x=doc.data(),nombre=clean(x.nombre),nombreAlternativo=clean(x.nombreAlternativo);
     return {nombre,nombreAlternativo,id:doc.id,rut:clean(x.rut),searchName:normalize(nombre),searchAlias:normalize(nombreAlternativo)};
    }).filter(c=>c.nombre);
    ready=true;if(document.activeElement===input)render();
   },err=>{
-   ready=false;close();
+   if(!valid())return;
+   unsubscribe?.();unsubscribe=null;started=false;contacts=[];ready=false;close();
    console.warn('Gestark: predictor no disponible; ingreso manual operativo',err?.code||err?.message);
   });
  }catch(err){
-  ready=false;close();
+  if(!valid())return;
+  started=false;contacts=[];ready=false;close();
   console.warn('Gestark: sugerencias no disponibles; ingreso manual operativo',err?.message||err);
  }
 }
-document.addEventListener('gestark:ready',e=>void start(e.detail));
+document.addEventListener('gestark:ready',e=>rememberIdentity(e.detail));
 const existing=window.GestarkAuth?.getUser?.();
-if(existing)void start(existing);
+if(existing)rememberIdentity(existing);
 })();

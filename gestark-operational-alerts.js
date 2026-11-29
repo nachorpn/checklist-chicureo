@@ -12,7 +12,21 @@ if(!host||!bubble)return;
 let uid=null,role=null,username=null,rosterReady=false,draftsReady=false,rosterError='',draftsError='',rosters=[],drafts=[],bubbleShown=false,bubbleTimer=null,hiddenAt=0;
 const el=(tag,klass,text)=>{const x=document.createElement(tag);if(klass)x.className=klass;if(text!=null)x.textContent=text;return x};
 function navigateClients(){const btn=document.querySelector('#native-tabs button[data-tab="clients"]');btn?.click()}
-function pendingCount(){let n=0;for(const r of rosters){if(r?.deleted===true||!Array.isArray(r?.orders))continue;const closures=r?.closures&&typeof r.closures==='object'?r.closures:{};for(const o of r.orders){if(/^\d{9}$/.test(String(o?.of||''))&&closures[o.of]!==true)n++}}return n}
+function countRosterPending(){let n=0;for(const r of rosters){if(r?.deleted===true||!Array.isArray(r?.orders))continue;const closures=r?.closures&&typeof r.closures==='object'?r.closures:{};for(const o of r.orders){if(/^\d{9}$/.test(String(o?.of||''))&&closures[o.of]!==true)n++}}return n}
+// Las instantáneas de metadatos siguen actualizando la confirmación de servidor.
+const rosterMap=new Map(),draftMap=new Map();
+let rosterPending=0;
+function pendingCount(){return rosterPending;}
+function applyChanges(map,snap,withId=false){
+ let changed=false;
+ for(const change of snap.docChanges()){
+  const id=change.doc.id;
+  if(change.type==='removed')map.delete(id);
+  else{const data=change.doc.data();map.set(id,withId?{...data,id}:data);}
+  changed=true;
+ }
+ return changed;
+}
 function needAttention(){
  const found=drafts.filter(d=>(d.state==='active'||d.state==='awaiting-cloud')&&Array.isArray(d.orders)&&d.orders.length>0);
  // Protección local: la alerta no depende de que las reglas cloud ya estén activas.
@@ -82,13 +96,21 @@ async function init(user){
   await auth.authStateReady();if(auth.currentUser?.uid!==uid)throw Error('La sesión no coincide con el usuario autenticado');
   const db=fs.getFirestore(app);
   fs.onSnapshot(fs.collection(db,ROSTERS),{includeMetadataChanges:true},snap=>{
-    rosterError='';rosterReady=!snap.metadata.fromCache;rosters=snap.docs.map(d=>d.data());render();
+    const previousReady=rosterReady,previousError=rosterError;
+    rosterError='';rosterReady=!snap.metadata.fromCache;
+    const changed=applyChanges(rosterMap,snap);
+    if(changed){rosters=[...rosterMap.values()];rosterPending=countRosterPending();}
+    if(changed||previousReady!==rosterReady||previousError)render();
   },err=>{rosterReady=false;rosterError=err.code||err.message||'Error de lectura';render()});
   // Los empleados ven únicamente sus borradores; el administrador los de todos.
   const reference=fs.collection(db,DRAFTS);
   const query=role==='admin'?reference:fs.query(reference,fs.where('ownerUid','==',uid));
   fs.onSnapshot(query,{includeMetadataChanges:true},snap=>{
-    draftsError='';draftsReady=!snap.metadata.fromCache;drafts=snap.docs.map(d=>({...d.data(),id:d.id}));render();
+    const previousReady=draftsReady,previousError=draftsError;
+    draftsError='';draftsReady=!snap.metadata.fromCache;
+    const changed=applyChanges(draftMap,snap,true);
+    if(changed)drafts=[...draftMap.values()];
+    if(changed||previousReady!==draftsReady||previousError)render();
   },err=>{draftsReady=false;draftsError=err.code||err.message||'Error de lectura';render()});
  }catch(e){rosterError=e.message||String(e);render()}
 }
