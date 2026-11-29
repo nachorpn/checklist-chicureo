@@ -1,12 +1,12 @@
-/* Gestark PWA v2026.11.28.41: shell nativo, carga local de archivos estáticos.
+/* Gestark PWA v2026.11.28.42: shell nativo, carga local de archivos estáticos.
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
-const VERSION='2026.11.28.41';
+const VERSION='2026.11.28.42';
 const CACHE='gestark-pwa-'+VERSION;
 const CORE=[
- './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112841','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
+ './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112842','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
  './entregas-clientes.html','./directorio-clientes.html','./repositorio.html','./entregas-contingentes.html',
- './gestark-gestiones-inicio.js?v=2026112841','./gestark-auth.js?v=2026112841','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026112841','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026112841','./gestark-updates.js','./gestark-pwa.js?v=2026112841','./gestark-ui.css',
+ './gestark-gestiones-inicio.js?v=2026112841','./gestark-auth.js?v=2026112842','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026112841','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026112841','./gestark-updates.js','./gestark-pwa.js?v=2026112841','./gestark-ui.css',
  './notas-transferencias.js','./entregas-clientes.js','./gestark-clientes-cloud.js',
  './gestark-clientes-ui.js','./directorio-clientes.js','./gestark-push.js?v=2026112841','./gestark-push-config.json',
  './usuarios.js','./gestark-version.json','./manifest.webmanifest',

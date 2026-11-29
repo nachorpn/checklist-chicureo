@@ -385,7 +385,8 @@ function setup(){
  $('download').addEventListener('click',downloadExcel);
  document.addEventListener('gestark:ready',event=>{void init(event.detail)});
  document.addEventListener('gestark:sessionlost',()=>{unsub?.();unsub=null;user=null;contacts=[];expandedInvoices.clear();loaded=false;serverReady=false;queueRender();setStatus('Sesión finalizada.',true)});
- window.addEventListener('pagehide',()=>{unsub?.()},{once:true});
+ // Conservar el listener al suspender el documento mediante BFCache.
+ window.addEventListener('pagehide',event=>{if(!event.persisted){unsub?.();unsub=null;}});
  window.addEventListener('online',()=>{if(client&&!serverReady)setStatus('Reconectando Firebase…',false)});
  const existing=window.GestarkAuth?.getUser?.();if(existing)void init(existing);
  render();

@@ -346,6 +346,8 @@ async function waitForNativeSession(client) {
     if(handedOff)return;
     const current=++change;
     if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}
+    // Un documento que ya contiene datos nunca se reutiliza con otro UID.
+    if(activeUser&&firebaseUser&&firebaseUser.uid!==activeUser.uid){sessionLost();return;}
     if(!firebaseUser){
       // Esperar la sincronización entre ventanas; jamás mostrar login en un módulo.
       if(activeUser)sessionLost();
@@ -356,15 +358,26 @@ async function waitForNativeSession(client) {
     try {
       const profile=await authorizedIdentity(client,firebaseUser);
       if(current!==change)return;
+      if(activeUser&&(profile.uid!==activeUser.uid||profile.role!==activeUser.role||profile.username!==activeUser.username)){sessionLost();return;}
       rememberAlias(profile,firebaseUser);
       showAuthenticated(profile);
       document.documentElement.classList.remove('gestark-checking');
     } catch(error) {
       if(current!==change)return;
+      if(activeUser){sessionLost();return;}
       if(!offerHomeLogin(errorMessage(error)))warning(errorMessage(error));
     }
   },error=>{if(!offerHomeLogin(errorMessage(error)))warning(errorMessage(error));});
-  window.addEventListener('pagehide',()=>{unsub();if(retryTimer)clearTimeout(retryTimer);},{once:true});
+  // Safari puede restaurar el documento desde BFCache. No perder el observador
+  // en una suspensión; al destruirse realmente, cancelar las tareas pendientes.
+  window.addEventListener('pagehide',event=>{
+    if(event.persisted)return;
+    ++change;unsub();if(retryTimer)clearTimeout(retryTimer);
+  });
+  window.addEventListener('pageshow',event=>{
+    if(!event.persisted||!activeUser)return;
+    if(client.auth.currentUser?.uid!==activeUser.uid)sessionLost();
+  });
 }
 async function start() {
   css();
