@@ -11,6 +11,8 @@ const switchLink=document.createElement('a');switchLink.className='gs-home';swit
 const demo=document.querySelector('.demo');if(demo)demo.hidden=true;
 $('reset').onclick=null;$('reset').hidden=true;
 let db,auth,F,A,actor=null,unsub=null,ready=false,saving=false,blocked=false,dirtyTimer,remote=null,known=new Map(),directory=[],directoryLoading=null,epoch=0;
+// Contadores exclusivamente en memoria de instantáneas confirmadas del servidor.
+let liveConfirmSeq=0,trashConfirmSeq=0;
 const fields=['id','of','name','type','source','note','phone','rut','ticket','replacement','destination','destinationPhone','result','state','createdAt','dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent','history'];
 const bools=['dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent'];
 function cleanCase(c){const o={};for(const k of fields){if(bools.includes(k))o[k]=c[k]===true;else if(k==='history')o[k]=(c[k]||[]).map(v=>({from:String(v.from||''),to:String(v.to||''),at:Number(v.at),actions:String(v.actions||''),actor:String(v.actor||actor?.username||'')}));else if(['id','state','createdAt'].includes(k))o[k]=Number(c[k]);else o[k]=String(c[k]??(k==='source'?'normal':''));}return o}
@@ -195,7 +197,7 @@ function startTrash(token){
  trashButtons();
  trashUnsub=F.onSnapshot(F.query(F.collection(db,TRASH_COL),F.where('deleted','==',true)),{includeMetadataChanges:true},s=>{
   if(token!==epoch||s.metadata.fromCache||s.metadata.hasPendingWrites)return;
-  trashRows=new Map(s.docs.map(d=>[d.id,d.data()]));trashReady=true;trashError=false;showTrashRows();
+  trashConfirmSeq++;trashRows=new Map(s.docs.map(d=>[d.id,d.data()]));trashReady=true;trashError=false;showTrashRows();
  },e=>{if(token!==epoch)return;console.warn('Gestark papelera',e);trashRows.clear();trashReady=false;trashError=true;trashStatus.textContent='No se pudo consultar la papelera. Comprueba las reglas de Firebase.';showTrashRows();});
 }
 trashOpen.onclick=()=>{if(!isTrashAdmin()||!trashReady||trashBusy)return;trashStatus.textContent='';trashDialog.showModal();showTrashRows()};
@@ -203,6 +205,17 @@ trashDelete.onclick=()=>{
  const c=getCase();if(!c||finalizing||!isTrashAdmin()||!trashReady||trashBusy||blocked)return;
  if(confirm('¿Eliminar la gestión OF '+c.of+'? Se moverá a la papelera de Oficina y Móvil.'))void changeTrash(String(c.id),false,null);
 };
+// No volver a leer dos colecciones completas si los listeners existentes
+// ya confirmaron y aplicaron el resultado de la transacción.
+function confirmedTrashResult({id,restoring,expected,rev,uid,liveBefore,trashBefore,liveAfter,trashAfter,liveRows,archiveRows,ready}){
+ if(!ready||liveAfter<=liveBefore||trashAfter<=trashBefore)return false;
+ const live=liveRows.get(id),archived=archiveRows.get(id);
+ if(restoring){
+  const originalRev=expected?.original?.revision;
+  return Number.isSafeInteger(originalRev)&&Number.isSafeInteger(live?.revision)&&live.revision>originalRev&&!archiveRows.has(id);
+ }
+ return !liveRows.has(id)&&archived?.deleted===true&&archived.actionBy===uid&&Number.isSafeInteger(rev)&&archived.original?.revision===rev&&!!archived.actionAt;
+}
 async function changeTrash(id,restoring,expected){
  if(!isTrashAdmin()||!trashReady||trashBusy||blocked||finalizing)return;
  const token=epoch,identity=actor;
@@ -212,6 +225,7 @@ async function changeTrash(id,restoring,expected){
   await flush();
   if(epoch!==token||!isTrashAdmin()||blocked)throw Error('Sesión cambió');
   const rev=known.get(id)?.revision;
+  const liveBefore=liveConfirmSeq,trashBefore=trashConfirmSeq;
   const live=F.doc(db,COL,id),archive=F.doc(db,TRASH_COL,id);
   await F.runTransaction(db,async tx=>{
    if(epoch!==token||!isTrashAdmin())throw Error('Sesión cambió');
@@ -231,10 +245,13 @@ async function changeTrash(id,restoring,expected){
   });
   committed=true;
   if(epoch!==token)return;
-  const [liveSnap,archiveSnap]=await Promise.all([F.getDocsFromServer(F.collection(db,COL)),F.getDocsFromServer(F.query(F.collection(db,TRASH_COL),F.where('deleted','==',true)))]);
-  if(epoch!==token)return;
-  remote=snapshotCases(liveSnap);reconcile();
-  trashRows=new Map(archiveSnap.docs.map(d=>[d.id,d.data()]));
+  const alreadyConfirmed=confirmedTrashResult({id,restoring,expected,rev,uid:identity.uid,liveBefore,trashBefore,liveAfter:liveConfirmSeq,trashAfter:trashConfirmSeq,liveRows:known,archiveRows:trashRows,ready:ready&&!blocked&&trashReady&&!trashError&&!remote&&!saving&&!pendingChanges().length});
+  if(!alreadyConfirmed){
+   const [liveSnap,archiveSnap]=await Promise.all([F.getDocsFromServer(F.collection(db,COL)),F.getDocsFromServer(F.query(F.collection(db,TRASH_COL),F.where('deleted','==',true)))]);
+   if(epoch!==token)return;
+   remote=snapshotCases(liveSnap);reconcile();
+   trashRows=new Map(archiveSnap.docs.map(d=>[d.id,d.data()]));
+  }
   if(!restoring&&String(selected)===id)closePanel();
   const msg=restoring?'Gestión recuperada.':'Gestión movida a la papelera.';
   trashStatus.textContent=msg;toast(msg);
@@ -251,5 +268,5 @@ async function changeTrash(id,restoring,expected){
 function snapshotCases(s){return new Map(s.docs.map(d=>[d.id,{data:cleanCase(d.data().data),revision:d.data().revision}]));}
 
 (async()=>{try{const [appSDK,a,f]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);A=a;F=f;const {enabled,...cfg}=window.GestarkFirebaseConfig||{};if(!enabled)throw Error('Configuración no disponible');const app=appSDK.getApps()[0]||appSDK.initializeApp(cfg);auth=A.getAuth(app);db=F.getFirestore(app);overlay.querySelector('form').onsubmit=async e=>{e.preventDefault();try{$('gs-access-msg').textContent='Comprobando…';await A.setPersistence(auth,A.browserLocalPersistence);await A.signInWithEmailAndPassword(auth,$('gs-email').value.trim(),$('gs-password').value);$('gs-password').value='';}catch{$('gs-access-msg').textContent='No fue posible iniciar sesión. Revisa tus credenciales.';}};
-A.onAuthStateChanged(auth,async u=>{const token=++epoch;unsub?.();unsub=null;actor=null;ready=false;blocked=false;resetTrash();clearTimeout(dirtyTimer);cases=[];known.clear();directory=[];directoryLoading=null;directoryState='idle';predictors.forEach(p=>p.reset());remote=null;closePanel();setLocked(u?'Verificando autorización…':'Inicia sesión con tu cuenta de Gestark.',!u);if(!u)return;try{const snap=await F.getDocFromServer(F.doc(db,'authorized_users',u.uid));const p=snap.data();if(!p?.active||!['admin','user'].includes(p.role)||!(/^[A-Z0-9_-]{2,30}$/.test(p.username)))throw Error('Cuenta no autorizada');if(token!==epoch)return;actor={uid:u.uid,username:p.username,role:p.role};document.querySelector('.avatar').textContent=p.username;let first=true;unsub=F.onSnapshot(F.collection(db,COL),{includeMetadataChanges:true},s=>{if(token!==epoch||s.metadata.fromCache||s.metadata.hasPendingWrites)return;const map=snapshotCases(s);if(first){first=false;known=map;cases=[...map.values()].map(x=>structuredClone(x.data)).sort((a,b)=>b.createdAt-a.createdAt);ready=true;shell.inert=false;shell.style.visibility='visible';overlay.hidden=true;setStatus('En línea');renderList();startTrash(token);if(quick){$('new-case').click()}else restore();}else{remote=map;reconcile();}},e=>{console.error(e);setLocked('No se pudo acceder a Gestiones. Verifica las reglas publicadas y la conexión.');});}catch(e){setLocked('Cuenta no autorizada o sin conexión. Vuelve a Gestark e inicia sesión.');}});
+A.onAuthStateChanged(auth,async u=>{const token=++epoch;unsub?.();unsub=null;actor=null;ready=false;blocked=false;resetTrash();clearTimeout(dirtyTimer);cases=[];known.clear();directory=[];directoryLoading=null;directoryState='idle';predictors.forEach(p=>p.reset());remote=null;closePanel();setLocked(u?'Verificando autorización…':'Inicia sesión con tu cuenta de Gestark.',!u);if(!u)return;try{const snap=await F.getDocFromServer(F.doc(db,'authorized_users',u.uid));const p=snap.data();if(!p?.active||!['admin','user'].includes(p.role)||!(/^[A-Z0-9_-]{2,30}$/.test(p.username)))throw Error('Cuenta no autorizada');if(token!==epoch)return;actor={uid:u.uid,username:p.username,role:p.role};document.querySelector('.avatar').textContent=p.username;let first=true;unsub=F.onSnapshot(F.collection(db,COL),{includeMetadataChanges:true},s=>{if(token!==epoch||s.metadata.fromCache||s.metadata.hasPendingWrites)return;liveConfirmSeq++;const map=snapshotCases(s);if(first){first=false;known=map;cases=[...map.values()].map(x=>structuredClone(x.data)).sort((a,b)=>b.createdAt-a.createdAt);ready=true;shell.inert=false;shell.style.visibility='visible';overlay.hidden=true;setStatus('En línea');renderList();startTrash(token);if(quick){$('new-case').click()}else restore();}else{remote=map;reconcile();}},e=>{console.error(e);setLocked('No se pudo acceder a Gestiones. Verifica las reglas publicadas y la conexión.');});}catch(e){setLocked('Cuenta no autorizada o sin conexión. Vuelve a Gestark e inicia sesión.');}});
 }catch(e){console.error(e);setLocked('No fue posible cargar Firebase. Comprueba la conexión.');}})();
