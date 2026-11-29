@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CAL,CRON,slotFor,modeFor,dispatch,pendingOF,validEndpoint,activeMember,eventsFor,LIMIT} from './logic.mjs';
+const when=(iso)=>slotFor(iso,new Date(new Date(iso).getTime()+60000));
+const slot=when('2026-12-01T13:00:00Z');
+const trips=when('2026-12-01T21:30:00Z');
+const s={uid:'U1',username:'SCMN',endpoint:'https://fcm.googleapis.com/fcm/send/test',p256dh:'a'.repeat(40),auth:'b'.repeat(20),ordersEnabled:true,checklistEnabled:true};
+const member={active:true,role:'user',username:'SCMN'};
+const fixture=(options={})=>{
+ const claims=new Set(),messages=new Set(),sent=[];let reads=0;
+ const store={claimRun:async k=>{if(claims.has(k))return false;claims.add(k);return true;},claimMessage:async k=>{if(messages.has(k))return false;messages.add(k);return true;},subscriptions:async()=>{reads++;return options.subs||[s]},members:async()=>new Map([['U1',options.member||member]]),rosters:async()=>{reads++;return options.rosters||[{orders:[{of:'123456789'}]}]},months:async()=>options.months||new Map()};
+ return {store,send:async(_,p)=>{sent.push(p);if(options.fail)throw Error('mock')},claims,messages,sent,reads:()=>reads};
+};
+test('two schedules cover six approved slots in Santiago',()=>{assert.equal(CRON.hour,'0 9,10,17 * * *');assert.equal(slot.slot,'orders_1000');assert.equal(trips.slot,'trips_evening');assert.equal(when('2027-07-05T14:00:00Z').slot,'orders_1000');});
+test('stale, future and invalid execution rejected',()=>{assert.equal(slotFor('bad'),null);assert.equal(slotFor('2026-12-01T13:00:00Z',new Date('2026-12-01T13:26:00Z')),null);assert.equal(slotFor('2026-12-01T13:00:00Z',new Date('2026-12-01T12:59:00Z')),null);});
+test('weekend and start date gates',()=>{assert.equal(when('2026-12-06T13:00:00Z'),null);assert.equal(when('2026-11-30T21:30:00Z'),null);assert.ok(when('2026-12-05T21:30:00Z'));});
+test('disabled by default and no store access',async()=>{assert.equal(modeFor({},'gestark'),'off');assert.deepEqual(await dispatch({mode:'off',slot}),{state:'off'});});
+test('dry run has no writes or sends',async()=>{const f=fixture();const r=await dispatch({mode:'dry-run',slot,...f});assert.equal(r.eligible,1);assert.equal(f.claims.size+f.messages.size+f.sent.length,0);});
+test('no pending orders no send',async()=>{const f=fixture({rosters:[{orders:[{of:'123456789'}],closures:{'123456789':true}}]});assert.equal((await dispatch({mode:'live',slot,...f})).sent,0);});
+test('inactive members and invalid endpoints blocked',()=>{assert.equal(activeMember(s,{...member,active:false},'gestark'),false);assert.equal(activeMember({...s,endpoint:'https://evil.test'},member,'gestark'),false);assert.equal(activeMember({...s,username:'CIBC'},member,'trips'),false);assert.equal(validEndpoint('https://fcm.googleapis.com.evil.test/a'),false);});
+test('live delivery and duplicate invocation',async()=>{const f=fixture();assert.equal((await dispatch({mode:'live',slot,...f})).sent,1);assert.equal((await dispatch({mode:'live',slot,...f})).state,'duplicate');assert.equal(f.sent[0].target,'clients');});
+test('failed send remains claimed, no duplicate on retry',async()=>{const f=fixture({fail:true});assert.equal((await dispatch({mode:'live',slot,...f})).failed,1);assert.equal((await dispatch({mode:'live',slot,...f})).state,'duplicate');assert.equal(f.sent.length,1);});
+test('recipient preferences respected',async()=>{const f=fixture({subs:[{...s,ordersEnabled:false}]});assert.equal((await dispatch({mode:'live',slot,...f})).sent,0);});
+test('no subscribers skips roster scan',async()=>{const f=fixture({subs:[]});assert.equal((await dispatch({mode:'dry-run',slot,...f})).state,'empty');assert.equal(f.reads(),1);});
+test('over quota refuses partial count',async()=>{const f=fixture({rosters:Array(LIMIT.rosters+1).fill({})});await assert.rejects(dispatch({mode:'live',slot,...f}));assert.equal(f.sent.length,0);});
+test('trip reminders honor calendar and no travel mark',()=>{assert.ok(eventsFor(trips,[],new Map()).some(e=>e.kind==='trips_reminder'));assert.equal(eventsFor(trips,[],new Map([['2026-12',{marks:{'1':{trip:0}}}]])).length,0);assert.equal(CAL['2026-12'].includes('8'),false);});
+test('closure message deduplicates across slots',async()=>{const f=fixture({months:new Map([['2026-12',{closed:true}]])});const a=when('2027-01-02T12:00:00Z'),b=when('2027-01-02T21:30:00Z');await dispatch({mode:'live',slot:a,...f});await dispatch({mode:'live',slot:b,...f});assert.equal(f.sent.filter(e=>e.kind==='trips_closed').length,1);});
+test('duplicate subscriptions only one attempt',async()=>{const f=fixture({subs:[s,s]});assert.equal((await dispatch({mode:'live',slot,...f})).sent,1);});
