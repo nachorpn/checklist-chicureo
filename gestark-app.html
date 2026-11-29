@@ -116,7 +116,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <body>
 <header id="native-header"><div class="header-brand"><img src="./icon-192.png" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label">Sucursal Chicureo</div></div></div><div class="header-actions"><span id="online-pill" aria-label="Estado de conectividad"><span class="status-dot"></span><span id="online-label">En línea</span></span><button id="refresh-section" class="icon-button" aria-label="Actualizar sección" title="Actualizar sección"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.2-5.8M20 4v6h-6"/></svg></button><button id="open-app-menu" class="icon-button" aria-label="Opciones de Gestark" title="Opciones de Gestark"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></header>
 <main id="app-body">
- <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026112839" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
+ <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026112840" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
  <section class="pane" id="pane-checklist" aria-label="Checklist"></section>
  <section class="pane" id="pane-clients" aria-label="Clientes"></section>
  <section class="pane" id="pane-transfers" aria-label="Transferencias"></section>
@@ -149,10 +149,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <script>
 (() => {
 'use strict';
- const BUILD='2026.11.28.39';
+ const BUILD='2026.11.28.40';
 const base=new URL('./',location.href);
 const available={
- home:{path:'./gestark-inicio.html?v=2026112839',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
+ home:{path:'./gestark-inicio.html?v=2026112840',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
  clients:{path:'./entregas-clientes.html',title:'Clientes'}, transfers:{path:'./notas-transferencias.html',title:'Transferencias'},
  repositorio:{path:'./repositorio.html',title:'Repositorio'},
  contingencias:{path:'./entregas-contingentes.html',title:'Entregas contingentes'},
@@ -168,7 +168,7 @@ for(const [key,val] of Object.entries(available)) routes.set(new URL(val.path,ba
 const panes={};for(const key of ['home','checklist','clients','transfers','more','extra']) { panes[key]=document.getElementById('pane-'+key);panes[key].inert=(key!=='home');panes[key].setAttribute('aria-hidden',String(key!=='home'));}
 const frames={home:document.getElementById('frame-home')};
 const $=id=>document.getElementById(id);
-let profile=null;let active='home';let signingOut=false;let warmStarted=false;
+let profile=null;let active='home';let signingOut=false;
 let toastTimeout=null;
  const directoryFab=document.getElementById('gestark-directory-fab');
  const FAB_KEY='gestark:directory-tab-position:v1';
@@ -183,11 +183,18 @@ let toastTimeout=null;
   }catch(_){}return false;
  }
  function updateDirectoryFab(){
-   const b=fabBounds();
-   directoryFab.hidden=!profile||signingOut||['directorio','contingencias','laboratorio'].includes(active)||$('app-menu').classList.contains('open')||activeInputOrCamera()||b.max<b.min;
-   if(!directoryFab.hidden&&!drag)directoryFab.style.top=Math.round(b.min+(b.max-b.min)*fabRatio)+'px';
+   const blocked=!profile||signingOut||['directorio','contingencias','laboratorio'].includes(active)||$('app-menu').classList.contains('open')||activeInputOrCamera();
+   if(blocked){if(!directoryFab.hidden)directoryFab.hidden=true;return;}
+   const b=fabBounds(),hidden=b.max<b.min;
+   if(directoryFab.hidden!==hidden)directoryFab.hidden=hidden;
+   if(!hidden&&!drag){const top=Math.round(b.min+(b.max-b.min)*fabRatio)+'px';if(directoryFab.style.top!==top)directoryFab.style.top=top;}
  }
- function updateHome(){try{const d=frames.home?.contentDocument;if(!d?.getElementById('gs37-home'))return;const now=new Date(),a=d.getElementById('gs37-date'),b=d.getElementById('gs37-month'),v=d.getElementById('gs37-pending'),s=window.GestarkOperationalAlerts?.status?.();if(a)a.textContent=new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',timeZone:'America/Santiago'}).format(now);if(b)b.textContent=new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'America/Santiago'}).format(now);if(v){v.textContent=s?.ready&&Number.isSafeInteger(s.pending)&&s.pending>=0?String(s.pending):'—';v.title=s?.ready?'Órdenes pendientes de cierre':'Sin confirmación de sincronización';}}catch(e){console.warn('Gestark: resumen de Inicio',e);}}
+ let fabUpdateQueued=false;
+ function queueDirectoryFab(){if(fabUpdateQueued)return;fabUpdateQueued=true;requestAnimationFrame(()=>{fabUpdateQueued=false;updateDirectoryFab();});}
+ const homeDayFormatter=new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',timeZone:'America/Santiago'});
+ const homeMonthFormatter=new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'America/Santiago'});
+ function setHomeText(el,value){if(el&&el.textContent!==value)el.textContent=value;}
+ function updateHome(){try{const d=frames.home?.contentDocument;if(!d?.getElementById('gs37-home'))return;const now=new Date(),a=d.getElementById('gs37-date'),b=d.getElementById('gs37-month'),v=d.getElementById('gs37-pending'),s=window.GestarkOperationalAlerts?.status?.();setHomeText(a,homeDayFormatter.format(now));setHomeText(b,homeMonthFormatter.format(now));if(v){setHomeText(v,s?.ready&&Number.isSafeInteger(s.pending)&&s.pending>=0?String(s.pending):'—');const title=s?.ready?'Órdenes pendientes de cierre':'Sin confirmación de sincronización';if(v.title!==title)v.title=title;}}catch(e){console.warn('Gestark: resumen de Inicio',e);}}
  function openNotifications(){select('more');const action=$('gs-push-action');if(action)action.click();else showToast('Notificaciones no disponibles. Actualiza e inténtalo nuevamente.');}
  function installHome(d,user){if(!user?.uid||user.provider!=='firebase')return false;const view=d?.getElementById('gs37-home');if(!view||view.dataset.gestarkHome!==BUILD)return false;
    for(const b of view.querySelectorAll('[data-home-action]')){const k=b.dataset.homeAction;if(k==='laboratorio')b.hidden=user.role!=='admin';if(k==='traslados')b.hidden=user.username!=='SCMN';if(!b.dataset.gsBound){b.dataset.gsBound='1';b.addEventListener('click',()=>{if(!profile||signingOut||profile.uid!==user.uid)return;k==='notifications'?openNotifications():select(k);});}}
@@ -288,7 +295,7 @@ function attach(key,frame){
   }
  hideEmbeddedChrome(d);
  d.addEventListener('click',e=>handleLink(key,frame,e),true);
- const checkFab=()=>{if(active===key)updateDirectoryFab();};
+ const checkFab=()=>{if(active===key)queueDirectoryFab();};
  d.addEventListener('focusin',checkFab);d.addEventListener('focusout',()=>setTimeout(checkFab,0));
  d.addEventListener('change',checkFab);d.addEventListener('close',checkFab,true);
  const watchFab=new MutationObserver(checkFab);
@@ -318,9 +325,8 @@ function authorized(user){if(signingOut)return;
  const requested=parseHash();history.replaceState({tab:requested},'', '#'+requested);
  if(requested!=='home')select(requested,false);
  }
- if(!warmStarted){warmStarted=true;const idle=window.requestIdleCallback?cb=>requestIdleCallback(cb,{timeout:1800}):cb=>setTimeout(cb,240);
-   idle(()=>{if(!profile)return;frameFor('transfers');setTimeout(()=>{if(profile)frameFor('checklist');},900)});
- }
+ // Carga bajo demanda: select() abre únicamente la sección solicitada.
+ // No precargar documentos Firebase ocultos; conservar los ya abiertos.
 }
 function refreshCurrent(){if(!profile)return;const key=active;if(key==='more'){location.reload();return}const f=frames[key];if(!f)return;const u=new URL(available[key].path,base);u.searchParams.set('actualizar',String(Date.now()));f.dataset.ready='';f.src=u.href;showToast('Actualizando '+available[key].title+'…',1500)}
 function menu(open){$('app-menu').classList.toggle('open',open);updateDirectoryFab()}
@@ -337,10 +343,10 @@ $('back-more').addEventListener('click',()=>select('more'));
  window.addEventListener('gestark:operational-summary',updateHome);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){recoverHome();updateDirectoryFab();}});
  window.addEventListener('pageshow',recoverHome);
- window.visualViewport?.addEventListener('resize',updateDirectoryFab);
+ window.visualViewport?.addEventListener('resize',queueDirectoryFab);
  
- window.addEventListener('resize',updateDirectoryFab);
- window.addEventListener('orientationchange',updateDirectoryFab);
+ window.addEventListener('resize',queueDirectoryFab);
+ window.addEventListener('orientationchange',queueDirectoryFab);
 $('refresh-section').addEventListener('click',refreshCurrent);
 $('open-app-menu').addEventListener('click',()=>menu(true));$('close-app-menu').addEventListener('click',()=>menu(false));
 $('app-menu').addEventListener('click',e=>{if(e.target===$('app-menu'))menu(false)});
@@ -359,8 +365,8 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{
 });}
 })();
 </script>
-<script src="./gestark-push.js?actualizar=2026112537"></script>
-<script src="./gestark-operational-alerts.js?actualizar=2026112537"></script>
- <script src="./gestark-gestiones-inicio.js?actualizar=2026112839"></script>
+<script src="./gestark-push.js?v=2026112840"></script>
+<script src="./gestark-operational-alerts.js?v=2026112840"></script>
+ <script src="./gestark-gestiones-inicio.js?v=2026112840"></script>
 </body>
 </html>
