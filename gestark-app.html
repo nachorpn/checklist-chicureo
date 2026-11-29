@@ -226,7 +226,7 @@ function select(key,push=true){
  if(push)history.pushState({tab:key},'', '#'+key);
  if(available[key]&&frames[key]&&!frames[key].dataset.ready)showToast('Abriendo '+available[key].title+'…',1500);
 }
- function freeze(){signingOut=true;profile=null;directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');$('app-menu').classList.remove('open');for(const p of Object.values(panes))p.style.visibility='hidden';}
+ function freeze(){signingOut=true;profile=null;window.__gestarkPendingPushUser=null;window.GestarkReadHub?.reset();directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');$('app-menu').classList.remove('open');for(const p of Object.values(panes))p.style.visibility='hidden';}
 async function signOut(){
  if(signingOut)return;
  // No aparentar una salida exitosa cuando el iframe de Inicio se descargó de memoria.
@@ -379,6 +379,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{
 });}
 })();
 </script>
+<script src="./gestark-read-hub.js?v=2026112945"></script>
 <script src="./gestark-push.js?v=2026112844"></script>
 <script src="./gestark-operational-alerts.js?v=2026112844"></script>
  <script src="./gestark-gestiones-inicio.js?v=2026112844"></script>

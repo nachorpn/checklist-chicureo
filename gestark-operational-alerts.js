@@ -95,13 +95,16 @@ async function init(user){
   const app=appSDK.getApps().find(x=>x.name==='[DEFAULT]')||appSDK.initializeApp(cfg),auth=authSDK.getAuth(app);
   await auth.authStateReady();if(auth.currentUser?.uid!==uid)throw Error('La sesión no coincide con el usuario autenticado');
   const db=fs.getFirestore(app);
-  fs.onSnapshot(fs.collection(db,ROSTERS),{includeMetadataChanges:true},snap=>{
-    const previousReady=rosterReady,previousError=rosterError;
+  const rosterNext=snap=>{
+    if(snap.metadata.hasPendingWrites)return;
     rosterError='';rosterReady=!snap.metadata.fromCache;
-    const changed=applyChanges(rosterMap,snap);
-    if(changed){rosters=[...rosterMap.values()];rosterPending=countRosterPending();}
-    if(changed||previousReady!==rosterReady||previousError)render();
-  },err=>{rosterReady=false;rosterError=err.code||err.message||'Error de lectura';render()});
+    // Puede cambiar la fuente del listener: reconstruir desde la instantánea completa.
+    rosters=snap.docs.map(d=>d.data());rosterPending=countRosterPending();render();
+  };
+  const rosterFailed=err=>{rosterReady=false;rosterError=err.code||err.message||'Error de lectura';render()};
+  const startRoster=(next,error)=>fs.onSnapshot(fs.collection(db,ROSTERS),{includeMetadataChanges:true},next,error);
+  const stopRoster=window.GestarkReadHub?.watchRoster(uid,startRoster,rosterNext,rosterFailed)||startRoster(rosterNext,rosterFailed);
+  window.addEventListener('pagehide',e=>{if(!e.persisted)stopRoster()});
   // Los empleados ven únicamente sus borradores; el administrador los de todos.
   const reference=fs.collection(db,DRAFTS);
   const query=role==='admin'?reference:fs.query(reference,fs.where('ownerUid','==',uid));

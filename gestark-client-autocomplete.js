@@ -148,6 +148,7 @@ function rememberIdentity(user){
  if(document.activeElement===input&&normalize(input.value)&&!started)void start(identity);
 }
 document.addEventListener('gestark:sessionlost',resetIdentity);
+window.addEventListener('pagehide',e=>{if(!e.persisted)resetIdentity()});
 async function loadConfig(){
  if(window.GestarkFirebaseConfig)return window.GestarkFirebaseConfig;
  return new Promise((resolve,reject)=>{
@@ -172,18 +173,21 @@ async function start(identity){
   if(!valid())return;
   if(auth.currentUser?.uid!==identity.uid)throw Error('Sesión Firebase no coincide');
   const db=fs.getFirestore(app);
-  unsubscribe=fs.onSnapshot(fs.collection(db,COLLECTION),snapshot=>{
+  const next=snapshot=>{
    if(!valid())return;
    contacts=snapshot.docs.map(doc=>{
     const x=doc.data(),nombre=clean(x.nombre),nombreAlternativo=clean(x.nombreAlternativo);
     return {nombre,nombreAlternativo,id:doc.id,rut:clean(x.rut),searchName:normalize(nombre),searchAlias:normalize(nombreAlternativo)};
    }).filter(c=>c.nombre);
    ready=true;if(document.activeElement===input)render();
-  },err=>{
+  };
+  const failed=err=>{
    if(!valid())return;
    unsubscribe?.();unsubscribe=null;started=false;contacts=[];ready=false;close();
    console.warn('Gestark: predictor no disponible; ingreso manual operativo',err?.code||err?.message);
-  });
+  };
+  let shared=null;try{if(window.parent!==window&&window.parent.location.origin===location.origin)shared=window.parent.GestarkReadHub?.watchDirectory(identity.uid,next,failed)||null}catch(_){}
+  unsubscribe=shared||fs.onSnapshot(fs.collection(db,COLLECTION),next,failed);
  }catch(err){
   if(!valid())return;
   started=false;contacts=[];ready=false;close();

@@ -325,14 +325,20 @@ async function boot(){
   const m=await fs.getDocFromServer(fs.doc(db,'authorized_users',firebaseUser.uid));
   if(!m.exists()||m.data().active!==true||m.data().username!==current.username||!['admin','user'].includes(m.data().role))throw Error('Usuario sin autorización para sincronizar.');
   client={fs,db};
+  // Mantener la suscripción original: sólo compartir sus instantáneas confirmadas con Inicio.
+  let feed=null;try{if(window.parent!==window&&window.parent.location.origin===location.origin)feed=window.parent.GestarkReadHub?.offerRoster(current.uid)||null}catch(_){}
+  const endFeed=()=>{feed?.end();feed=null;};
+  window.addEventListener('pagehide',e=>{if(!e.persisted)endFeed()});
+  document.addEventListener('gestark:sessionlost',()=>{endFeed();stopped=true;serverReady=false;client.unsubscribe?.()});
   client.unsubscribe=fs.onSnapshot(fs.collection(db,COLLECTION),{includeMetadataChanges:true},snapshot=>{
+   feed?.publish(snapshot);
    lastSnapshotFromCache=snapshot.metadata.fromCache;
    serverReady=!lastSnapshotFromCache;
    remote=new Map(snapshot.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
    if(serverReady){if(queueDurable&&Date.now()>=retryAfter)notifyError='';reflectRemote();void flush()}
    showProgress();
   },error=>{
-   serverReady=false;notifyError=error?.code==='permission-denied'?'Sin permiso para consultar Entregas clientes: añade las reglas indicadas.':'Error de sincronización: '+String(error?.message||error);
+   endFeed();serverReady=false;notifyError=error?.code==='permission-denied'?'Sin permiso para consultar Entregas clientes: añade las reglas indicadas.':'Error de sincronización: '+String(error?.message||error);
    showProgress();
   });
  }catch(error){

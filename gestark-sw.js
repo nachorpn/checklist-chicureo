@@ -6,7 +6,7 @@ const CACHE='gestark-pwa-'+VERSION;
 const CORE=[
  './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112844','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
  './entregas-clientes.html','./directorio-clientes.html','./repositorio.html','./entregas-contingentes.html',
- './gestark-gestiones-inicio.js?v=2026112844','./gestark-auth.js?v=2026112844','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026112844','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026112844','./gestark-updates.js','./gestark-pwa.js?v=2026112844','./gestark-ui.css',
+ './gestark-read-hub.js?v=2026112945','./gestark-gestiones-inicio.js?v=2026112844','./gestark-auth.js?v=2026112844','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026112844','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026112844','./gestark-updates.js','./gestark-pwa.js?v=2026112844','./gestark-ui.css',
  './notas-transferencias.js','./entregas-clientes.js','./gestark-clientes-cloud.js',
  './gestark-clientes-ui.js','./directorio-clientes.js?v=2026112844','./gestark-push.js?v=2026112844','./gestark-push-config.json',
  './gestark-retire-draft.js?v=2026112844','./gestark-updates.js?v=2026112844','./gestark-ui.css?v=2026112844','./gestark-clientes-cloud.js?v=2026112844','./gestark-clientes-ui.js?v=2026112844',
