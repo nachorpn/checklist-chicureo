@@ -10,27 +10,32 @@ function createHub(identity,startDirectory){
  const safely=(fn,...args)=>{try{fn(...args)}catch(e){console.warn('Gestark lector compartido',e)}};
  function stopFallback(w){w.generation++;w.stop?.();w.stop=null;}
  function fallback(){
-  const w=watch;if(!w||!valid(w.uid)||w.stop||source?.confirmed)return;
+  const w=watch;if(!w||!valid(w.uid)||w.stop||(source?.confirmed&&source.uid===w.uid))return;
   const gen=++w.generation;
-  const stop=w.start(s=>{if(watch===w&&gen===w.generation&&valid(w.uid)&&!source?.confirmed)safely(w.next,s)},e=>{if(watch===w&&gen===w.generation&&valid(w.uid)&&!source?.confirmed)safely(w.error,e)});
+  const eligible=()=>watch===w&&gen===w.generation&&valid(w.uid)&&!(source?.confirmed&&source.uid===w.uid);
+  let stop;try{stop=w.start(s=>{if(eligible())safely(w.next,s)},e=>{if(eligible())safely(w.error,e)});}catch(e){if(eligible())safely(w.error,e);return;}
   if(watch===w&&gen===w.generation)w.stop=stop;else stop?.();
  }
  function watchRoster(uid,start,next,error){
-  if(!valid(uid)||watch)return null;
+  if(!valid(uid))return null;
+  if(watch&&watch.uid!==uid){const old=watch;watch=null;stopFallback(old);}
+  if(source&&source.uid!==uid)source=null;
+  if(watch)return null;
   const w={uid,start,next,error,stop:null,generation:0};watch=w;
   if(source?.confirmed&&source.uid===uid)safely(next,source.latest);else fallback();
   return ()=>{if(watch===w){watch=null;stopFallback(w)}};
  }
  function offerRoster(uid){
   if(!valid(uid))return null;
+  if(watch&&watch.uid!==uid){const old=watch;watch=null;stopFallback(old);}
   const s={uid,confirmed:false,latest:null};source=s;fallback();
   return {
    publish(snapshot){
     if(source!==s||!valid(uid))return;
     if(snapshot.metadata.hasPendingWrites)return;
-    if(snapshot.metadata.fromCache){s.confirmed=false;s.latest=null;fallback();if(watch&&!watch.stop)safely(watch.next,snapshot);return;}
+    if(snapshot.metadata.fromCache){s.confirmed=false;s.latest=null;fallback();if(watch?.uid===uid&&valid(watch.uid)&&!watch.stop)safely(watch.next,snapshot);return;}
     s.latest=snapshot;s.confirmed=true;
-    if(watch){stopFallback(watch);safely(watch.next,snapshot);}
+    if(watch?.uid===uid&&valid(watch.uid)){stopFallback(watch);safely(watch.next,snapshot);}
    },
    end(){if(source===s){source=null;fallback();}}
   };
@@ -54,7 +59,7 @@ function createHub(identity,startDirectory){
   }
   const d=dir,x={next,error};d.subs.add(x);
   if(d.latest)queueMicrotask(()=>{if(!d.closed&&d.subs.has(x)&&valid(uid)&&d.latest)safely(next,d.latest)});
-  return ()=>{d.subs.delete(x);if(!d.subs.size)stopDirectory(d)};
+  return ()=>{d.subs.delete(x);if(!d.closed&&!d.subs.size)stopDirectory(d)};
  }
  function reset(){if(watch){const w=watch;watch=null;stopFallback(w)}source=null;if(dir)stopDirectory(dir)}
  return {watchRoster,offerRoster,watchDirectory,reset};
