@@ -38,3 +38,11 @@ check('all months have no Sundays',Object.entries(CAL).every(([mon,days])=>days.
 check('Santiago midnight summer',todayCL(new Date('2026-12-01T02:59:59Z'))==='2026-11-30'&&todayCL(new Date('2026-12-01T03:00:00Z'))==='2026-12-01');
 check('Santiago midnight winter',todayCL(new Date('2027-07-05T03:59:59Z'))==='2027-07-04'&&todayCL(new Date('2027-07-05T04:00:00Z'))==='2027-07-05');
 console.log(tests.length+' offline trips checks passed.');
+
+const ui=readFileSync(new URL('../mis-viajes/app.js',import.meta.url),'utf8');
+const html=readFileSync(new URL('../mis-viajes/index.html',import.meta.url),'utf8');
+check('pastel UI retains transaction and idempotent no-op',ui.includes('F.runTransaction(db')&&ui.includes('if(!n)return {changed:false}'));
+check('last pending day warning before close',ui.includes('¿Confirmar cierre?')&&ui.includes('if(n.closed&&(!willClose||old?.revision!==preview?.revision))'));
+check('concurrent correction requires review',ui.includes('current?.trip!==prev?.trip&&current?.trip!==trip'));
+check('calendar reuses calendar and cached records',ui.includes('const state=!allowed')&&ui.includes('calendar(CAL[month]?month:currentMonth()'));
+check('versioned visual assets and safe areas',html.includes('./app.js?v=4')&&html.includes('safe-area-inset-bottom'));

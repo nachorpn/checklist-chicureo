@@ -31,7 +31,9 @@ jobs:
       - name: Seguridad y operaciones
         run: node scripts/test-gestark-safety.mjs
       - name: Mis viajes
-        run: node scripts/test-mis-viajes.mjs
+        run: |
+          node scripts/test-mis-viajes.mjs
+          node scripts/test-mis-viajes-ui.mjs
       - name: Planificación avisos Mis viajes
         run: node scripts/test-mis-viajes-push.mjs
       - name: Regresión Web Push existente
