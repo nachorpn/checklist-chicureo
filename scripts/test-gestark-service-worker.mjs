@@ -1,0 +1,59 @@
+// Offline only: uses standard Node web primitives and fake CacheStorage/clients.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+
+const base='https://offline.invalid/checklist-chicureo/';
+const version=JSON.parse(read('gestark-version.json')).version;
+const tag=version.replace(/\D/g,'');
+const source=read('gestark-sw.js');
+let passed=0;
+function check(name,v){assert.ok(v,name);passed++;console.log('OK '+name);}
+function setup({missing='',staleHome=false,windows=[]}={}){
+ const handlers=new Map(),cache=new Map(),deleted=[],notices=[],opened=[],network=[];
+ let skipped=0,claimed=0,offline=false;
+ const response=(content='ok')=>({ok:true,type:'basic',text:async()=>content,clone:()=>response(content)});
+ const key=x=>typeof x==='string'?x:x.url;
+ const content=url=>url.includes('gestark-inicio.html')?(staleHome?'old':read('gestark-inicio.html')):url.includes('gestark-app.html')?read('gestark-app.html'):'asset';
+ const store={
+  add:async req=>{if(missing&&req.url.endsWith(missing))throw Error('missing');cache.set(req.url,response(content(req.url)));},
+  match:async k=>cache.get(key(k)),
+  put:async(k,v)=>{cache.set(key(k),v);}
+ };
+ const self={registration:{scope:base,showNotification:async(t,o)=>notices.push({t,o})},
+  addEventListener:(k,f)=>handlers.set(k,f),
+  skipWaiting:async()=>{skipped++},
+  clients:{claim:async()=>{claimed++},matchAll:async()=>windows,openWindow:async u=>{opened.push(u);return {url:u};}}};
+ const caches={open:async()=>store,keys:async()=>['gestark-pwa-old','gestark-pwa-'+version,'mis-viajes-cache','unrelated'],delete:async k=>{deleted.push(k);return true;}};
+ const fetch=async(req,options)=>{network.push({url:req.url,options});if(offline)throw Error('offline');return response('network');};
+ new Function('self','caches','fetch','URL','Request','Response',source)(self,caches,fetch,URL,Request,Response);
+ function dispatch(name,extra={}){let promise;handlers.get(name)({...extra,waitUntil:p=>{promise=p;},respondWith:p=>{promise=p;}});return promise;}
+ return {dispatch,cache,deleted,notices,opened,network,stats:()=>({skipped,claimed}),goOffline:()=>{offline=true;}};
+}
+let h=setup();await h.dispatch('install');check('complete installation activates candidate',h.stats().skipped===1);
+await h.dispatch('activate');check('activation deletes only earlier Gestark static caches',h.stats().claimed===1&&h.deleted.length===1&&h.deleted[0]==='gestark-pwa-old');
+h=setup({missing:'gestark-read-hub.js?v='+tag});let rejected=false;try{await h.dispatch('install')}catch{rejected=true}check('missing essential file prevents activation',rejected&&h.stats().skipped===0);
+h=setup({staleHome:true});rejected=false;try{await h.dispatch('install')}catch{rejected=true}check('mismatched shell and home prevents activation',rejected&&h.stats().skipped===0);
+h=setup({missing:'icon-192.png'});await h.dispatch('install');check('noncritical missing image does not block install',h.stats().skipped===1);
+h=setup();await h.dispatch('install');
+const req=(url,options={})=>new Request(url,options);
+const cached=await h.dispatch('fetch',{request:req(base+'gestark-read-hub.js?v='+tag)});check('versioned script uses cache',await cached.text()==='asset'&&h.network.length===0);
+let r=await h.dispatch('fetch',{request:req(base+'gestark-read-hub.js?v='+tag+'&actualizar=1')});check('explicit refresh uses network',await r.text()==='network'&&h.network.length===1);
+h.goOffline();r=await h.dispatch('fetch',{request:req(base+'gestark-app.html?actualizar=1')});check('offline shell falls back to installed cache',(await r.text()).includes("const BUILD='"+version+"'"));
+check('Firestore request not intercepted',h.dispatch('fetch',{request:req('https://firestore.googleapis.com/v1/documents')})===undefined);
+check('authenticated request not cached',h.dispatch('fetch',{request:req(base+'data.json',{headers:{authorization:'Bearer fake'}})})===undefined);
+check('POST request not cached',h.dispatch('fetch',{request:req(base+'data.json',{method:'POST'})})===undefined);
+check('unrelated same-origin scope not intercepted',h.dispatch('fetch',{request:req('https://offline.invalid/elsewhere/index.html')})===undefined);
+await h.dispatch('push',{data:{json:()=>({kind:'orders_1000',title:'Gestark',body:'Test',target:'clients'})}});check('valid orders push produces correct target',h.notices.length===1&&h.notices[0].o.data.target==='clients');
+await h.dispatch('push',{data:{json:()=>({kind:'trips_closed',title:'Mis viajes'})}});check('separate Mis viajes push ignored by Gestark worker',h.notices.length===1);
+await h.dispatch('push',{data:{json:()=>{throw Error('invalid')}}});check('malformed notification ignored',h.notices.length===1);
+const visits=[],focuses=[];
+const client=url=>({url,navigate:async u=>{visits.push([url,u]);return {focus:async()=>focuses.push(u)};}});
+h=setup({windows:[client(base+'mis-viajes/index.html'),client(base+'gestark-gestiones/oficina.html'),client(base+'gestark-gestiones/movil.html')]});
+const notification={close:()=>{},data:{target:'checklist'}};
+await h.dispatch('notificationclick',{notification});
+check('notification does not replace other applications',visits.length===0&&h.opened[0]===base+'gestark-app.html#checklist');
+h=setup({windows:[client(base+'mis-viajes/index.html'),client(base+'gestark-app.html')]});
+await h.dispatch('notificationclick',{notification:{close:()=>{},data:{target:'clients'}}});
+check('notification reuses only existing Gestark shell',visits.length===1&&visits[0][0]===base+'gestark-app.html'&&focuses[0]===base+'gestark-app.html#clients'&&h.opened.length===0);
+console.log(passed+' offline service worker checks passed.');
