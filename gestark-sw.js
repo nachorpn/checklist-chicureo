@@ -88,7 +88,8 @@ self.addEventListener('notificationclick',event=>{
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   for(const client of windows){
-   try{if(new URL(client.url).origin===BASE.origin){await client.navigate(target);return client.focus();}}catch(_){/* Abrir nueva ventana */}
+   // No sustituir Gestiones, Mis viajes ni otros documentos del mismo dominio.
+   try{const current=new URL(client.url),shell=new URL('gestark-app.html',BASE);if(current.origin===shell.origin&&current.pathname===shell.pathname){const moved=await client.navigate(target);if(moved)return moved.focus();}}catch(_){/* Abrir nueva ventana */}
   }
   return self.clients.openWindow(target);
  })());
