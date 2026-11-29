@@ -1,12 +1,12 @@
 /* Gestark PWA v2026.11.25.38: shell nativo, carga local de archivos estáticos.
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
-const VERSION='2026.11.25.38';
+const VERSION='2026.11.28.39';
 const CACHE='gestark-pwa-'+VERSION;
 const CORE=[
- './','./index.html','./gestark-app.html','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
+ './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112839','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
  './entregas-clientes.html','./directorio-clientes.html','./repositorio.html','./entregas-contingentes.html',
- './gestark-home-v37.js','./gestark-auth.js','./gestark-operational-alerts.js','./gestark-retire-draft.js','./gestark-client-autocomplete.js','./gestark-updates.js','./gestark-pwa.js','./gestark-ui.css',
+ './gestark-home-v37.js','./gestark-gestiones-inicio.js','./gestark-auth.js','./gestark-firebase-config.js','./gestark-operational-alerts.js','./gestark-retire-draft.js','./gestark-client-autocomplete.js','./gestark-updates.js','./gestark-pwa.js','./gestark-ui.css',
  './notas-transferencias.js','./entregas-clientes.js','./gestark-clientes-cloud.js',
  './gestark-clientes-ui.js','./directorio-clientes.js','./gestark-push.js','./gestark-push-config.json',
  './usuarios.js','./gestark-version.json','./manifest.webmanifest',
@@ -14,7 +14,8 @@ const CORE=[
 ];
 const BASE=new URL(self.registration.scope);
 const STATIC=/\.(?:html?|js|css|json|png|jpg|jpeg|svg|webp|ico|webmanifest)$/i;
-const canonical=url=>new Request(url.origin+url.pathname,{method:'GET'});
+// Preserve explicit asset versions; discard navigation-only timestamps.
+const canonical=url=>{const key=new URL(url.origin+url.pathname);if(url.searchParams.has('v'))key.searchParams.set('v',url.searchParams.get('v'));return new Request(key.href,{method:'GET'});};
 self.addEventListener('install',event=>{
  self.skipWaiting();
  event.waitUntil((async()=>{
@@ -37,20 +38,20 @@ self.addEventListener('fetch',event=>{
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE);
   const key=canonical(url);
-  const force=url.searchParams.has('actualizar')||url.searchParams.has('refresh-gestark');
-  const stored=force?null:await cache.match(key);
+  const force=url.searchParams.has('actualizar')||url.searchParams.has('refresh-gestark')||['reload','no-store','no-cache'].includes(req.cache);
+  const isPage=req.mode==='navigate'||url.pathname.endsWith('.html')||url.pathname.endsWith('/');
+  const isCode=/\.(?:js|css|json|webmanifest)$/i.test(url.pathname);
+  const networkFirst=force||isPage||(isCode&&!url.searchParams.has('v'));
+  const stored=await cache.match(key);
   const fetchAndStore=async()=>{
-    const response=await fetch(req,force?{cache:'reload'}:{});
+    const response=await fetch(req,networkFirst?{cache:'no-cache'}:{});
     if(response.ok&&response.type==='basic')await cache.put(key,response.clone()).catch(()=>{});
     return response;
   };
-  if(stored){
-    // El contenido se abre inmediatamente; los HTML se renuevan sin bloquear.
-    if(req.mode==='navigate'||url.pathname.endsWith('.html')||url.pathname.endsWith('/'))event.waitUntil(fetchAndStore().catch(()=>{}));
-    return stored;
-  }
+  if(!networkFirst&&stored)return stored;
   try{return await fetchAndStore();}
-  catch(_){return (await cache.match(key))||Response.error();}
+  catch(_){return stored||Response.error();}
+
  })());
 });
 
