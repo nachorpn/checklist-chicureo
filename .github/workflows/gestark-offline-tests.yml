@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - 'optimizacion-segura-gestark-*'
+      - gestark-test-aislado
   pull_request:
     branches: [main]
   workflow_dispatch:

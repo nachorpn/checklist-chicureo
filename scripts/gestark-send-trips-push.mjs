@@ -23,6 +23,7 @@ async function getMonth(id,token){
  return decodeDoc(await response.json());
 }
 async function main(){
+ throw Error('Envío real bloqueado en Gestark Test.');
  if(process.env.GESTARK_TRIPS_PUSH_ENABLED!=='true'){console.log('Mis viajes desactivado. Sin consultas ni envíos.');return;}
  let state;
  try{state=JSON.parse(await fs.readFile(ledger,'utf8'));}

@@ -91,6 +91,7 @@ async function listSubscriptions(mode,token,request=fetch,fallback=listDocs){
  }
 }
 async function main(env=process.env){
+ throw Error('Envío real bloqueado en Gestark Test.');
  const mode=modeFromEvent(env),now=localTime();
  if(!mode){console.log('No hay horario seleccionado; se omite ejecución.');return;}
  if(mode!=='prueba'&&!['Mon','Tue','Wed','Thu','Fri'].includes(now.weekday)){console.log('Día no laborable (lunes-viernes), sin envíos.');return;}

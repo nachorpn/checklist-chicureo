@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Mis viajes",
-  "short_name": "Mis viajes",
+  "name": "Mis viajes Test",
+  "short_name": "Viajes Test",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
