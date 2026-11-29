@@ -189,13 +189,13 @@ $('filter').addEventListener('input',e=>{let visible=0;const q=e.target.value.tr
 (() => {
  const u=document.createElement('script');
  u.src='./usuarios.js?actualizacion='+Date.now();
- u.onload=()=>{const auth=document.createElement('script');auth.src='./gestark-auth.js?v=2';auth.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el acceso de Gestark. Comprueba tu conexión.</div>')};document.body.appendChild(auth)};
+ u.onload=()=>{const auth=document.createElement('script');auth.src='./gestark-auth.js?v=2026112844';auth.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el acceso de Gestark. Comprueba tu conexión.</div>')};document.body.appendChild(auth)};
  u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el catálogo de usuarios. Comprueba tu conexión.</div>')};
  document.body.appendChild(u);
 })();
 </script>
 <noscript>Gestark necesita JavaScript para iniciar sesión.</noscript>
-<script src="./gestark-updates.js?v=2026.11.21.33"></script>
-<script src="./gestark-pwa.js?v=2026.11.17.3"></script>
+<script src="./gestark-updates.js?v=2026112844"></script>
+<script src="./gestark-pwa.js?v=2026112844"></script>
 </body>
 </html>

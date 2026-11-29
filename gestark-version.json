@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.28.43",
+  "version": "2026.11.28.44",
   "name": "Gestark",
-  "changes": "Eliminación de clientes reservada a administrador CIBC en la interfaz; requiere publicar las reglas correspondientes. Resto de operaciones sin cambios.",
+  "changes": "Unificación de versiones de scripts compartidos y registro estable del service worker en Inicio, PWA y Push. Conserva permisos, datos y configuración de Firebase.",
   "labVersion": "2026.11.21.15",
   "labUpdatedAt": "2026-11-21T17:58:00-03:00",
   "contingencyVersion": "2026.11.21.23",

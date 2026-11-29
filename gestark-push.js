@@ -5,7 +5,7 @@
 (()=>{
 'use strict';
 if(window.__gestarkPushUI)return;window.__gestarkPushUI=true;
-const V='2026.11.25.37';
+const V='2026.11.28.44';
 const SDK='https://www.gstatic.com/firebasejs/12.11.0/';
 const COLLECTION='gestark_push_subscriptions_v1';
 const $=id=>document.getElementById(id);
@@ -34,7 +34,7 @@ async function firebaseClient(){
  client={fs,db:fs.getFirestore(app)};return client;
 }
 function btnMode(busy){operation=busy;for(const id of ['gs-push-enable','gs-push-disable','gs-push-save']){const b=$(id);if(b)b.disabled=busy;}}
-async function getSubscription(){const reg=await navigator.serviceWorker.register('./gestark-sw.js?v='+V,{scope:'./'});return {reg,subscription:await reg.pushManager.getSubscription()};}
+async function getSubscription(){const reg=await navigator.serviceWorker.register('./gestark-sw.js',{scope:'./',updateViaCache:'none'});return {reg,subscription:await reg.pushManager.getSubscription()};}
 async function refresh(){
  if(!profile)return;
  if(!supported()){feedback('Notificaciones no compatibles. En iPhone, instala Gestark (iOS 16.4 o superior).',true);return;}

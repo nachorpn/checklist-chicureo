@@ -1,14 +1,15 @@
-/* Gestark PWA v2026.11.28.43: shell nativo, carga local de archivos estáticos.
+/* Gestark PWA v2026.11.28.44: shell nativo, carga local de archivos estáticos.
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
-const VERSION='2026.11.28.43';
+const VERSION='2026.11.28.44';
 const CACHE='gestark-pwa-'+VERSION;
 const CORE=[
- './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112843','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
+ './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112844','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
  './entregas-clientes.html','./directorio-clientes.html','./repositorio.html','./entregas-contingentes.html',
- './gestark-gestiones-inicio.js?v=2026112841','./gestark-auth.js?v=2026112842','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026112841','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026112841','./gestark-updates.js','./gestark-pwa.js?v=2026112841','./gestark-ui.css',
+ './gestark-gestiones-inicio.js?v=2026112844','./gestark-auth.js?v=2026112844','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026112844','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026112844','./gestark-updates.js','./gestark-pwa.js?v=2026112844','./gestark-ui.css',
  './notas-transferencias.js','./entregas-clientes.js','./gestark-clientes-cloud.js',
- './gestark-clientes-ui.js','./directorio-clientes.js?v=2026112843','./gestark-push.js?v=2026112841','./gestark-push-config.json',
+ './gestark-clientes-ui.js','./directorio-clientes.js?v=2026112844','./gestark-push.js?v=2026112844','./gestark-push-config.json',
+ './gestark-retire-draft.js?v=2026112844','./gestark-updates.js?v=2026112844','./gestark-ui.css?v=2026112844','./gestark-clientes-cloud.js?v=2026112844','./gestark-clientes-ui.js?v=2026112844',
  './usuarios.js','./gestark-version.json','./manifest.webmanifest',
  './icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'
 ];
