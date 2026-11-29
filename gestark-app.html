@@ -124,10 +124,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   <button class="menu-row" data-open="repositorio"><span class="menu-glyph">🔗</span><span class="menu-copy">Repositorio</span><span class="menu-chevron">›</span></button>
   <button class="menu-row" data-open="contingencias"><span class="menu-glyph">📦</span><span class="menu-copy">Entregas contingentes</span><span class="menu-chevron">›</span></button>
   <button class="menu-row" data-open="calendario"><span class="menu-glyph">📆</span><span class="menu-copy">Calendario</span><span class="menu-chevron">›</span></button>
-  <button class="menu-row" id="traslados-action" data-open="traslados" hidden><span class="menu-glyph">🚐</span><span class="menu-copy">Traslados</span><span class="menu-chevron">›</span></button>
+  <button class="menu-row" id="traslados-action" data-open="traslados" hidden><span class="menu-glyph">🚐</span><span class="menu-copy">Mis viajes</span><span class="menu-chevron">›</span></button>
  </div><div class="section-label">Herramientas adicionales</div><div class="menu-group">
   <a class="menu-row" href="https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=Wgv9cmqK_0yJ9r3pYffiUD06FKRYXJZIncdeqhvYNd9URTFXTFpDNVZROE80UkZCMk5ZV1dEWkMzNS4u" target="_blank" rel="noopener noreferrer"><span class="menu-glyph">📝</span><span class="menu-copy">Gestiones Chicureo</span><span class="menu-chevron">↗</span></a>
   <a class="menu-row" href="./escaner.html" target="_blank" rel="noopener noreferrer"><span class="menu-glyph">▦</span><span class="menu-copy">Escáner independiente</span><span class="menu-chevron">↗</span></a>
+  <a class="menu-row" id="viajes-admin-action" href="./mis-viajes/index.html" hidden><span class="menu-glyph">🚐</span><span class="menu-copy">Administración de viajes</span><span class="menu-chevron">›</span></a>
   <button class="menu-row" id="admin-action" data-open="admin" hidden><span class="menu-glyph">⚙️</span><span class="menu-copy">Administración</span><span class="menu-chevron">›</span></button>
   <button class="menu-row" id="lab-action" data-open="laboratorio" hidden><span class="menu-glyph">🧪</span><span class="menu-copy">Laboratorio</span><span class="menu-chevron">›</span></button>
  </div></div></div></section>
@@ -214,6 +215,7 @@ function select(key,push=true){
  if(!profile||signingOut)return;
  if(!Object.hasOwn(available,key)&&key!=='more')return;
  if((available[key]?.admin&&profile.role!=='admin')||(key==='traslados'&&profile.username!=='SCMN')){showToast('No tienes permiso para esta sección.');return}
+ if(key==='traslados'){location.assign('./mis-viajes/index.html');return;}
  if(key===active){if(key==='more')$('more-view').scrollTop=0;if(key==='home')recoverHome();return}
  stopCamera(active);
  const paneName=core.has(key)?key:key==='more'?'more':'extra';
@@ -327,7 +329,7 @@ function authorized(user){if(signingOut)return;
  $('native-header').classList.add('visible');$('native-tabs').classList.add('visible');$('person-label').textContent=user.name||user.username;
   updateDirectoryFab();
  $('menu-user').textContent=(user.name||user.username);
- $('admin-action').hidden=user.role!=='admin';$('lab-action').hidden=user.role!=='admin';$('traslados-action').hidden=user.username!=='SCMN';
+ $('admin-action').hidden=user.role!=='admin';$('lab-action').hidden=user.role!=='admin';$('traslados-action').hidden=user.username!=='SCMN';$('viajes-admin-action').hidden=!(user.role==='admin'&&user.username==='CIBC');
  window.__gestarkPendingPushUser=user;
  window.GestarkPush?.init?.(user);
  window.GestarkOperationalAlerts?.init?.(user);
