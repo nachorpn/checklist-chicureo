@@ -116,7 +116,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <body>
 <header id="native-header"><div class="header-brand"><img src="./icon-192.png" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label">Sucursal Chicureo</div></div></div><div class="header-actions"><span id="online-pill" aria-label="Estado de conectividad"><span class="status-dot"></span><span id="online-label">En línea</span></span><button id="refresh-section" class="icon-button" aria-label="Actualizar sección" title="Actualizar sección"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.2-5.8M20 4v6h-6"/></svg></button><button id="open-app-menu" class="icon-button" aria-label="Opciones de Gestark" title="Opciones de Gestark"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></header>
 <main id="app-body">
- <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" src="./" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
+ <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026112839" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
  <section class="pane" id="pane-checklist" aria-label="Checklist"></section>
  <section class="pane" id="pane-clients" aria-label="Clientes"></section>
  <section class="pane" id="pane-transfers" aria-label="Transferencias"></section>
@@ -146,14 +146,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  <button type="button" data-tab="more" aria-label="Más herramientas" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Más</span></button>
 </nav>
 <div id="app-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title"><div class="sheet"><h2 id="menu-title">Opciones</h2><p id="menu-user">Mi cuenta</p><button id="reload-app">Actualizar</button><a href="./?modo=clasico" id="classic-link">Vista clásica</a><button id="install-help">Instalar aplicación</button><button id="exit-account" class="danger">Cerrar sesión</button><button id="close-app-menu" class="neutral">Cancelar</button></div></div>
-<script src="./gestark-home-v37.js?actualizar=2026112538"></script>
 <script>
 (() => {
 'use strict';
- const BUILD='2026.11.25.38';
+ const BUILD='2026.11.28.39';
 const base=new URL('./',location.href);
 const available={
- home:{path:'./',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
+ home:{path:'./gestark-inicio.html?v=2026112839',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
  clients:{path:'./entregas-clientes.html',title:'Clientes'}, transfers:{path:'./notas-transferencias.html',title:'Transferencias'},
  repositorio:{path:'./repositorio.html',title:'Repositorio'},
  contingencias:{path:'./entregas-contingentes.html',title:'Entregas contingentes'},
@@ -188,9 +187,14 @@ let toastTimeout=null;
    directoryFab.hidden=!profile||signingOut||['directorio','contingencias','laboratorio'].includes(active)||$('app-menu').classList.contains('open')||activeInputOrCamera()||b.max<b.min;
    if(!directoryFab.hidden&&!drag)directoryFab.style.top=Math.round(b.min+(b.max-b.min)*fabRatio)+'px';
  }
- function updateHome(){try{const d=frames.home?.contentDocument;window.GestarkHome37?.date(d);window.GestarkHome37?.update(d,window.GestarkOperationalAlerts?.status?.());}catch(_){}}
+ function updateHome(){try{const d=frames.home?.contentDocument;if(!d?.getElementById('gs37-home'))return;const now=new Date(),a=d.getElementById('gs37-date'),b=d.getElementById('gs37-month'),v=d.getElementById('gs37-pending'),s=window.GestarkOperationalAlerts?.status?.();if(a)a.textContent=new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',timeZone:'America/Santiago'}).format(now);if(b)b.textContent=new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'America/Santiago'}).format(now);if(v){v.textContent=s?.ready&&Number.isSafeInteger(s.pending)&&s.pending>=0?String(s.pending):'—';v.title=s?.ready?'Órdenes pendientes de cierre':'Sin confirmación de sincronización';}}catch(e){console.warn('Gestark: resumen de Inicio',e);}}
  function openNotifications(){select('more');const action=$('gs-push-action');if(action)action.click();else showToast('Notificaciones no disponibles. Actualiza e inténtalo nuevamente.');}
- function installHome(d,user){try{window.GestarkHome37?.mount(d,user,{select,notifications:openNotifications,status:()=>window.GestarkOperationalAlerts?.status?.()});}catch(e){console.warn('Gestark: no se pudo mostrar el nuevo inicio',e);}}
+ function installHome(d,user){if(!user?.uid||user.provider!=='firebase')return false;const view=d?.getElementById('gs37-home');if(!view||view.dataset.gestarkHome!==BUILD)return false;
+   for(const b of view.querySelectorAll('[data-home-action]')){const k=b.dataset.homeAction;if(k==='laboratorio')b.hidden=user.role!=='admin';if(k==='traslados')b.hidden=user.username!=='SCMN';if(!b.dataset.gsBound){b.dataset.gsBound='1';b.addEventListener('click',()=>{if(!profile||signingOut||profile.uid!==user.uid)return;k==='notifications'?openNotifications():select(k);});}}
+   view.inert=false;const retry=d.getElementById('gs-home-retry');if(retry)retry.hidden=true;updateHome();return true;
+ }
+ function recoverHome(){try{const f=frames.home,d=f.contentDocument;if(!d||!d.getElementById('gs37-home'))return;attach('home',f);const u=f.contentWindow?.GestarkAuth?.getUser?.();if(!u||u.provider!=='firebase'||(profile&&u.uid!==profile.uid))return;if(installHome(d,u)){authorized(u);f.dataset.ready='1';updateDirectoryFab();}}catch(e){console.warn('Gestark: recuperación de Inicio',e);}}
+ const attachedDocuments=new WeakSet();
 
 function showToast(message,duration=1800){const el=$('native-toast');el.textContent=message;el.hidden=false;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.hidden=true,duration)}
 function setOnline(){const ok=navigator.onLine;$('online-pill').classList.toggle('offline',!ok);$('online-label').textContent=ok?'En línea':'Sin red';$('online-pill').title=ok?'Conexión de red disponible.':'Sin conexión de red'}
@@ -203,13 +207,13 @@ function select(key,push=true){
  if(!profile||signingOut)return;
  if(!Object.hasOwn(available,key)&&key!=='more')return;
  if((available[key]?.admin&&profile.role!=='admin')||(key==='traslados'&&profile.username!=='SCMN')){showToast('No tienes permiso para esta sección.');return}
- if(key===active){if(key==='more')$('more-view').scrollTop=0;return}
+ if(key===active){if(key==='more')$('more-view').scrollTop=0;if(key==='home')recoverHome();return}
  stopCamera(active);
  const paneName=core.has(key)?key:key==='more'?'more':'extra';
  if(core.has(key)) frameFor(key);
  else if(key!=='more')showExtra(key);
  for(const [k,p] of Object.entries(panes)){const on=k===paneName;p.classList.toggle('active',on);p.setAttribute('aria-hidden',String(!on));p.inert=!on;}
-  active=key;markTab(key);updateDirectoryFab();if(key==='home')updateHome();
+  active=key;markTab(key);updateDirectoryFab();if(key==='home')recoverHome();
  if(push)history.pushState({tab:key},'', '#'+key);
  if(available[key]&&frames[key]&&!frames[key].dataset.ready)showToast('Abriendo '+available[key].title+'…',1500);
 }
@@ -273,7 +277,7 @@ function hideEmbeddedChrome(d){
  }
 }
 function attach(key,frame){
- let d;try{d=frame.contentDocument}catch(_){return};if(!d)return;
+ let d;try{d=frame.contentDocument}catch(_){return};if(!d||d.URL==='about:blank'||attachedDocuments.has(d))return;attachedDocuments.add(d);
   // Predictor v29: carga segura tambien desde el shell para evitar caches antiguas.
   if((key==='clients'||key==='transfers')&&!d.getElementById('gs-client-predictor-native-v25')){
     const predictor=d.createElement('script');
@@ -293,7 +297,7 @@ function attach(key,frame){
  const detect=()=>{let user;try{user=frame.contentWindow?.GestarkAuth?.getUser?.()}catch(_){return};if(!user||user.provider!=='firebase')return;
   // No mezclar contenidos de perfiles diferentes dentro de una misma aplicación.
   if(profile&&profile.uid!==user.uid){freeze();location.replace('./gestark-app.html');return}
-  frame.dataset.ready='1';if(key==='home'){authorized(user);installHome(d,user);}updateDirectoryFab();
+  if(key==='home'&&!installHome(d,user)){showToast('No se pudo inicializar Inicio. Actualiza la aplicación.',4000);return;}frame.dataset.ready='1';if(key==='home')authorized(user);updateDirectoryFab();
  };
  d.addEventListener('gestark:ready',detect);
  // El cierre de sesión en otra ventana debe bloquear también el contenedor.
@@ -321,7 +325,7 @@ function authorized(user){if(signingOut)return;
 function refreshCurrent(){if(!profile)return;const key=active;if(key==='more'){location.reload();return}const f=frames[key];if(!f)return;const u=new URL(available[key].path,base);u.searchParams.set('actualizar',String(Date.now()));f.dataset.ready='';f.src=u.href;showToast('Actualizando '+available[key].title+'…',1500)}
 function menu(open){$('app-menu').classList.toggle('open',open);updateDirectoryFab()}
 function installHelp(){menu(false);if(/iPad|iPhone|iPod/.test(navigator.userAgent)){alert('En Safari, toca Compartir → Agregar a pantalla de inicio.');}else alert('En Chrome o Edge, abre el menú y selecciona «Instalar aplicación».');}
-const home=frames.home;home.addEventListener('load',()=>attach('home',home));
+const home=frames.home;home.addEventListener('load',()=>attach('home',home));home.src=home.dataset.src;
 for(const b of document.querySelectorAll('#native-tabs button'))b.addEventListener('click',()=>select(b.dataset.tab));
 for(const b of document.querySelectorAll('[data-open]'))b.addEventListener('click',()=>select(b.dataset.open));
 $('back-more').addEventListener('click',()=>select('more'));
@@ -331,7 +335,8 @@ $('back-more').addEventListener('click',()=>select('more'));
  function endFabDrag(e){if(!drag||e.pointerId!==drag.id)return;const moved=drag.moved;drag=null;directoryFab.classList.remove('dragging');if(moved){ignoreClick=true;const b=fabBounds();if(b.max>b.min){fabRatio=Math.max(0,Math.min(1,(directoryFab.getBoundingClientRect().top-b.min)/(b.max-b.min)));try{localStorage.setItem(FAB_KEY,String(fabRatio));}catch(_){}}setTimeout(()=>{ignoreClick=false},400);}updateDirectoryFab();}
  directoryFab.addEventListener('pointerup',endFabDrag);directoryFab.addEventListener('pointercancel',endFabDrag);
  window.addEventListener('gestark:operational-summary',updateHome);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateHome();updateDirectoryFab();}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){recoverHome();updateDirectoryFab();}});
+ window.addEventListener('pageshow',recoverHome);
  window.visualViewport?.addEventListener('resize',updateDirectoryFab);
  
  window.addEventListener('resize',updateDirectoryFab);
@@ -340,7 +345,7 @@ $('refresh-section').addEventListener('click',refreshCurrent);
 $('open-app-menu').addEventListener('click',()=>menu(true));$('close-app-menu').addEventListener('click',()=>menu(false));
 $('app-menu').addEventListener('click',e=>{if(e.target===$('app-menu'))menu(false)});
 $('exit-account').addEventListener('click',()=>void signOut());
-$('reload-app').addEventListener('click',()=>location.reload());
+$('reload-app').addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('actualizar',String(Date.now()));location.replace(u.href);});
 $('install-help').addEventListener('click',installHelp);
 window.addEventListener('online',setOnline);window.addEventListener('offline',setOnline);setOnline();
 window.addEventListener('popstate',()=>{if(profile){const key=parseHash();if(key!==active)select(key,false)}});
@@ -356,6 +361,6 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{
 </script>
 <script src="./gestark-push.js?actualizar=2026112537"></script>
 <script src="./gestark-operational-alerts.js?actualizar=2026112537"></script>
- <script src="./gestark-gestiones-inicio.js?v=20261128.1"></script>
+ <script src="./gestark-gestiones-inicio.js?actualizar=2026112839"></script>
 </body>
 </html>
