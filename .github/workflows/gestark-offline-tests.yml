@@ -1,0 +1,47 @@
+name: Gestark - pruebas offline
+on:
+  push:
+    branches:
+      - main
+      - 'optimizacion-segura-gestark-*'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gestark-offline-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    name: Regresión sin Firebase (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Lecturas compartidas
+        run: node scripts/test-gestark-roster-sharing.mjs
+      - name: Caché y notificaciones
+        run: node scripts/test-gestark-service-worker.mjs
+      - name: Seguridad y operaciones
+        run: node scripts/test-gestark-safety.mjs
+      - name: Mis viajes
+        run: node scripts/test-mis-viajes.mjs
+      - name: Planificación avisos Mis viajes
+        run: node scripts/test-mis-viajes-push.mjs
+      - name: Regresión Web Push existente
+        run: node --test scripts/test-gestark-push.mjs
+      - name: Sintaxis de scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in gestark-*.js notas-transferencias.js gestark-gestiones/sync-v14.js mis-viajes/sw.js scripts/*.mjs; do
+            node --check "$file"
+          done
+          node --input-type=module --check < mis-viajes/app.js
+          node --input-type=module --check < mis-viajes/core.js
