@@ -13,6 +13,15 @@ $('reset').onclick=null;$('reset').hidden=true;
 let db,auth,F,A,actor=null,unsub=null,ready=false,saving=false,blocked=false,dirtyTimer,remote=null,known=new Map(),directory=[],directoryLoading=null,epoch=0;
 // Contadores exclusivamente en memoria de instantáneas confirmadas del servidor.
 let liveConfirmSeq=0,trashConfirmSeq=0;
+// Dar una oportunidad breve a las suscripciones ya abiertas, sin cambiar
+// el procedimiento de consulta completa cuando falte una confirmación.
+const LISTENER_GRACE_MS=250;
+function snapshotBehindKnown(knownRows,candidate){return !!candidate&&[...knownRows].some(([id,x])=>!candidate.has(id)||candidate.get(id).revision<x.revision);}
+async function waitForListenerConfirmation(isConfirmed,stillCurrent,delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+ if(!stillCurrent())return false;
+ if(!isConfirmed())await delay(LISTENER_GRACE_MS);
+ return stillCurrent()&&isConfirmed();
+}
 const fields=['id','of','name','type','source','note','phone','rut','ticket','replacement','destination','destinationPhone','result','state','createdAt','dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent','history'];
 const bools=['dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent'];
 function cleanCase(c){const o={};for(const k of fields){if(bools.includes(k))o[k]=c[k]===true;else if(k==='history')o[k]=(c[k]||[]).map(v=>({from:String(v.from||''),to:String(v.to||''),at:Number(v.at),actions:String(v.actions||''),actor:String(v.actor||actor?.username||'')}));else if(['id','state','createdAt'].includes(k))o[k]=Number(c[k]);else o[k]=String(c[k]??(k==='source'?'normal':''));}return o}
@@ -24,8 +33,12 @@ function context(){if(!actor)return;try{localStorage.setItem('gestark:gestiones:
 function restore(){if(!actor)return;try{const p=JSON.parse(localStorage.getItem('gestark:gestiones:ui:'+actor.uid+':'+(MOBILE?'m':'o'))||'null');if(!p)return;if(p.selected&&cases.some(c=>c.id===p.selected&&c.state<3)){selectCase(p.selected);stage=Math.max(0,Math.min(Number(p.stage)||0,phaseCount(getCase())-1));accordionOpen=p.accordionOpen;renderDetail()}else if(p.view==='finished')showView('finished')}catch{}}
 function pendingChanges(){return cases.map(c=>({c,data:cleanCase(c),base:known.get(String(c.id))})).filter(x=>!x.base||!equal(x.data,x.base.data));}
 function reconcile(){if(!remote||saving||blocked||!ready)return;if(pendingChanges().length)return;const old=getCase();const oldData=old&&cleanCase(old);const oldStage=stage;const oldAcc=accordionOpen;const oldScroll=$('detail-scroll').scrollTop;const current=remote;remote=null;known=current;cases=[...current.values()].map(x=>structuredClone(x.data)).sort((a,b)=>b.createdAt-a.createdAt);renderList();if(selected!==null){const c=getCase();if(!c){closePanel();return;}if(!equal(oldData,cleanCase(c))){stage=Math.min(oldStage,phaseCount(c)-1);accordionOpen=oldAcc;renderDetail();$('detail-scroll').scrollTop=oldScroll;}}}
-async function flush(){if(!ready||blocked)throw Error('Sin acceso');clearTimeout(dirtyTimer);if(saving){await saving;return flush();}const changes=pendingChanges();if(!changes.length){reconcile();context();return;}setStatus('Guardando…');const token=epoch;const identity=actor;saving=(async()=>{for(const x of changes){if(epoch!==token||!ready)throw Error('Sesión cambió');const ref=F.doc(db,COL,String(x.data.id));const rev=await F.runTransaction(db,async tx=>{const snap=await tx.get(ref);if((snap.exists()?snap.data().revision:0)!==(x.base?.revision||0))throw Error('Conflicto de edición');const revision=(x.base?.revision||0)+1;const data={data:x.data,revision,createdBy:snap.exists()?snap.data().createdBy:identity.uid,updatedBy:identity.uid,updatedAt:F.serverTimestamp()};tx.set(ref,data);return revision;});known.set(String(x.data.id),{data:x.data,revision:rev});}})();try{await saving;setStatus('Guardado');}catch(e){fail(e);throw e}finally{saving=false;}if(epoch===token&&!blocked){if(pendingChanges().length)await flush();else { // do not apply a snapshot older than a confirmed transaction
- if(remote&&[...known].some(([id,x])=>!remote.has(id)||remote.get(id).revision<x.revision)){try{const fresh=await F.getDocsFromServer(F.collection(db,COL));if(epoch===token)remote=snapshotCases(fresh);}catch{remote=null;}}
+async function flush(){if(!ready||blocked)throw Error('Sin acceso');clearTimeout(dirtyTimer);if(saving){await saving;return flush();}const changes=pendingChanges();if(!changes.length){reconcile();context();return;}setStatus('Guardando…');const token=epoch;const identity=actor;saving=(async()=>{for(const x of changes){if(epoch!==token||!ready)throw Error('Sesión cambió');const ref=F.doc(db,COL,String(x.data.id));const rev=await F.runTransaction(db,async tx=>{const snap=await tx.get(ref);if((snap.exists()?snap.data().revision:0)!==(x.base?.revision||0))throw Error('Conflicto de edición');const revision=(x.base?.revision||0)+1;const data={data:x.data,revision,createdBy:snap.exists()?snap.data().createdBy:identity.uid,updatedBy:identity.uid,updatedAt:F.serverTimestamp()};tx.set(ref,data);return revision;});known.set(String(x.data.id),{data:x.data,revision:rev});}
+ // Mantener el bloqueo de guardado durante la breve espera: el listener
+ // puede actualizar remote, pero no aplicar una instantánea antigua.
+ if(epoch===token&&ready&&!blocked&&!pendingChanges().length&&snapshotBehindKnown(known,remote))await waitForListenerConfirmation(()=>!snapshotBehindKnown(known,remote),()=>epoch===token&&ready&&!blocked);
+ })();try{await saving;setStatus('Guardado');}catch(e){fail(e);throw e}finally{saving=false;}if(epoch===token&&!blocked){if(pendingChanges().length)await flush();else { // do not apply a snapshot older than a confirmed transaction
+ if(snapshotBehindKnown(known,remote)){try{const fresh=await F.getDocsFromServer(F.collection(db,COL));if(epoch===token)remote=snapshotCases(fresh);}catch{remote=null;}}
  reconcile();context();}}}
 function schedule(delay=160){if(!ready||blocked)return;context();if(!pendingChanges().length)return;setStatus('Cambios pendientes');clearTimeout(dirtyTimer);dirtyTimer=setTimeout(()=>void flush().catch(()=>{}),delay);}
 // Draft text is saved after a pause; committed actions trigger immediate transactions.
@@ -245,7 +258,9 @@ async function changeTrash(id,restoring,expected){
   });
   committed=true;
   if(epoch!==token)return;
-  const alreadyConfirmed=confirmedTrashResult({id,restoring,expected,rev,uid:identity.uid,liveBefore,trashBefore,liveAfter:liveConfirmSeq,trashAfter:trashConfirmSeq,liveRows:known,archiveRows:trashRows,ready:ready&&!blocked&&trashReady&&!trashError&&!remote&&!saving&&!pendingChanges().length});
+  const isConfirmed=()=>confirmedTrashResult({id,restoring,expected,rev,uid:identity.uid,liveBefore,trashBefore,liveAfter:liveConfirmSeq,trashAfter:trashConfirmSeq,liveRows:known,archiveRows:trashRows,ready:ready&&!blocked&&trashReady&&!trashError&&!remote&&!saving&&!pendingChanges().length});
+  const alreadyConfirmed=await waitForListenerConfirmation(isConfirmed,()=>epoch===token&&ready&&!blocked&&isTrashAdmin());
+  if(epoch!==token)return;
   if(!alreadyConfirmed){
    const [liveSnap,archiveSnap]=await Promise.all([F.getDocsFromServer(F.collection(db,COL)),F.getDocsFromServer(F.query(F.collection(db,TRASH_COL),F.where('deleted','==',true)))]);
    if(epoch!==token)return;
