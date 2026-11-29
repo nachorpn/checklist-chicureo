@@ -113,20 +113,27 @@ function capture(){
  const d=local(),serialized=JSON.stringify(d);
  if(serialized===lastJSON)return;
  const previous=lastDraft;
- lastJSON=serialized;lastDraft=d;
+ // No avanzar el marcador de captura hasta persistir la cola. Ante una
+ // excepción de localStorage, conservar la versión anterior para reintentar.
  if(d.orders.length){
-  if(!sessionId){sessionId=user.uid+'_'+random();try{localStorage.setItem(sessionKey,sessionId)}catch(e){setStatus('No se pudo conservar el identificador del borrador.',true);return}}
-  enqueue(sessionId,makeRecord(sessionId,d));
+  if(!sessionId){
+   const id=user.uid+'_'+random();
+   try{localStorage.setItem(sessionKey,id)}catch(e){setStatus('No se pudo conservar el identificador del borrador.',true);return}
+   sessionId=id;
+  }
+  if(!enqueue(sessionId,makeRecord(sessionId,d)))return;
  }else if(previous.orders.length&&sessionId){
   const entry=findCompleted(previous);
   if(entry){
-   enqueue(sessionId,makeRecord(sessionId,{...previous,clientRef:entry.clientRef},'awaiting-cloud',entry.id));
+   if(!enqueue(sessionId,makeRecord(sessionId,{...previous,clientRef:entry.clientRef},'awaiting-cloud',entry.id)))return;
    sessionId='';try{localStorage.removeItem(sessionKey)}catch(_){}
   }else{
-   // No hubo finalización confirmada. Conservar el último respaldo en nube.
+   // Esperar la escritura del historial, sin dar por capturado el vaciado.
    setStatus('⚠ El borrador quedó vacío sin un retiro finalizado. Verifica las órdenes.',true);
+   return;
   }
  }
+ lastJSON=serialized;lastDraft=d;
  updateUI();
 }
 async function flush(){
