@@ -1,10 +1,10 @@
-/* Gestark · navegación clásica y actualizaciones, v2026.11.28.44.
+/* Gestark · navegación clásica y actualizaciones, v2026.11.29.46.
  * No modifica las URLs internas ni fuerza recargas automáticas.
  * En el contenedor nativo, la barra y las actualizaciones son responsabilidad del contenedor.
  */
 (() => {
   'use strict';
-  const VERSION = '2026.11.28.44';
+  const VERSION = '2026.11.29.46';
   const MANIFEST = './gestark-version.json';
   const CHECK_INTERVAL = 5 * 60 * 1000;
   const embedded = (() => {

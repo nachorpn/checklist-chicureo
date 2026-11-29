@@ -5,7 +5,7 @@
 (()=>{
 'use strict';
 if(window.__gestarkPushUI)return;window.__gestarkPushUI=true;
-const V='2026.11.28.44';
+const V='2026.11.29.46';
 const SDK='https://www.gstatic.com/firebasejs/12.11.0/';
 const COLLECTION='gestark_push_subscriptions_v1';
 const $=id=>document.getElementById(id);

@@ -1,15 +1,15 @@
-/* Gestark PWA v2026.11.28.44: shell nativo, carga local de archivos estáticos.
+/* Gestark PWA v2026.11.29.46: shell nativo, carga local de archivos estáticos.
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
-const VERSION='2026.11.28.44';
+const VERSION='2026.11.29.46';
 const CACHE='gestark-pwa-'+VERSION;
 const CORE=[
- './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112844','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
+ './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112946','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
  './entregas-clientes.html','./directorio-clientes.html','./repositorio.html','./entregas-contingentes.html',
- './gestark-read-hub.js?v=2026112945','./gestark-gestiones-inicio.js?v=2026112844','./gestark-auth.js?v=2026112844','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026112844','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026112844','./gestark-updates.js','./gestark-pwa.js?v=2026112844','./gestark-ui.css',
- './notas-transferencias.js','./entregas-clientes.js','./gestark-clientes-cloud.js',
- './gestark-clientes-ui.js','./directorio-clientes.js?v=2026112844','./gestark-push.js?v=2026112844','./gestark-push-config.json',
- './gestark-retire-draft.js?v=2026112844','./gestark-updates.js?v=2026112844','./gestark-ui.css?v=2026112844','./gestark-clientes-cloud.js?v=2026112844','./gestark-clientes-ui.js?v=2026112844',
+ './gestark-read-hub.js?v=2026112946','./gestark-gestiones-inicio.js?v=2026112946','./gestark-auth.js?v=2026112946','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026112946','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026112946','./gestark-updates.js','./gestark-pwa.js?v=2026112946','./gestark-ui.css',
+ './notas-transferencias.js','./notas-transferencias.js?v=2026112946','./entregas-clientes.js','./gestark-clientes-cloud.js',
+ './gestark-clientes-ui.js','./directorio-clientes.js?v=2026112946','./gestark-push.js?v=2026112946','./gestark-push-config.json',
+ './gestark-retire-draft.js?v=2026112946','./gestark-updates.js?v=2026112946','./gestark-ui.css?v=2026112946','./gestark-clientes-cloud.js?v=2026112946','./gestark-clientes-ui.js?v=2026112946',
  './usuarios.js','./gestark-version.json','./manifest.webmanifest',
  './icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'
 ];
@@ -17,11 +17,19 @@ const BASE=new URL(self.registration.scope);
 const STATIC=/\.(?:html?|js|css|json|png|jpg|jpeg|svg|webp|ico|webmanifest)$/i;
 // Preserve explicit asset versions; discard navigation-only timestamps.
 const canonical=url=>{const key=new URL(url.origin+url.pathname);if(url.searchParams.has('v'))key.searchParams.set('v',url.searchParams.get('v'));return new Request(key.href,{method:'GET'});};
+// No activar una versión incompleta: conservar el trabajador anterior hasta
+// que la pantalla principal y los scripts críticos estén disponibles.
+const ESSENTIAL=new Set(['./','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112946','./gestark-auth.js?v=2026112946','./gestark-firebase-config.js','./gestark-read-hub.js?v=2026112946','./gestark-operational-alerts.js?v=2026112946','./gestark-pwa.js?v=2026112946','./gestark-updates.js?v=2026112946','./gestark-ui.css?v=2026112946','./gestark-clientes-cloud.js?v=2026112946','./gestark-retire-draft.js?v=2026112946','./gestark-client-autocomplete.js?v=2026112946','./notas-transferencias.js?v=2026112946']);
 self.addEventListener('install',event=>{
- self.skipWaiting();
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  await Promise.allSettled(CORE.map(path=>cache.add(new Request(new URL(path,BASE),{cache:'reload'}))));
+  const load=path=>cache.add(new Request(new URL(path,BASE),{cache:'reload'}));
+  await Promise.all([...ESSENTIAL].map(load));
+  const shell=await cache.match(new URL('gestark-app.html',BASE).href);
+  const home=await cache.match(new URL('gestark-inicio.html?v=2026112946',BASE).href);
+  if(!shell||!home||!(await shell.text()).includes("const BUILD='"+VERSION+"'")||!(await home.text()).includes('data-gestark-home="'+VERSION+'"'))throw Error('Gestark: versión de Inicio y contenedor no coinciden');
+  await Promise.allSettled(CORE.filter(path=>!ESSENTIAL.has(path)).map(load));
+  await self.skipWaiting();
  })());
 });
 self.addEventListener('activate',event=>{
