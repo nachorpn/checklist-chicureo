@@ -139,7 +139,7 @@ async function flush(){
  }finally{sending=false;updateUI()}
 }
 async function cleanup(){
- if(!client||!rostersReady||!server)return;
+ if(!client||!rostersReady||!server||window.GestarkAuth?.getUser?.()?.uid!==user.uid)return;
  for(const r of remote){
   if(r.ownerUid!==user.uid||r.state!=='awaiting-cloud'||!r.entryId||busyDelete.has(r.id)||Date.now()<(deleteRetry.get(r.id)||0))continue;
   const roster=rosters.get(r.entryId);
@@ -153,6 +153,49 @@ async function cleanup(){
   catch(e){deleteRetry.set(r.id,Date.now()+30000);console.warn('Gestark: comprobación de borrador confirmado',e)}
   finally{busyDelete.delete(r.id)}
  }
+}
+// Reutilizar la nómina del mismo documento; mantener la consulta original si
+// el módulo compartido no arranca o no puede confirmar una lectura de servidor.
+function connectRoster(fs,db,auth){
+ let closed=false,shared=false,subscribed=false,stopShared=null,stopFallback=null,timer=null,generation=0;
+ const allowed=()=>!closed&&auth.currentUser?.uid===user.uid&&window.GestarkAuth?.getUser?.()?.uid===user.uid;
+ const confirmed=s=>!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
+ const accept=s=>{if(!allowed())return;rostersReady=confirmed(s);rosters=new Map(s.docs.map(d=>[d.id,d.data()]));void cleanup();};
+ function endFallback(){generation++;const stop=stopFallback;stopFallback=null;stop?.();}
+ function fallback(){
+  if(!allowed()||shared||stopFallback)return;
+  const gen=++generation;
+  try{
+   const stop=fs.onSnapshot(fs.collection(db,ROSTERS),{includeMetadataChanges:true},s=>{if(allowed()&&!shared&&gen===generation)accept(s);},e=>{if(allowed()&&!shared&&gen===generation){rostersReady=false;console.warn('Gestark: nómina no disponible para confirmar borradores',e);}});
+   if(allowed()&&!shared&&gen===generation)stopFallback=stop;else stop();
+  }catch(e){rostersReady=false;console.warn('Gestark: nómina no disponible para confirmar borradores',e);}
+ }
+ function loseShared(){
+  if(!allowed())return;
+  if(shared){shared=false;rostersReady=false;rosters.clear();}
+  fallback();
+ }
+ function attach(){
+  if(!allowed()||subscribed)return;
+  const api=window.GestarkClientsCloud;
+  if(typeof api?.watchRoster!=='function')return;
+  subscribed=true;
+  try{
+   stopShared=api.watchRoster(user.uid,s=>{
+    if(!allowed())return;
+    if(!confirmed(s)){loseShared();return;}
+    shared=true;clearTimeout(timer);endFallback();accept(s);
+   },loseShared);
+   if(!stopShared){subscribed=false;fallback();}
+  }catch(e){subscribed=false;loseShared();}
+ }
+ document.addEventListener('gestark:roster-feed-ready',attach);
+ document.addEventListener('gestark:sessionlost',()=>{
+  closed=true;shared=false;rostersReady=false;rosters.clear();clearTimeout(timer);endFallback();stopShared?.();
+  document.removeEventListener('gestark:roster-feed-ready',attach);
+ },{once:true});
+ timer=setTimeout(fallback,2000);
+ attach();
 }
 async function start(){
  setupUI();outbox=readJSON(outboxKey,[]);if(!Array.isArray(outbox))outbox=[];
@@ -192,10 +235,7 @@ async function start(){
    }
    updateUI();void cleanup();
   },e=>{server=false;setStatus('⚠ No se pudieron consultar borradores en Firebase: '+(e.code||e.message),true)});
-  fs.onSnapshot(fs.collection(client.db,ROSTERS),{includeMetadataChanges:true},snap=>{
-   rostersReady=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;
-   rosters=new Map(snap.docs.map(d=>[d.id,d.data()]));void cleanup();
-  },e=>{rostersReady=false;console.warn('Gestark: nómina no disponible para confirmar borradores',e)});
+  connectRoster(fs,client.db,auth);
   void flush();updateUI();
  }catch(e){setStatus('⚠ Respaldo en nube no disponible: '+(e.message||e)+'. El borrador sigue local.',true)}
 }
