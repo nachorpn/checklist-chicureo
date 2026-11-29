@@ -6,7 +6,7 @@ const CACHE='gestark-pwa-'+VERSION;
 const CORE=[
  './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026112839','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
  './entregas-clientes.html','./directorio-clientes.html','./repositorio.html','./entregas-contingentes.html',
- './gestark-home-v37.js','./gestark-gestiones-inicio.js','./gestark-auth.js','./gestark-firebase-config.js','./gestark-operational-alerts.js','./gestark-retire-draft.js','./gestark-client-autocomplete.js','./gestark-updates.js','./gestark-pwa.js','./gestark-ui.css',
+ './gestark-gestiones-inicio.js','./gestark-auth.js','./gestark-firebase-config.js','./gestark-operational-alerts.js','./gestark-retire-draft.js','./gestark-client-autocomplete.js','./gestark-updates.js','./gestark-pwa.js','./gestark-ui.css',
  './notas-transferencias.js','./entregas-clientes.js','./gestark-clientes-cloud.js',
  './gestark-clientes-ui.js','./directorio-clientes.js','./gestark-push.js','./gestark-push-config.json',
  './usuarios.js','./gestark-version.json','./manifest.webmanifest',
