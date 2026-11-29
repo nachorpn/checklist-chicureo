@@ -46,19 +46,25 @@ function makeStore(db){
  };
 }
 async function run(event){
- const slot=slotFor(event.scheduleTime);
- if(!slot)return;
+ let slot=slotFor(event.scheduleTime);
  const project=targetProject.value();
+ const expiry=Date.parse(process.env.GESTARK_LAB_TEST_UNTIL||'');
+ const labTest=!slot&&project==='gestark-lab'&&Number.isFinite(expiry)&&Date.now()<expiry&&expiry-Date.now()<=3600000&&event.jobName==='projects/gestark-lab/locations/southamerica-east1/jobs/gestark-avisos-hora';
+ if(labTest){const time='2026-11-30T13:00:00Z';slot={...slotFor(time,new Date(time)),key:'lab-test-20261129:orders_1000'};}
+ if(!slot)return;
  const runtime=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||JSON.parse(process.env.FIREBASE_CONFIG||'{}').projectId;
  if(!allowed.has(project)||project!==runtime)throw Error('Proyecto de ejecución no coincide.');
  const app=getApps()[0]||initializeApp({projectId:project});
  if(app.options.projectId!==project)throw Error('Proyecto Admin SDK incorrecto.');
  const db=getFirestore(app);
- const mode=modeFor((await db.doc(controlPath).get()).data(),slot.family);
+ const control=(await db.doc(controlPath).get()).data();
+ const mode=labTest?(control?.gestark==='dry-run'?(control.labTestMode==='live'?'live':'dry-run'):'off'):modeFor(control,slot.family);
  if(mode==='off'){logger.info('Notificador desactivado',{family:slot.family});return;}
  if(mode==='live')webPush.setVapidDetails('https://'+project+'.web.app/',publicKey.value(),privateKey.value());
- const result=await dispatch({mode,slot,store:makeStore(db),send:(s,payload)=>webPush.sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth}},JSON.stringify(payload),{TTL:3600,urgency:'normal',timeout:5000})});
- logger.info('Resultado notificador',{slot:slot.slot,...result});
+ const store=makeStore(db);
+ if(labTest){const get=store.subscriptions;store.subscriptions=async slot=>{const rows=await get(slot);if(rows.length!==1)throw Error('Prueba requiere una única suscripción de Lab');return rows;};}
+ const result=await dispatch({mode,slot,store,send:(s,payload)=>webPush.sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth}},JSON.stringify(labTest?{...payload,title:'PRUEBA · '+payload.title}:payload),{TTL:labTest?120:3600,urgency:'normal',timeout:5000})});
+ logger.info('Resultado notificador',{slot:slot.slot,labTest,...result});
 }
 const opts={region,serviceAccount,memory:'256MiB',cpu:1,minInstances:0,maxInstances:1,concurrency:1,timeoutSeconds:60,retryCount:0,timeZone:'America/Santiago',secrets:[privateKey]};
 export const gestarkAvisosHora=onSchedule({...opts,schedule:CRON.hour},run);
