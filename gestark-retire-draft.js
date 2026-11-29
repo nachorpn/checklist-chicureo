@@ -183,7 +183,7 @@ function connectRoster(fs,db,auth){
   try{
    stopShared=api.watchRoster(user.uid,s=>{
     if(!allowed())return;
-    if(!confirmed(s)){if(shared)loseShared();return;}
+    if(!confirmed(s)){if(shared){rostersReady=false;rosters.clear();}return;}
     shared=true;clearTimeout(timer);endFallback();accept(s);
    },loseShared);
    if(!stopShared){subscribed=false;fallback();}
