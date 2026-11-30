@@ -359,23 +359,24 @@ function authorized(user){if(signingOut)return;
 }
 // No recargar automáticamente una vista con formularios ni perder trabajo en iframes.
 const touchedFrames=new WeakSet();let checkingUpdate=false,gesture=null;
-function hasOpenWork(){for(const [key,f] of Object.entries(frames)){try{const d=f.contentDocument;if(!d)continue;if(d.querySelector('dialog[open],#share-dialog:not([hidden]),#cobro-fallback:not([hidden])'))return true;if(key==='clients'){const stop=d.getElementById('stop-cam');if(stop&&!stop.disabled)return true;}if(touchedFrames.has(d))return true;}catch{return true;}}return false;}
+function hasOpenModalOrCamera(){for(const [key,f] of Object.entries(frames)){try{const d=f.contentDocument;if(!d)continue;if(d.querySelector('dialog[open],#share-dialog:not([hidden]),#cobro-fallback:not([hidden])'))return true;if(key==='clients'){const stop=d.getElementById('stop-cam');if(stop&&!stop.disabled)return true;}}catch{return true;}}return false;}
+function hasOpenWork(){if(hasOpenModalOrCamera())return true;for(const [key,f] of Object.entries(frames)){try{const d=f.contentDocument;if(!d)continue;if(key!=='home'||touchedFrames.has(d))return true;}catch{return true;}}return false;}
 function pullStatus(text,show=true){$('pull-label').textContent=text;$('pull-status').hidden=!show;}
-async function refreshApp(manual=false){if(!profile||signingOut||checkingUpdate)return;if(!navigator.onLine){showToast('Sin conexión. No se recargó la aplicación.');return;}if(activeInputOrCamera()){showToast('Cierra el formulario o la cámara antes de actualizar.');return;}
+async function refreshApp(manual=false){if(!profile||signingOut||checkingUpdate)return;if(!navigator.onLine){showToast('Sin conexión. No se recargó la aplicación.');return;}if(activeInputOrCamera()||hasOpenModalOrCamera()){showToast('Cierra el formulario o la cámara antes de actualizar.');return;}
  checkingUpdate=true;pullStatus('Comprobando actualizaciones…');
- try{const response=await fetch(new URL('gestark-version.json?actualizar='+Date.now(),base),{cache:'no-store'});if(!response.ok)throw Error('No se pudo consultar');const latest=await response.json();if(!/^\d{4}\.\d{2}\.\d{2}\.\d+$/.test(latest.version))throw Error('Versión inválida');const changed=latest.version!==BUILD;
+ try{const response=await fetch(new URL('gestark-version.json?actualizar='+Date.now(),base),{cache:'no-store'});if(!response.ok)throw Error('No se pudo consultar');const latest=await response.json();if(!/^\d{4}\.\d{2}\.\d{2}\.\d+$/.test(latest.version))throw Error('Versión inválida');const changed=latest.version!==BUILD;if(!profile||signingOut||hasOpenModalOrCamera()){showToast('Actualización detenida: hay un formulario abierto.');return;}
  if(!changed&&!manual){showToast('Gestark está actualizado. Los datos se sincronizan en tiempo real.');return;}
  if(hasOpenWork()&&!manual){showToast('Hay trabajo abierto. Guarda tus cambios y actualiza desde Más.',4000);return;}
  if(hasOpenWork()&&!confirm('Hay formularios que se han utilizado. Confirma solo si ya guardaste todos tus cambios. ¿Actualizar Gestark?'))return;
  if(changed&&!manual&&!confirm('Hay una nueva versión de Gestark. ¿Actualizar ahora?'))return;
- const reg=await navigator.serviceWorker?.getRegistration?.(base.href);if(reg)await reg.update().catch(()=>{});const u=new URL(location.href);u.searchParams.set('actualizar',String(Date.now()));location.replace(u.href);
+ const reg=await navigator.serviceWorker?.getRegistration?.(base.href);if(reg)await reg.update().catch(()=>{});if(!profile||signingOut||hasOpenModalOrCamera()||(!manual&&hasOpenWork())){showToast('Actualización detenida para conservar tus cambios.');return;}const u=new URL(location.href);u.searchParams.set('actualizar',String(Date.now()));location.replace(u.href);
  }catch(e){showToast('No se pudo comprobar la actualización. Conservamos tu sesión y datos.',3500);}finally{checkingUpdate=false;pullStatus('',false);}
 }
-function bindPull(d,key){const scrollTop=target=>{let n=target;while(n&&n!==d.body&&n!==d.documentElement){if(n.scrollTop>1)return false;n=n.parentElement;}return (d.scrollingElement?.scrollTop||0)<=1;};
- d.addEventListener('input',()=>touchedFrames.add(d),true);d.addEventListener('change',()=>touchedFrames.add(d),true);
- d.addEventListener('touchstart',e=>{gesture=null;if(!profile||signingOut||checkingUpdate||active!==key||e.touches.length!==1||activeInputOrCamera()||!scrollTop(e.target)||e.target?.closest?.('input,textarea,select,button,a,[contenteditable],dialog,[role=dialog]'))return;const t=e.touches[0];gesture={d,key,x:t.clientX,y:t.clientY,dy:0};},{passive:true});
+function bindPull(d,key){const matching=()=>key==='shell'?true:active===key;const scrollTop=target=>{let n=target;while(n&&n!==d.body&&n!==d.documentElement){if(n.scrollTop>1)return false;n=n.parentElement;}return (d.scrollingElement?.scrollTop||0)<=1;};
+ if(key!=='shell'){d.addEventListener('input',()=>touchedFrames.add(d),true);d.addEventListener('change',()=>touchedFrames.add(d),true);}
+ d.addEventListener('touchstart',e=>{gesture=null;if(!profile||signingOut||checkingUpdate||!matching()||e.touches.length!==1||activeInputOrCamera()||!scrollTop(e.target)||e.target?.closest?.('input,textarea,select,button,a,[contenteditable],dialog,[role=dialog]'))return;const t=e.touches[0];gesture={d,key,tab:active,x:t.clientX,y:t.clientY,dy:0};},{passive:true});
  d.addEventListener('touchmove',e=>{if(!gesture||gesture.d!==d)return;if(e.touches.length!==1){gesture=null;pullStatus('',false);return;}const t=e.touches[0],dy=t.clientY-gesture.y;if(dy<0||Math.abs(t.clientX-gesture.x)>Math.max(24,dy*.6)||!scrollTop(e.target)){gesture=null;pullStatus('',false);return;}gesture.dy=dy;if(dy>22){if(e.cancelable)e.preventDefault();pullStatus(dy>=80?'Suelta para actualizar':'Desliza para actualizar');}},{passive:false});
- d.addEventListener('touchend',()=>{if(gesture?.d!==d)return;const run=gesture.dy>=80&&active===key;gesture=null;pullStatus('',false);if(run)void refreshApp();},{passive:true});
+ d.addEventListener('touchend',()=>{if(gesture?.d!==d)return;const run=gesture.dy>=80&&matching()&&active===gesture.tab;gesture=null;pullStatus('',false);if(run)void refreshApp();},{passive:true});
  d.addEventListener('touchcancel',()=>{if(gesture?.d===d){gesture=null;pullStatus('',false);}},{passive:true});
 }
 function installHelp(){if(/iPad|iPhone|iPod/.test(navigator.userAgent)){alert('En Safari, toca Compartir → Agregar a pantalla de inicio.');}else alert('En Chrome o Edge, abre el menú y selecciona «Instalar aplicación».');}
@@ -397,7 +398,7 @@ $('back-more').addEventListener('click',()=>select('more'));
  
  window.addEventListener('resize',queueDirectoryFab);
  window.addEventListener('orientationchange',queueDirectoryFab);
-bindPull(document,'more');
+bindPull(document,'shell');
 $('exit-account').addEventListener('click',()=>void signOut());
 $('reload-app').addEventListener('click',()=>void refreshApp(true));
 $('install-help').addEventListener('click',installHelp);
