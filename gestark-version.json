@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.29.47",
+  "version": "2026.11.29.48",
   "name": "Gestark",
-  "changes": "Inicio comercial, registro diario y repositorio de anulaciones compartido. Requiere reglas V34.",
+  "changes": "Ajuste visual: anulaciones en rojo pastel permanente, subtítulos Gestiones y Entregas, OF por entregar. Conserva reglas V34 y funciones.",
   "labVersion": "2026.11.21.15",
   "labUpdatedAt": "2026-11-21T17:58:00-03:00",
   "contingencyVersion": "2026.11.21.23",
