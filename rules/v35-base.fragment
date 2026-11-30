@@ -1,0 +1,12 @@
+    // V35: acumulado excepcional de noviembre; independiente de registros diarios.
+    match /gestark_bases_mensuales_v1/{month} {
+      allow read: if gestarkClienteAutorizado() && month == '2026-11';
+      allow create, update: if admin() && month == '2026-11'
+        && request.resource.data.keys().hasOnly(['month','through','sale','updatedAt','updatedBy'])
+        && request.resource.data.month == month
+        && request.resource.data.through == '2026-11-28'
+        && request.resource.data.sale is int && request.resource.data.sale >= 0 && request.resource.data.sale <= 100000000000
+        && request.resource.data.updatedAt == request.time && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+

@@ -1,7 +1,7 @@
-name: Gestark V34 - emulador de reglas
+name: Gestark V34-V35 - emulador de reglas
 on:
   push:
-    branches: ['optimizacion-segura-gestark-operaciones-v34']
+    branches: ['optimizacion-segura-gestark-operaciones-v34', 'optimizacion-segura-gestark-inicio-v35']
   workflow_dispatch:
 permissions:
   contents: read
