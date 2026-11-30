@@ -18,9 +18,19 @@ let page;const errors=[];try{
  await page.locator('#save').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('no se duplicó'));
  await page.locator('#sale').fill('1500000');await page.locator('#orders').fill('50');await page.locator('#save').click();await page.waitForFunction(()=>document.getElementById('status').textContent==='Venta guardada.');
  assert.match(await page.locator('#progress').innerText(),/75%/);
- await page.locator('#history-toggle').click();assert.equal(await page.locator('#rows .row').count(),1);assert.match(await page.locator('#rows details summary').innerText(),/1 correcciones/);
+ await page.locator('#history-toggle').click();await page.locator('#history').waitFor({state:'visible'});await page.locator('#rows .row').waitFor({state:'visible'});assert.equal(await page.locator('#rows .row').count(),1);assert.match(await page.locator('#rows details summary').innerText(),/1 correcciones/);
  const download=page.waitForEvent('download');await page.locator('#backup').click();const file=await download;assert.match(file.suggestedFilename(),/respaldo/);await page.locator('#history-close').click();
  await page.reload();await page.waitForFunction(()=>document.getElementById('progress').textContent==='75%');assert.equal(await page.locator('#total-of').innerText(),'50 OF');
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await ctx.setOffline(true);await page.reload();await page.waitForFunction(()=>document.getElementById('progress').textContent==='75%');assert.equal(await page.locator('#total-of').innerText(),'50 OF');
+
+ // Documento ficticio construido en el navegador. Verifica OCR real y JPEG final.
+ await ctx.setOffline(false);if(await page.locator('#live-stop').isVisible())await page.locator('#live-stop').click();
+ const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=1500;c.height=1220;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#111';x.font='36px monospace';const lines=['INFORME RENDICION DIARIA','FECHA INFORME: 20/11/2026','CODIGO AGENCIA: 1781','RENDICION CORRESPONDIENTE AL: 20/11/2026','','Ordenes de Flete Emitidas','                         Valor    O/F','CONTADO                200.000     20','CTA CTE                 10.000      2','POR PAGAR              800.000    100','ANULACIONES AG         -10.000      1','TOTALES              1.000.000    123','','Ordenes de Flete Entregadas','TOTALES                 20.000      3'];for(let i=0;i<lines.length;i++)x.fillText(lines[i],60,70+i*65);return c.toDataURL('image/png').split(',')[1];});
+ await page.locator('#scan-box input[type=file]').last().setInputFiles({name:'rendicion-ficticia.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+ await page.waitForFunction(()=>!document.getElementById('save').disabled,{},{timeout:120000});
+ console.log('Resultado OCR ficticio:',await page.locator('#ocr-result').innerText());
+ assert.equal(await page.locator('#sale').inputValue(),'1000000');assert.equal(await page.locator('#orders').inputValue(),'123');assert.equal(await page.locator('#day').inputValue(),'2026-11-20');
+ await page.locator('#save').click();await page.getByRole('button',{name:'Compartir imagen'}).waitFor({state:'visible',timeout:30000});
+ const jpg=page.waitForEvent('download');await page.getByRole('button',{name:'Guardar imagen',exact:true}).click();const jpgFile=await jpg;assert.match(jpgFile.suggestedFilename(),/Gestark-rendicion-2026-11-20\.jpg/);console.log('OK OCR real con documento ficticio y generación JPEG.');
  assert.deepEqual(errors,[]);console.log('OK navegador: cámara virtual, meta, confirmación, duplicado, corrección, historial, exportación y reapertura sin conexión.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
