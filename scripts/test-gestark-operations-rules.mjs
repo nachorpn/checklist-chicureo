@@ -3,11 +3,10 @@ import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/ru
 import {doc,getDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,writeBatch,runTransaction,Timestamp} from 'firebase/firestore';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import {patchRules} from './patch-firestore-v34.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 if(!process.env.FIRESTORE_EMULATOR_HOST?.match(/^(127\.0\.0\.1|localhost):\d+$/))throw Error('Solo emulador local');
-const ctx={Intl,Date};vm.runInNewContext(read('gestark-operations-v38.js'),ctx);const G=ctx.GestarkOperations;
+await import('../gestark-operations-v38.js');const G=globalThis.GestarkOperations;
 const rules=process.argv[2]?readFileSync(process.argv[2],'utf8'):patchRules(read('rules/test-v33-gestiones.rules'));
 const env=await initializeTestEnvironment({projectId:'demo-gestark-v34',firestore:{rules}});
 const id={uid:'u1',username:'USER1'},id2={uid:'u2',username:'USER2'};
