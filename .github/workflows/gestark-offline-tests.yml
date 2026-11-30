@@ -32,6 +32,8 @@ jobs:
         run: node scripts/test-gestark-safety.mjs
       - name: Operaciones V34
         run: node scripts/test-gestark-operations.mjs
+      - name: Escáner de rendición
+        run: node scripts/test-gestark-rendicion.mjs
       - name: Mis viajes
         run: |
           node scripts/test-mis-viajes.mjs

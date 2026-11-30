@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.29.48",
+  "version": "2026.11.29.49",
   "name": "Gestark",
-  "changes": "Ajuste visual: anulaciones en rojo pastel permanente, subtítulos Gestiones y Entregas, OF por entregar. Conserva reglas V34 y funciones.",
+  "changes": "Escáner de rendición experimental: cámara, OCR local, validación, registro protegido y composición de imagen. Reglas V34 intactas.",
   "labVersion": "2026.11.21.15",
   "labUpdatedAt": "2026-11-21T17:58:00-03:00",
   "contingencyVersion": "2026.11.21.23",
