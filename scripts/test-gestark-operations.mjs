@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {patchRules} from './patch-firestore-v34.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const ctx={Intl,Date};vm.runInNewContext(read('gestark-operations-v38.js'),ctx);const G=ctx.GestarkOperations;
+const actor={uid:'user',username:'CIBC'},stamp='server';
+assert.equal(G.chileDay(new Date('2026-12-01T02:59:00Z')),'2026-11-30');
+assert.equal(G.chileDay(new Date('2026-12-01T03:00:00Z')),'2026-12-01');
+for(const pair of [[-1,1],[1,-1],[1.2,2],[1000000001,5],[1,100001]])assert.equal(G.validSale(...pair),false);
+assert.equal(G.validSale(0,0),true);
+const v=G.saleChange(null,2000,10,actor,stamp,'2026-12-01',0);
+const edit=G.saleChange(v,3000,12,actor,'next','2026-12-01',1);
+assert.equal(edit.revision,2);assert.equal(edit.history[0].sale,2000);assert.equal(edit.sale,3000);assert.equal(edit.createdAt,stamp);assert.equal(edit.history[0].updatedBy,'user');
+assert.throws(()=>G.saleChange(v,3000,12,actor,stamp,'2026-12-01',0));assert.throws(()=>G.saleChange(v,2000,10,actor,stamp,'2026-12-01',1));
+assert.equal(G.totals([edit]).sale,3000);assert.equal(G.totals([edit]).orders,12);
+const c={id:12,type:'Reemplazo de orden',state:3,cancelled:false,verified:true,of:'123456789',replacement:'123456790',name:'Cliente ficticio'};
+assert.equal(G.queueNeeded(c,{state:2}),true);assert.equal(G.queueNeeded({...c,cancelled:true},{state:2}),false);assert.equal(G.queueNeeded({...c,type:'Otro requerimiento'},{state:2}),false);
+assert.equal(G.cancelRecord(c,actor,stamp).of,c.of);assert.equal(G.cancelRecord(c,actor,stamp).status,'pendiente');assert.throws(()=>G.cancelRecord({...c,verified:false},actor,stamp));assert.throws(()=>G.cancelRecord({...c,replacement:c.of},actor,stamp));
+const s=read('gestark-gestiones/sync-v15.js');new Function(s);assert.match(s,/tx\.set\(q,GestarkOperations\.cancelRecord/);assert.match(s,/tx\.set\(ref,data\);return revision/);
+for(const p of ['oficina','movil']){const html=read('gestark-gestiones/'+p+'.html');assert.match(html,/sync-v15\.js/);assert.doesNotMatch(html,/\|\|!c\.verified\|\|!c\.cancelled/);assert.doesNotMatch(html,/replacement\(c\)&&!c\.cancelled/);for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new Function(m[1]);}
+const home=read('gestark-inicio.html');for(const id of ['go-home-cancel','go-home-sale','go-month-sale','go-month-pct','gs37-pending'])assert.ok(home.includes('id="'+id+'"'));assert.equal((home.match(/id="gs37-pending"/g)||[]).length,1);
+const fake='      function validCase(d) {\n d.newOfConfirmed && d.mail && d.verified && d.cancelled\n (d.mail && d.cancelled)\n    match /{document=**} {';
+const patched=patchRules(fake);assert.match(patched,/getAfter\(cancellationPath/);assert.match(patched,/match \/gestark_ventas_diarias_v1/);assert.throws(()=>patchRules(patched));assert.throws(()=>patchRules('incompatible'));
+console.log('OK · pruebas offline de fecha Chile, validación, corrección, duplicados, cola, interfaces y parche conservador de reglas. No equivalen a emulador Firebase.');

@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.29.46",
+  "version": "2026.11.29.47",
   "name": "Gestark",
-  "changes": "Optimización de lecturas compartidas, respaldo de escaneos, Gestiones y Web Push; actualización coherente de caché. Conserva datos, permisos y reglas V33.",
+  "changes": "Inicio comercial, registro diario y repositorio de anulaciones compartido. Requiere reglas V34.",
   "labVersion": "2026.11.21.15",
   "labUpdatedAt": "2026-11-21T17:58:00-03:00",
   "contingencyVersion": "2026.11.21.23",

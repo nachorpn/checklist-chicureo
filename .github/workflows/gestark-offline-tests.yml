@@ -30,6 +30,8 @@ jobs:
         run: node scripts/test-gestark-service-worker.mjs
       - name: Seguridad y operaciones
         run: node scripts/test-gestark-safety.mjs
+      - name: Operaciones V34
+        run: node scripts/test-gestark-operations.mjs
       - name: Mis viajes
         run: |
           node scripts/test-mis-viajes.mjs
@@ -43,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in gestark-*.js notas-transferencias.js gestark-gestiones/sync-v14.js mis-viajes/sw.js scripts/*.mjs; do
+          for file in gestark-*.js notas-transferencias.js gestark-gestiones/sync-v14.js gestark-gestiones/sync-v15.js mis-viajes/sw.js scripts/*.mjs; do
             node --check "$file"
           done
           node --input-type=module --check < mis-viajes/app.js
