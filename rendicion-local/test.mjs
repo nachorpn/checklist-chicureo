@@ -17,3 +17,5 @@ assert.doesNotMatch(read('app.js'),/firebase|firestore|fetch\(/i);
 assert.match(read('app.js'),/getUserMedia/);assert.match(read('app.js'),/scanner\.prepareShare/);assert.match(read('app.js'),/S\.save\(db/);
 assert.match(read('sw.js'),/startsWith\(PREFIX\)/);
 console.log('OK: fecha, duplicados, correcciones, meta, OCR sintético, sintaxis y aislamiento local.');
+
+const cameraCode=read('app.js').match(/function visibleCrop\(sw,sh,vw,vh\)\{[^\n]+\}/)[0];const crop=vm.runInNewContext('('+cameraCode+')');const wide=crop(1920,1080,390,600);assert.equal(wide.h,1080);assert.ok(Math.abs(wide.w/wide.h-390/600)<1e-9);assert.ok(wide.x>0);const tall=crop(1080,1920,390,600);assert.equal(tall.w,1080);assert.ok(tall.y>0);assert.match(read('style.css'),/\.camera-screen\{position:fixed/);assert.match(read('index.html'),/id="camera-screen"/);console.log('OK recorte proporcional y pantalla completa.');

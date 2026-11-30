@@ -109,14 +109,15 @@ function mount({container,onResult,onBusy,active,canCapture=active}){
  const controls=make('div');controls.className='go-actions';controls.style.margin='0';
  const status=make('p');status.setAttribute('role','status');status.style.margin='0';status.textContent='Fotografía el informe completo, de frente y con buena luz.';
  const photo=make('img');photo.alt='Vista previa de rendición';photo.hidden=true;photo.style.cssText='width:100%;max-height:240px;object-fit:contain;border-radius:8px;background:#e3e9e5';
- const take=btn('Abrir cámara',()=>openCamera()),choose=btn('Elegir foto',()=>{if(!reading&&active()&&canCapture()){gallery.value='';gallery.click();}});
+ const take=btn('Abrir cámara',()=>openCamera()),choose=btn('Elegir foto',()=>openGallery());
  const share=btn('Compartir imagen',()=>void send());share.classList.add('go-primary');share.hidden=true;
  const download=btn('Guardar imagen',()=>{if(!shareFile||!active())return;const u=URL.createObjectURL(shareFile),a=make('a');a.href=u;a.download=shareFile.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);});download.hidden=true;
- controls.append(take,choose,share,download);area.append(camera,gallery,controls,status,photo);container.append(area);
+ take.hidden=choose.hidden=true;controls.append(take,choose,share,download);area.append(camera,gallery,controls,status,photo);container.append(area);
  function message(s){status.textContent=s;}
  function clearShare(){shareFile=null;share.hidden=download.hidden=true;}
  function clear(){token++;reading=false;clearShare();take.disabled=choose.disabled=false;message('Fotografía el informe completo, de frente y con buena luz.');if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}photo.removeAttribute('src');photo.hidden=true;if(original){original.width=original.height=1;original=null;}}
  function openCamera(){if(dead||!active()||!canCapture()||reading)return;camera.value='';camera.click();}
+ function openGallery(){if(dead||!active()||!canCapture()||reading)return;gallery.value='';gallery.click();}
  async function acceptFile(f){if(!f||dead||!active()||!canCapture())return;clear();const seq=token;reading=true;take.disabled=choose.disabled=true;onBusy?.();message('Preparando fotografía…');
  try{const c=await decode(f);if(dead||seq!==token||!active()){c.width=c.height=1;return;}original=c;previewURL=URL.createObjectURL(f);photo.src=previewURL;photo.hidden=false;
  const p=await recognize(c,s=>{if(seq===token&&!dead&&active())message(s);});
@@ -126,7 +127,7 @@ function mount({container,onResult,onBusy,active,canCapture=active}){
  camera.onchange=gallery.onchange=e=>void acceptFile(e.target.files?.[0]);
  async function prepareShare(data){clearShare();if(!original||dead||!active())return false;const seq=token;message('Preparando imagen para compartir…');try{const file=await compose(original,data.day,data.sale,data.orders,data.percent);if(dead||seq!==token||!active())return false;shareFile=file;share.hidden=false;download.hidden=false;message('Imagen lista para compartir.');return true;}catch(e){message('No fue posible preparar la imagen.');return false;}}
  async function send(){if(!shareFile||dead||!active())return;const payload={files:[shareFile]};try{if(navigator.share&&navigator.canShare?.(payload)){await navigator.share(payload);message('Imagen compartida.');}else{message('Este navegador no permite compartir archivos directamente. Usa Guardar imagen.');download.focus();}}catch(e){if(e.name!=='AbortError')message('No fue posible compartir. Usa Guardar imagen.');}}
- return {openCamera,acceptFile,clear,clearShare,cancelRead:()=>{token++;reading=false;take.disabled=choose.disabled=false;message('Lectura detenida. Puedes introducir los datos manualmente.');onBusy?.();},setLocked:v=>{take.disabled=choose.disabled=!!v||reading;share.disabled=download.disabled=!!v;},hasPhoto:()=>!!original,isReading:()=>reading,prepareShare,dispose:()=>{dead=true;clear();area.remove();}};
+ return {openCamera,openGallery,acceptFile,clear,clearShare,cancelRead:()=>{token++;reading=false;take.disabled=choose.disabled=false;message('Lectura detenida. Puedes introducir los datos manualmente.');onBusy?.();},setLocked:v=>{take.disabled=choose.disabled=!!v||reading;share.disabled=download.disabled=!!v;},hasPhoto:()=>!!original,isReading:()=>reading,prepareShare,dispose:()=>{dead=true;clear();area.remove();}};
 }
 root.GestarkRendicion={parse,metric,pctText,compose,mount};
 })(typeof window!=='undefined'?window:globalThis);

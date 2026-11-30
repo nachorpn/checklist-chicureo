@@ -1,6 +1,6 @@
 /* Service worker aislado por alcance; no borra cachés de Gestark. */
-const PREFIX='gestark-rendicion-local-',CACHE=PREFIX+'1',OCR=PREFIX+'ocr-1',BASE=new URL(self.registration.scope);
-const FILES=['./','index.html','style.css','ocr.js','local-store.js','app.js','manifest.webmanifest','icon.svg'];
+const PREFIX='gestark-rendicion-local-',CACHE=PREFIX+'2',OCR=PREFIX+'ocr-1',BASE=new URL(self.registration.scope);
+const FILES=['./','index.html','style.css?v=2','ocr.js?v=2','local-store.js','app.js?v=2','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(x=>new URL(x,BASE).href))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE&&k!==OCR)await caches.delete(k);await self.clients.claim();})()));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;
