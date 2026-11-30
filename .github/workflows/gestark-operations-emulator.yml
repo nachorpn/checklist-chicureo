@@ -1,0 +1,26 @@
+name: Gestark V34 - emulador de reglas
+on:
+  push:
+    branches: ['optimizacion-segura-gestark-operaciones-v34']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Dependencias de prueba (sin credenciales)
+        run: npm install --no-save --package-lock=false firebase@12.11.0 @firebase/rules-unit-testing@5.0.0 firebase-tools@15.32.1
+      - name: Emulador aislado
+        run: npx firebase emulators:exec --only firestore --project demo-gestark-v34 --config rules/firebase.emulator.json 'node scripts/test-gestark-operations-rules.mjs'

@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function membershipPath() { return /databases/$(database)/documents/authorized_users/$(request.auth.uid); }
+    function member() { return request.auth != null && exists(membershipPath()) && get(membershipPath()).data.active == true; }
+    function admin() { return member() && get(membershipPath()).data.role == 'admin'; }
+    function gestarkClienteAutorizado() { return member() && get(membershipPath()).data.role in ['admin','user']; }
+    match /gestark_gestiones_v1/{caseId} {
+      function bounded(v, n) { return v is string && v.size() <= n; }
+      function flags(d) {
+        return d.dls is bool && d.mail is bool && d.managed is bool
+          && d.notified is bool && d.verified is bool && d.cancelled is bool
+          && d.contingency is bool && d.ticketSaved is bool && d.dataRequested is bool
+          && d.ticketClosed is bool && d.newOfConfirmed is bool
+          && d.responseInitialized is bool && d.initialSent is bool;
+      }
+      function validCase(d) {
+        return d is map && d.keys().hasAll(['id','of','name','type','source','note','phone','rut','ticket','replacement','destination','destinationPhone','result','state','createdAt','dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent','history'])
+          && d.keys().hasOnly(['id','of','name','type','source','note','phone','rut','ticket','replacement','destination','destinationPhone','result','state','createdAt','dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent','history'])
+          && d.id is int && d.id > 0 && d.id <= 281474976710656
+          && d.of is string && d.of.matches('^[0-9]{9}$')
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+          && d.source in ['normal','topdesk']
+          && ((d.source == 'normal' && d.type in ['Reemplazo de orden','Redestinación','Corregir comuna dentro de Santiago','Traer de Colina','Sacar a reparto','Recuperación de rezago','Modificación de datos','Devolución a origen','Seguimiento de encomienda','Otro requerimiento'])
+            || (d.source == 'topdesk' && d.type in ['Reemplazo de orden','Cambio de datos destinatario / Sacar a reparto'] && d.ticket.size() > 0))
+          && bounded(d.note, 1000) && bounded(d.phone, 20) && bounded(d.rut, 16)
+          && bounded(d.ticket, 80) && bounded(d.replacement, 9)
+          && bounded(d.destination, 100) && bounded(d.destinationPhone, 20)
+          && bounded(d.result, 1000) && d.state is int && d.state >= 0 && d.state <= 3
+          && d.createdAt is int && d.createdAt > 0 && d.history is list && d.history.size() <= 100
+          && flags(d)
+          && (d.state != 3 || (d.source == 'topdesk'
+              ? (d.managed && d.ticketClosed && (d.type != 'Reemplazo de orden' || (d.newOfConfirmed && d.mail && d.verified && d.cancelled)))
+              : (d.managed && d.notified && (d.type in ['Traer de Colina','Recuperación de rezago'] || d.verified) && (d.type != 'Reemplazo de orden' || (d.mail && d.cancelled)))))
+          && (d.state != 3 || d.type != 'Reemplazo de orden' || (d.replacement.matches('^[0-9]{9}$') && d.replacement != d.of));
+      }
+      function envelope() {
+        let v = request.resource.data;
+        return v.keys().hasOnly(['data','revision','createdBy','updatedBy','updatedAt'])
+          && v.keys().hasAll(['data','revision','createdBy','updatedBy','updatedAt'])
+          && v.revision is int && v.createdBy is string
+          && v.updatedBy == request.auth.uid && v.updatedAt == request.time && validCase(v.data);
+      }
+      allow read: if gestarkClienteAutorizado();
+      function trashPath() {
+        return /databases/$(database)/documents/gestark_gestiones_papelera_v1/$(caseId);
+      }
+      function restoring() {
+        let t = get(trashPath()).data;
+        return t.deleted == true && getAfter(trashPath()).data.deleted == false
+          && request.resource.data == {
+            'data': t.original.data,
+            'revision': t.original.revision + 1,
+            'createdBy': t.original.createdBy,
+            'updatedBy': request.auth.uid,
+            'updatedAt': request.time
+          };
+      }
+      allow create: if (gestarkClienteAutorizado() && envelope()
+        && !exists(trashPath())
+        && request.resource.data.revision == 1 && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.data.state == 0)
+        || (admin() && exists(trashPath()) && restoring());
+      allow update: if gestarkClienteAutorizado() && envelope()
+        && resource.data.data.state < 3
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.data.id == resource.data.data.id
+        && request.resource.data.data.of == resource.data.data.of
+        && request.resource.data.data.source == resource.data.data.source
+        && request.resource.data.data.createdAt == resource.data.data.createdAt;
+      allow delete: if admin() && existsAfter(trashPath())
+        && getAfter(trashPath()).data.deleted == true
+        && getAfter(trashPath()).data.original == resource.data
+        && getAfter(trashPath()).data.actionBy == request.auth.uid
+        && getAfter(trashPath()).data.actionAt == request.time;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

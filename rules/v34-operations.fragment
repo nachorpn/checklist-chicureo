@@ -10,7 +10,8 @@
         return c.keys().hasOnly(['of','replacement','caseId','name','status','createdAt','createdBy','cancelledAt','cancelledBy','cancelledUsername'])
           && of.matches('^[0-9]{9}$') && c.of == of
           && c.caseId is string && c.caseId.matches('^[0-9]{1,15}$')
-          && old.state < 3 && n.state == 3 && n.type == 'Reemplazo de orden'
+          && old.state < 3 && old.of == of && n.state == 3 && n.type == 'Reemplazo de orden'
+          && string(n.id) == c.caseId
           && n.verified == true && n.cancelled == false
           && n.of == of && c.replacement == n.replacement && c.name == n.name
           && c.status == 'pendiente' && c.createdAt == request.time
@@ -31,6 +32,20 @@
 
     // V34: una venta por día, historial inmutable de correcciones.
     match /gestark_ventas_diarias_v1/{day} {
+      // Chile continental: tolerar los dos desfases UTC posibles (3 y 4 horas).
+      // La aplicación usa la zona America/Santiago exacta. El servidor limita
+      // altas a uno de esos dos días y ediciones al mes correspondiente.
+      function twoDigits(n) { return (n < 10 ? '0' : '') + string(n); }
+      function monthAt(t) { return string(t.year()) + '-' + twoDigits(t.month()); }
+      function dayAt(t) { return monthAt(t) + '-' + twoDigits(t.day()); }
+      function localDay() {
+        return day == dayAt(request.time - duration.value(3, 'h'))
+          || day == dayAt(request.time - duration.value(4, 'h'));
+      }
+      function localMonth(m) {
+        return m == monthAt(request.time - duration.value(3, 'h'))
+          || m == monthAt(request.time - duration.value(4, 'h'));
+      }
       function validSale(n) {
         return n.keys().hasOnly(['day','month','sale','orders','revision','createdAt','createdBy','updatedAt','updatedBy','username','history'])
           && n.day == day && day.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
@@ -44,9 +59,11 @@
       }
       allow read: if gestarkClienteAutorizado();
       allow create: if gestarkClienteAutorizado() && validSale(request.resource.data)
+        && localDay()
         && request.resource.data.revision == 1 && request.resource.data.history == []
         && request.resource.data.createdAt == request.time && request.resource.data.createdBy == request.auth.uid;
       allow update: if gestarkClienteAutorizado() && validSale(request.resource.data)
+        && localMonth(request.resource.data.month)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.revision == resource.data.revision + 1
