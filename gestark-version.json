@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.30.50",
+  "version": "2026.11.30.51",
   "name": "Gestark",
-  "changes": "Inicio limpio, opciones de cuenta en Más, gesto seguro de actualización, sobrecumplimiento y acumulado noviembre (requiere reglas V35).",
+  "changes": "Insignia de sobrecumplimiento minimalista, adaptable y sin desbordamiento; conserva las reglas V35.",
   "labVersion": "2026.11.21.15",
   "labUpdatedAt": "2026-11-21T17:58:00-03:00",
   "contingencyVersion": "2026.11.21.23",
