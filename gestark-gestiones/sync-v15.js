@@ -328,11 +328,11 @@ async function reopenCase(c){
  if(reopenBusy||finalizing||!ready||blocked||c.state!==3)return;
  const raw=prompt('Motivo de reapertura (obligatorio, máximo 300 caracteres):');if(raw===null)return;const reason=raw.trim();if(!reason||reason.length>300){toast('Ingresa un motivo válido de hasta 300 caracteres.');return;}
  if(!confirm('¿Reabrir la gestión '+c.of+'? Se conservará el historial. No se reabrirá el ticket Topdesk ni se modificarán anulaciones.'+(replacement(c)?'\nEl reemplazo se reabre solo para verificarlo nuevamente.':'')))return;
- reopenBusy=true;const token=epoch,identity=actor,id=String(c.id);try{
+ reopenBusy=true;finalizing=true;const token=epoch,identity=actor,id=String(c.id);try{
  await flush();if(epoch!==token||!ready||blocked)throw Error('Sesión cambió');const base=known.get(id);if(!base||base.data.state!==3)throw Error('La gestión ya cambió.');
  const ref=F.doc(db,COL,id);const result=await F.runTransaction(db,async tx=>{if(epoch!==token||!ready||blocked)throw Error('Sesión cambió');const snap=await tx.get(ref);if(!snap.exists()||snap.data().revision!==base.revision||snap.data().data.state!==3)throw Error('La gestión cambió en otro dispositivo.');const old=snap.data();const data=cleanCase(reopenData(old.data,reason,identity,Date.now()));const revision=old.revision+1;tx.set(ref,{data,revision,createdBy:old.createdBy,updatedBy:identity.uid,updatedAt:F.serverTimestamp()});return {data,revision};});
- if(epoch!==token||!ready||blocked)return;known.set(id,result);cases=cases.map(x=>String(x.id)===id?structuredClone(result.data):x);if(snapshotBehindKnown(known,remote))remote=null;showView('pending');selectCase(result.data.id);toast('Gestión reabierta correctamente.');context();
- }catch(e){if(epoch===token&&ready&&!blocked)toast(e.code==='permission-denied'?'Reapertura no autorizada por las reglas de Firebase. No se modificó el expediente.':e.message||'No se pudo reabrir.');}finally{reopenBusy=false;}
+ if(epoch!==token||!ready||blocked)return;known.set(id,result);cases=cases.map(x=>String(x.id)===id?structuredClone(result.data):x);if(snapshotBehindKnown(known,remote))remote=null;finalizing=false;showView('pending');selectCase(result.data.id);toast('Gestión reabierta correctamente.');context();
+ }catch(e){if(epoch===token&&ready&&!blocked)toast(e.code==='permission-denied'?'Reapertura no autorizada por las reglas de Firebase. No se modificó el expediente.':e.message||'No se pudo reabrir.');}finally{reopenBusy=false;finalizing=false;}
 }
 const renderReopenBase=renderDetail;
 renderDetail=function(direction){renderReopenBase(direction);const c=getCase();if(!c||!ready||blocked)return;
