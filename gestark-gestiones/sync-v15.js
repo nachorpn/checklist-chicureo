@@ -314,6 +314,32 @@ async function changeTrash(id,restoring,expected){
 }
 function snapshotCases(s){return new Map(s.docs.map(d=>[d.id,{data:cleanCase(d.data().data),revision:d.data().revision}]));}
 
+
+/* Reapertura auditable: sin modificar Topdesk ni la cola de anulaciones. */
+function reopenedReplacement(c){return replacement(c)&&c.history?.some(x=>x.from===x.to&&String(x.actions).startsWith('Reapertura: '));}
+function reopenData(c,reason,identity,at){
+ if(c.state!==3||!reason.trim()||reason.trim().length>300||(c.history||[]).length>=100)throw Error('Motivo inválido o límite de historial alcanzado.');
+ const next=structuredClone(c);next.history=[...(c.history||[]),{from:c.type,to:c.type,at,actor:identity.username,actions:'Reapertura: '+reason.trim()+'\n\nEstado anterior:\n'+snapshot(c)}];
+ if(replacement(c)){next.state=2;next.verified=false;}else{next.state=0;next.managed=false;next.notified=false;next.verified=false;if(received(c))next.ticketClosed=false;}
+ return next;
+}
+let reopenBusy=false;
+async function reopenCase(c){
+ if(reopenBusy||finalizing||!ready||blocked||c.state!==3)return;
+ const raw=prompt('Motivo de reapertura (obligatorio, máximo 300 caracteres):');if(raw===null)return;const reason=raw.trim();if(!reason||reason.length>300){toast('Ingresa un motivo válido de hasta 300 caracteres.');return;}
+ if(!confirm('¿Reabrir la gestión '+c.of+'? Se conservará el historial. No se reabrirá el ticket Topdesk ni se modificarán anulaciones.'+(replacement(c)?'\nEl reemplazo se reabre solo para verificarlo nuevamente.':'')))return;
+ reopenBusy=true;finalizing=true;const token=epoch,identity=actor,id=String(c.id);try{
+ await flush();if(epoch!==token||!ready||blocked)throw Error('Sesión cambió');const base=known.get(id);if(!base||base.data.state!==3)throw Error('La gestión ya cambió.');
+ const ref=F.doc(db,COL,id);const result=await F.runTransaction(db,async tx=>{if(epoch!==token||!ready||blocked)throw Error('Sesión cambió');const snap=await tx.get(ref);if(!snap.exists()||snap.data().revision!==base.revision||snap.data().data.state!==3)throw Error('La gestión cambió en otro dispositivo.');const old=snap.data();const data=cleanCase(reopenData(old.data,reason,identity,Date.now()));const revision=old.revision+1;tx.set(ref,{data,revision,createdBy:old.createdBy,updatedBy:identity.uid,updatedAt:F.serverTimestamp()});return {data,revision};});
+ if(epoch!==token||!ready||blocked)return;known.set(id,result);cases=cases.map(x=>String(x.id)===id?structuredClone(result.data):x);if(snapshotBehindKnown(known,remote))remote=null;finalizing=false;showView('pending');selectCase(result.data.id);toast('Gestión reabierta correctamente.');context();
+ }catch(e){if(epoch===token&&ready&&!blocked)toast(e.code==='permission-denied'?'Reapertura no autorizada por las reglas de Firebase. No se modificó el expediente.':e.message||'No se pudo reabrir.');}finally{reopenBusy=false;finalizing=false;}
+}
+const renderReopenBase=renderDetail;
+renderDetail=function(direction){renderReopenBase(direction);const c=getCase();if(!c||!ready||blocked)return;
+ const root=$('stage-root');if(c.state===3){const b=document.createElement('button');b.className='action';b.type='button';b.textContent='↶ Reabrir gestión';b.addEventListener('click',()=>void reopenCase(c));root.querySelector('.bottom-actions')?.before(b);}
+ // An already finalized replacement retains its OF pair and cancellation record.
+ if(c.state!==3&&reopenedReplacement(c)&&stage<phaseCount(c)-1){for(const el of root.querySelectorAll('input,textarea,select,button:not([data-action="prev"]):not([data-action="next"]):not([data-v4="r-back"]):not([data-v4="r-next"]):not([data-v4="r-save"]):not([data-action="toggle-acc"])'))el.disabled=true;const note=document.createElement('p');note.className='notice';note.textContent='Reemplazo reabierto solo para verificar el resultado. Las acciones originales y la anulación se conservan.';root.prepend(note);}
+};
 (async()=>{try{const [appSDK,a,f]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);A=a;F=f;const {enabled,...cfg}=window.GestarkFirebaseConfig||{};if(!enabled)throw Error('Configuración no disponible');const app=appSDK.getApps()[0]||appSDK.initializeApp(cfg);auth=A.getAuth(app);db=F.getFirestore(app);overlay.querySelector('form').onsubmit=async e=>{e.preventDefault();try{$('gs-access-msg').textContent='Comprobando…';await A.setPersistence(auth,A.browserLocalPersistence);await A.signInWithEmailAndPassword(auth,$('gs-email').value.trim(),$('gs-password').value);$('gs-password').value='';}catch{$('gs-access-msg').textContent='No fue posible iniciar sesión. Revisa tus credenciales.';}};
 A.onAuthStateChanged(auth,async u=>{const token=++epoch;unsub?.();unsub=null;actor=null;ready=false;blocked=false;resetTrash();clearTimeout(dirtyTimer);cases=[];known.clear();directory=[];directoryLoading=null;directoryState='idle';predictors.forEach(p=>p.reset());remote=null;closePanel();setLocked(u?'Verificando autorización…':'Inicia sesión con tu cuenta de Gestark.',!u);if(!u)return;try{const snap=await F.getDocFromServer(F.doc(db,'authorized_users',u.uid));const p=snap.data();if(!p?.active||!['admin','user'].includes(p.role)||!(/^[A-Z0-9_-]{2,30}$/.test(p.username)))throw Error('Cuenta no autorizada');if(token!==epoch)return;actor={uid:u.uid,username:p.username,role:p.role};document.querySelector('.avatar').textContent=p.username;let first=true;unsub=F.onSnapshot(F.collection(db,COL),{includeMetadataChanges:true},s=>{if(token!==epoch||s.metadata.fromCache||s.metadata.hasPendingWrites)return;liveConfirmSeq++;const map=snapshotCases(s);if(first){first=false;known=map;cases=[...map.values()].map(x=>structuredClone(x.data)).sort((a,b)=>b.createdAt-a.createdAt);ready=true;shell.inert=false;shell.style.visibility='visible';overlay.hidden=true;setStatus('En línea');renderList();stopCancellation?.();stopCancellation=GestarkOperations.mountCancellation({F,db,actor,container:shell,control:cancelControl,count:cancelControl.querySelector('b'),active:()=>epoch===token&&ready&&!blocked});startTrash(token);if(quick){$('new-case').click()}else restore();}else{remote=map;reconcile();}},e=>{console.error(e);setLocked('No se pudo acceder a Gestiones. Verifica las reglas publicadas y la conexión.');});}catch(e){setLocked('Cuenta no autorizada o sin conexión. Vuelve a Gestark e inicia sesión.');}});
 }catch(e){console.error(e);setLocked('No fue posible cargar Firebase. Comprueba la conexión.');}})();

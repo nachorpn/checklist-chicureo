@@ -1,0 +1,44 @@
+// V36 — Reapertura limitada de Gestiones (fragmento, NO reglas completas).
+// Insertar DENTRO de match /gestark_gestiones_v1/{caseId} de las reglas vigentes.
+// Conservar TODAS las reglas y validaciones de producción, incluida la regla update actual.
+// Esta regla adicional permite solo una reapertura auditada desde estado 3.
+// Usa las funciones envelope(), membershipPath(), gestarkClienteAutorizado() de referencia V33.
+// Si las funciones tienen nombres o contratos distintos en producción, adaptar y probar antes de publicar.
+
+function reopenAudit(old, n) {
+  let event = n.history[n.history.size() - 1];
+  return n.history.size() == old.history.size() + 1
+    && n.history.size() <= 100
+    && n.history == old.history.concat([event])
+    && event is map
+    && event.keys().hasOnly(['from','to','at','actions','actor'])
+    && event.keys().hasAll(['from','to','at','actions','actor'])
+    && event.from == old.type && event.to == old.type
+    && event.actor == get(membershipPath()).data.username
+    && event.at is int && event.at > 0
+    && event.actions is string && event.actions.size() <= 6000
+    && event.actions.matches('(?s)Reapertura: .+');
+}
+function allowedReopen() {
+  let old = resource.data.data;
+  let n = request.resource.data.data;
+  return old.state == 3
+    && reopenAudit(old, n)
+    && (old.type == 'Reemplazo de orden'
+      ? (n.state == 2 && n.verified == false
+        && n.diff(old).affectedKeys().hasOnly(['state','verified','history']))
+      : (n.state == 0 && n.managed == false
+        && n.notified == false && n.verified == false
+        && (old.source == 'topdesk' ? n.ticketClosed == false : n.ticketClosed == old.ticketClosed)
+        && n.diff(old).affectedKeys().hasOnly(['state','managed','notified','verified','ticketClosed','history'])));
+}
+allow update: if gestarkClienteAutorizado() && envelope()
+  && request.resource.data.revision == resource.data.revision + 1
+  && request.resource.data.createdBy == resource.data.createdBy
+  && allowedReopen();
+
+// La fecha del evento es de interfaz; updatedAt del envelope es la marca autorizada del servidor.
+// No agregar permisos a gestark_anulaciones_v1 ni a otras colecciones.
+// Probar en emulador/Lab: usuario activo, usuario no autorizado, historial alterado, reemplazo con
+// OF modificada, reapertura sin motivo, carrera de revisiones, cierre posterior sin duplicar cola.
+// La regla adicional NO ha sido publicada ni comprobada contra reglas reales de producción.
