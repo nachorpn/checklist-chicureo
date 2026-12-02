@@ -57,19 +57,31 @@ function openOutlookReal(c){const enc=v=>encodeURIComponent(v.replace(/ /g,'\u00
 const WA_GROUPS=new Map([['moda chic','Moda Chic'],['camperiza','Camperiza'],['gabriela chandia','Gabriela Chandia'],['tio usa','Tio usa']]);
 function waName(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();}
 function groupClient(c){return WA_GROUPS.get(waName(c?.name))||'';}
-function openCaseWhatsApp(c,text,ask=false){
- const group=groupClient(c);
+// Validate WhatsApp independently: retain landlines as contact data, but never use them for direct mobile chat.
+function waMobile(v){const n=clPhone(v);return /^569\d{8}$/.test(n)?n:'';}
+function openCaseWhatsApp(c,text,ask=false,privateOnly=false){
+ if(!c||c.state===3)return;
+ const group=privateOnly?'':groupClient(c);
  if(group){
-  if(text===null){copy(group);toast('Nombre del grupo copiado. Abre WhatsApp y busca el grupo '+group+'.');return;}
+  if(text===null){
+   // WhatsApp Web has no supported direct link by group name. Open it without a message.
+   void copy(group);
+   if(!MOBILE)newExternal('https://web.whatsapp.com/');
+   return;
+  }
   if(!confirm('Destino: grupo de '+group+'.\nSelecciona únicamente el grupo correcto en WhatsApp y verifica sus integrantes antes de enviar. No se enviará automáticamente. ¿Continuar?'))return;
   newExternal('https://wa.me/?text='+encodeURIComponent(text));return;
  }
- const n=clPhone(c.phone);
- if(!n){if(text!==null){copy(text);toast('Sin teléfono válido. Mensaje preparado para copiar.');}else toast('Sin teléfono válido.');return;}
- if(ask&&!confirm('Se abrirá WhatsApp con el número ingresado. No se enviará nada automáticamente. ¿Continuar?'))return;
+ const n=waMobile(c.phone);
+ if(!n){
+  if(privateOnly){toast('Se necesita un celular chileno válido del remitente para el chat privado. No se abrió WhatsApp.');return;}
+  if(text!==null){void copy(text);toast('Sin celular chileno válido. Mensaje preparado para copiar.');}else toast('Sin celular chileno válido.');
+  return;
+ }
+ if((ask||privateOnly)&&!confirm((privateOnly?'Chat privado del remitente: ':'Destino: ')+'+'+n+'.\nVerifica el número antes de enviar. No se enviará nada automáticamente. ¿Continuar?'))return;
  newExternal('https://wa.me/'+n+(text===null?'':'?text='+encodeURIComponent(text)));
 }
-function openWhatsAppReal(c){openCaseWhatsApp(c,message(c));}
+function openWhatsAppReal(c){if(!canNotifyAdvance(c)||c.state===3){toast('Completa y guarda primero Gestión.');return;}openCaseWhatsApp(c,message(c));}
 
 // Explicit directory selection. Typing alone never writes related fields.
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
@@ -117,21 +129,38 @@ const quick=new URLSearchParams(location.search).get('nueva')==='1';
 if(quick){$('cancel-new').addEventListener('click',()=>location.assign('../gestark-app.html#home'));
 const originalDetail=renderDetail;renderDetail=function(direction){originalDetail(direction);if(stage===0&&getCase()&&!received(getCase())){const actions=document.querySelector('#stage-root .bottom-actions');if(actions){const b=document.createElement('button');b.className='ghost';b.type='button';b.textContent='Guardar y volver a Inicio';b.onclick=()=>void flush().then(()=>location.assign('../gestark-app.html#home')).catch(()=>{});actions.prepend(b);}}};}
 
-// Indicación explícita del destino, también en gestiones ya registradas.
+// Explicit destination; Topdesk personal-data actions always target the sender privately.
 const renderWhatsAppBase=renderDetail;
 renderDetail=function(direction){
  renderWhatsAppBase(direction);
- const c=getCase(),group=groupClient(c);if(!group)return;
+ const c=getCase();if(!c)return;
  const root=$('stage-root');if(!root)return;
- const buttons=root.querySelectorAll('[data-action="whatsapp"],[data-mobile="initial"],[data-v4="ask-data"],[data-mobile="chat"],[data-v4="open-chat"]');
+ const group=groupClient(c);
+ const privateButtons=root.querySelectorAll('[data-v4="ask-data"],[data-v4="open-chat"]');
+ for(const b of privateButtons){
+  b.textContent=b.matches('[data-v4="ask-data"]')?'Solicitar datos por WhatsApp privado':'Abrir chat privado del remitente';
+  const parent=b.closest('.actions')||b.parentElement;
+  if(parent&&!parent.previousElementSibling?.classList.contains('gs-wa-private')){
+   const note=document.createElement('p');note.className='gs-wa-private';note.style.cssText='font-size:12px;color:#526b61;margin:8px 0;line-height:1.4';note.textContent=waMobile(c.phone)?'Destino privado: celular del remitente +'+waMobile(c.phone):'No hay un celular válido del remitente. No se abrirá WhatsApp.';parent.before(note);
+  }
+ }
+ if(!group)return;
+ // Office had no general group chat button after making Topdesk contact private.
+ // Offer it at registration without implying an advance notice or prefilled message.
+ if(!MOBILE&&!received(c)&&stage===0&&c.state!==3){
+  const actions=document.createElement('div');actions.className='actions';
+  const chat=document.createElement('button');chat.type='button';chat.className='action';chat.textContent='Abrir WhatsApp Web y copiar nombre del grupo';chat.addEventListener('click',()=>openCaseWhatsApp(c,null));actions.append(chat);
+  root.querySelector('.bottom-actions')?.before(actions);
+  const note=document.createElement('p');note.className='gs-wa-group';note.style.cssText='font-size:12px;color:#147755;margin:8px 0;line-height:1.4;font-weight:600';note.textContent='Grupo: '+group+' · busca el nombre en WhatsApp Web';actions.before(note);
+ }
+ const buttons=root.querySelectorAll('[data-action="whatsapp"],[data-mobile="initial"],[data-mobile="chat"]');
  for(const b of buttons){
-  if(b.matches('[data-mobile="chat"],[data-v4="open-chat"]')){b.textContent='Copiar nombre del grupo';}
-  else {b.textContent=b.matches('[data-mobile="initial"]')?'Avisar registro al grupo':b.matches('[data-v4="ask-data"]')?'Solicitar datos al grupo':'Enviar WhatsApp al grupo';}
+  if(b.matches('[data-mobile="chat"]'))b.textContent='Copiar nombre del grupo';
+  else b.textContent=b.matches('[data-mobile="initial"]')?'Avisar registro al grupo':'Enviar WhatsApp al grupo';
   const parent=b.closest('.actions')||b.parentElement;
   if(parent&&!parent.previousElementSibling?.classList.contains('gs-wa-group')){const note=document.createElement('p');note.className='gs-wa-group';note.style.cssText='font-size:12px;color:#147755;margin:8px 0;line-height:1.4;font-weight:600';note.textContent='WhatsApp grupal · '+group+' · Selección manual en WhatsApp';parent.before(note);}
  }
 };
-
 
 /* Papelera administrativa · archivo reversible y auditoría transaccional. */
 const TRASH_COL='gestark_gestiones_papelera_v1';
