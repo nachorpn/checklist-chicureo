@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.30.51",
+  "version": "2026.12.01.52",
   "name": "Gestark",
-  "changes": "Insignia de sobrecumplimiento minimalista, adaptable y sin desbordamiento; conserva las reglas V35.",
+  "changes": "Avance comercial e historial diario desde el banner; registro con separadores de miles, revisión y confirmación visual.",
   "labVersion": "2026.11.21.15",
   "labUpdatedAt": "2026-11-21T17:58:00-03:00",
   "contingencyVersion": "2026.11.21.23",
