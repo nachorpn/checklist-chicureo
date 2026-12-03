@@ -182,10 +182,11 @@ h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.hero p{font-size:12px;lin
  
  <div class="export-panel" aria-label="Compartir o exportar transferencias">
   <h3 class="export-title">Exportar registros</h3>
-  <button id="copy-open-excel-online" class="excel-online-link" type="button" aria-describedby="excel-online-help"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="15" height="16" rx="2"/><path d="M7 9h7M7 13h7M7 17h4"/><path d="m15 3 5 0v5M20 3l-6 6"/></svg>Copiar y abrir en navegador</button>
+  <button id="copy-open-excel-online" class="excel-online-link" type="button" aria-describedby="excel-online-help"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="15" height="16" rx="2"/><path d="M7 9h7M7 13h7M7 17h4"/><path d="m15 3 5 0v5M20 3l-6 6"/></svg><span id="copy-open-excel-label">Copiar y abrir en navegador</span></button>
   <div class="actions"><button id="copy-excel" type="button" class="secondary">Solo copiar</button><button id="send-wa" type="button" class="secondary">WhatsApp</button></div>
+  <a id="open-excel-native" class="excel-online-secondary" target="_top" hidden style="display:none">Solo abrir Excel</a>
   <a id="open-excel-online" class="excel-online-secondary" href="https://onedrive.live.com/:x:/g/personal/2f0a067c00dc3979/IQBid1ETFEFhTJ8SI8W8owsHAeWMP2zBdIHQ5UZzPOeXjuc?rtime=zNXCPHRG30g&amp;redeem=aHR0cHM6Ly8xZHJ2Lm1zL3gvYy8yZjBhMDY3YzAwZGMzOTc5L0lRQmlkMUVURkVGaFRKOFNJOFc4b3dzSEFlV01QMnpCZElIUTVVWnpQT2VYanVjP2U9NDo3NlRJTlcmYXQ9OQ&amp;web=1" target="_blank" rel="external noopener noreferrer">Solo abrir Excel Online</a>
-  <details class="helper-details" id="excel-online-help"><summary>¿Cómo copiar a Excel?</summary><p>Copia Nombre, Monto y Sí/No. En Excel Online selecciona una celda vacía y toca <strong>Pegar</strong>. iPhone puede redirigir el enlace de Microsoft a su aplicación.</p></details>
+  <details class="helper-details" id="excel-online-help"><summary>¿Cómo copiar a Excel?</summary><p>Copia Nombre, Monto y Sí/No. En Excel selecciona una celda vacía y toca <strong>Pegar</strong>. <span id="excel-device-help">Puedes abrir la plantilla en el navegador.</span></p></details>
  </div>
  <div class="bank-clear-zone" id="bank-clear-zone" hidden>
   <button class="bank-clear-button" id="clear-bank" type="button" aria-haspopup="dialog" aria-controls="clear-bank-dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>Vaciar transferencias</button>
@@ -215,7 +216,7 @@ h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.hero p{font-size:12px;lin
 </dialog>
 </main></div>
 <nav class="bottom-nav" aria-label="Navegación principal"><a href="./">Inicio</a><a href="./checklist.html">Checklist</a><a href="./entregas-contingentes.html">Entregas</a><a href="./notas-transferencias.html" class="active" aria-current="page">Transferencias</a></nav>
-<script src="./gestark-whatsapp-business.js?v=2026120353"></script><script src="./notas-transferencias.js?v=2026120353"></script>
+<script src="./gestark-whatsapp-business.js?v=2026120353"></script><script src="./notas-transferencias.js?v=2026120355"></script>
 <script>(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=2026112946';document.body.appendChild(a)};u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<p style="padding:20px;background:white">No se pudo cargar la lista de usuarios de Gestark.</p>')};document.body.appendChild(u)})();</script>
 <noscript>Gestark necesita JavaScript para iniciar sesión.</noscript>
 <script src="./gestark-updates.js?v=2026112946"></script><script src="./gestark-pwa.js?v=2026112946"></script>
