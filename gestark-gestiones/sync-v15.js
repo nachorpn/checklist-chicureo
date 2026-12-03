@@ -51,7 +51,7 @@ window.addEventListener('beforeunload',e=>{if(ready&&!blocked&&(saving||pendingC
 // A new ID is generated without exposing identity or relying on a shared serial counter.
 for(const form of [$('new-form'),$('td-form')])form.addEventListener('submit',e=>{if(!ready||blocked||MOBILE&&form.id==='td-form'){e.preventDefault();e.stopImmediatePropagation();return;}const v=new Uint32Array(2);crypto.getRandomValues(v);serial=(v[0]&0xffff)*4294967296+v[1]+1;},true);
 // Save before external navigation. Reserve the tab during the original click for mobile browsers.
-newExternal=function(url,popup=false){if(!ready||blocked)return;const w=Math.min(850,screen.availWidth),hh=Math.min(900,screen.availHeight);let p=window.open('about:blank','_blank',!MOBILE&&popup?`popup=yes,width=${w},height=${hh},left=${Math.max(0,screen.availWidth-w)},top=0,resizable=yes,scrollbars=yes`:undefined);if(!p){toast('Permite abrir ventanas o pestañas emergentes.');return;}try{p.opener=null;p.document.title='Gestark · Guardando';p.document.body.textContent='Guardando avance de Gestark…';}catch{}context();flush().then(()=>{try{p.location.replace(url)}catch{try{p.location.href=url}catch{toast('No fue posible abrir el destino.')}}}).catch(()=>{try{p.close()}catch{}});};
+newExternal=function(url,popup=false){if(!ready||blocked)return;const w=Math.min(850,screen.availWidth),hh=Math.min(900,screen.availHeight);let p=window.open('about:blank','_blank',!MOBILE&&popup?`popup=yes,width=${w},height=${hh},left=${Math.max(0,screen.availWidth-w)},top=0,resizable=yes,scrollbars=yes`:undefined);if(!p){toast('Permite abrir ventanas o pestañas emergentes.');return;}try{p.opener=null;p.document.title='Gestark · Guardando';p.document.body.textContent='Guardando avance de Gestark…';}catch{}context();flush().then(()=>{if(/^https:\/\/(?:wa\.me(?:\/|$)|web\.whatsapp\.com(?:\/|$))/.test(url)&&window.GestarkWhatsApp?.launch(p,url))return;try{p.location.replace(url)}catch{try{p.location.href=url}catch{toast('No fue posible abrir el destino.')}}}).catch(()=>{try{p.close()}catch{}});};
 function openOutlookReal(c){const enc=v=>encodeURIComponent(v.replace(/ /g,'\u00a0'));newExternal('https://outlook.office.com/mail/0/deeplink/compose?subject='+enc(mailSubject(c))+'&body='+enc(mailBody(c)));}
 // WhatsApp · destino grupal para cuatro clientes, coincidencia exacta normalizada.
 const WA_GROUPS=new Map([['moda chic','Moda Chic'],['camperiza','Camperiza'],['gabriela chandia','Gabriela Chandia'],['tio usa','Tio usa']]);
@@ -66,7 +66,7 @@ function openCaseWhatsApp(c,text,ask=false,privateOnly=false){
   if(text===null){
    // WhatsApp Web has no supported direct link by group name. Open it without a message.
    void copy(group);
-   if(!MOBILE)newExternal('https://web.whatsapp.com/');
+   newExternal('https://web.whatsapp.com/');
    return;
   }
   if(!confirm('Destino: grupo de '+group+'.\nSelecciona únicamente el grupo correcto en WhatsApp y verifica sus integrantes antes de enviar. No se enviará automáticamente. ¿Continuar?'))return;
