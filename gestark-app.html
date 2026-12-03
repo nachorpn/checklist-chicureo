@@ -123,7 +123,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <body>
 <header id="native-header"><div class="header-brand"><img src="./icon-192.png" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label"></div><div class="brand-agency">Agencia Chicureo</div></div></div></header>
 <main id="app-body">
- <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026120356" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
+ <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026120357" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
  <section class="pane" id="pane-checklist" aria-label="Checklist"></section>
  <section class="pane" id="pane-clients" aria-label="Clientes"></section>
  <section class="pane" id="pane-transfers" aria-label="Transferencias"></section>
@@ -140,6 +140,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   <button class="menu-row" id="lab-action" data-open="laboratorio" hidden><span class="menu-glyph">🧪</span><span class="menu-copy">Laboratorio</span><span class="menu-chevron">›</span></button>
  </div><div class="section-label">Aplicación y cuenta</div><div class="menu-group">
  <div class="menu-row account-info"><span class="menu-glyph">●</span><span class="menu-copy" id="menu-user">Mi cuenta</span><span id="online-pill" aria-label="Estado de conectividad"><span class="status-dot"></span><span id="online-label">En línea</span></span></div>
+ <button class="menu-row" id="perf-diagnostic" type="button" hidden><span class="menu-glyph">⏱</span><span class="menu-copy">Diagnóstico de rendimiento</span><span class="menu-chevron">›</span></button>
  <button class="menu-row" id="reload-app" type="button"><span class="menu-glyph">↻</span><span class="menu-copy">Actualizar aplicación</span><span class="menu-chevron">›</span></button>
  <a class="menu-row" href="./?modo=clasico" id="classic-link"><span class="menu-glyph">▤</span><span class="menu-copy">Vista clásica</span><span class="menu-chevron">›</span></a>
  <button class="menu-row" id="install-help" type="button"><span class="menu-glyph">↓</span><span class="menu-copy">Instalar aplicación</span><span class="menu-chevron">›</span></button>
@@ -163,10 +164,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <script>
 (() => {
 'use strict';
- const BUILD='2026.12.03.56';
+ const BUILD='2026.12.03.57';
 const base=new URL('./',location.href);
 const available={
- home:{path:'./gestark-inicio.html?v=2026120356',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
+ home:{path:'./gestark-inicio.html?v=2026120357',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
  clients:{path:'./entregas-clientes.html',title:'Clientes'}, transfers:{path:'./notas-transferencias.html',title:'Transferencias'},
  repositorio:{path:'./repositorio.html',title:'Repositorio'},
  contingencias:{path:'./entregas-contingentes.html',title:'Entregas contingentes'},
@@ -184,6 +185,13 @@ const frames={home:document.getElementById('frame-home')};
 const $=id=>document.getElementById(id);
 let profile=null;let active='home';let signingOut=false;
 let toastTimeout=null;
+// Métricas locales de esta apertura; no almacenan nombres, UID, documentos ni URLs.
+const perfSamples=[],perfStarted=new Map([['home',performance.now()]]);
+const perfNow=()=>performance.now();
+function perfRecord(label,ms){if(!Number.isFinite(ms)||ms<0)return;perfSamples.push({label,ms:Math.round(ms)});if(perfSamples.length>40)perfSamples.shift();}
+function perfReady(key){if(!perfStarted.has(key))return;perfRecord(key==='home'?'Inicio · carga y sesión':'Módulo '+key+' · carga y sesión',perfNow()-perfStarted.get(key));perfStarted.delete(key);}
+function perfReport(){const nav=performance.getEntriesByType?.('navigation')?.[0];const lines=['Gestark '+BUILD,'Medición local de esta sesión (ms).','Módulos en memoria: '+Object.keys(frames).length];if(nav&&Number.isFinite(nav.responseStart))lines.push('Respuesta inicial HTML: '+Math.round(nav.responseStart)+' ms');for(const x of perfSamples)lines.push(x.label+': '+x.ms+' ms');if(!perfSamples.length)lines.push('Todavía no hay mediciones.');return lines.join('\n');}
+
  const directoryFab=document.getElementById('gestark-directory-fab');
  const FAB_KEY='gestark:directory-tab-position:v1';
  let fabRatio=.64,drag=null,ignoreClick=false;
@@ -225,7 +233,7 @@ function setOnline(){const ok=navigator.onLine;$('online-pill').classList.toggle
 function parseHash(){const key=decodeURIComponent(location.hash.slice(1));return Object.hasOwn(available,key)||key==='more'?key:'home'}
 function stopCamera(key){if(key!=='clients')return;const f=frames[key];if(!f)return;try{const d=f.contentDocument;const b=d?.getElementById('stop-cam');if(b&&!b.disabled)b.click();}catch(_){}}
 function markTab(key){const selected=core.has(key)?key:key==='more'?'more':'more';for(const b of document.querySelectorAll('#native-tabs button')){const on=b.dataset.tab===selected;b.setAttribute('aria-selected',String(on));if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}}
-function frameFor(key){if(frames[key])return frames[key];const data=available[key];if(!data)return null;const frame=document.createElement('iframe');frame.id='frame-'+key;frame.title=data.title;frame.src=data.path;frame.loading='eager';frame.setAttribute('allow','camera; microphone; clipboard-write');frame.setAttribute('referrerpolicy','same-origin');frames[key]=frame;frame.addEventListener('load',()=>attach(key,frame));if(core.has(key)){panes[key].replaceChildren(frame)}else{$('extra-slot').append(frame);frame.hidden=true;}return frame;}
+function frameFor(key){if(frames[key])return frames[key];const data=available[key];if(!data)return null;perfStarted.set(key,perfNow());const frame=document.createElement('iframe');frame.id='frame-'+key;frame.title=data.title;frame.src=data.path;frame.loading='eager';frame.setAttribute('allow','camera; microphone; clipboard-write');frame.setAttribute('referrerpolicy','same-origin');frames[key]=frame;frame.addEventListener('load',()=>attach(key,frame));if(core.has(key)){panes[key].replaceChildren(frame)}else{$('extra-slot').append(frame);frame.hidden=true;}return frame;}
 function showExtra(key){const frame=frameFor(key);if(!frame)return;$('extra-title').textContent=available[key].title;for(const [k,f] of Object.entries(frames))if(!core.has(k))f.hidden=k!==key;}
 function select(key,push=true){
  if(!profile||signingOut)return;
@@ -233,12 +241,14 @@ function select(key,push=true){
  if((available[key]?.admin&&profile.role!=='admin')||(key==='traslados'&&profile.username!=='SCMN')){showToast('No tienes permiso para esta sección.');return}
  if(key==='traslados'){location.assign('./mis-viajes/index.html');return;}
  if(key===active){if(key==='more')$('more-view').scrollTop=0;if(key==='home')recoverHome();return}
+ const perfNavStart=perfNow(),perfWarm=!!frames[key];
  stopCamera(active);
  const paneName=core.has(key)?key:key==='more'?'more':'extra';
  if(core.has(key)) frameFor(key);
  else if(key!=='more')showExtra(key);
  for(const [k,p] of Object.entries(panes)){const on=k===paneName;p.classList.toggle('active',on);p.setAttribute('aria-hidden',String(!on));p.inert=!on;}
   active=key;markTab(key);updateDirectoryFab();if(key==='home')recoverHome();
+ requestAnimationFrame(()=>{if(active===key&&!document.hidden)requestAnimationFrame(()=>{if(active===key&&!document.hidden)perfRecord('Vista '+key+' · '+(perfWarm?'ya abierta':'primera visita'),perfNow()-perfNavStart);});});
  if(push)history.pushState({tab:key},'', '#'+key);
  if(available[key]&&frames[key]&&!frames[key].dataset.ready)showToast('Abriendo '+available[key].title+'…',1500);
 }
@@ -305,11 +315,17 @@ function attach(key,frame){
  let d;try{d=frame.contentDocument}catch(_){return};if(!d||d.URL==='about:blank'||attachedDocuments.has(d))return;attachedDocuments.add(d);
   // Predictor v29: carga segura tambien desde el shell para evitar caches antiguas.
   if((key==='clients'||key==='transfers')&&!d.getElementById('gs-client-predictor-native-v25')){
-    const predictor=d.createElement('script');
-    predictor.id='gs-client-predictor-native-v25';
-    predictor.src='./gestark-client-autocomplete.js?v=2026113050';
-    predictor.async=true;
-    (d.head||d.documentElement).append(predictor);
+    const win=frame.contentWindow;
+    // El módulo puede haber solicitado ya el predictor; conservar el respaldo sin duplicarlo.
+    if(win&&!win.__gestarkAutocompleteRequested&&!win.__gestarkClientAutocompleteLoaded){
+      win.__gestarkAutocompleteRequested=true;
+      const predictor=d.createElement('script');
+      predictor.id='gs-client-predictor-native-v25';
+      predictor.src='./gestark-client-autocomplete.js?v=2026113050';
+      predictor.async=true;
+      predictor.onerror=()=>{win.__gestarkAutocompleteRequested=false;predictor.remove();};
+      (d.head||d.documentElement).append(predictor);
+    }
   }
  hideEmbeddedChrome(d);
  bindPull(d,key);
@@ -323,7 +339,7 @@ function attach(key,frame){
  const detect=()=>{let user;try{user=frame.contentWindow?.GestarkAuth?.getUser?.()}catch(_){return};if(!user||user.provider!=='firebase')return;
   // No mezclar contenidos de perfiles diferentes dentro de una misma aplicación.
   if(profile&&profile.uid!==user.uid){freeze();location.replace('./gestark-app.html');return}
-  if(key==='home'&&!installHome(d,user)){showToast('No se pudo inicializar Inicio. Actualiza la aplicación.',4000);return;}frame.dataset.ready='1';if(key==='home')authorized(user);if(key==='clients')activatePendingRoster();updateDirectoryFab();
+  if(key==='home'&&!installHome(d,user)){showToast('No se pudo inicializar Inicio. Actualiza la aplicación.',4000);return;}frame.dataset.ready='1';perfReady(key);if(key==='home')authorized(user);if(key==='clients')activatePendingRoster();updateDirectoryFab();
  };
  d.addEventListener('gestark:ready',detect);
  // El cierre de sesión en otra ventana debe bloquear también el contenedor.
@@ -342,7 +358,7 @@ function ensureContingencySync(){
  try{if(hasPendingContingencyTransfer(localStorage.getItem(CONTINGENCY_QUEUE)))frameFor('transfers');}catch(_){}
 }
 function authorized(user){if(signingOut)return;
- if(!profile){profile=user;
+ if(!profile){profile=user;perfReady('home');perfRecord('Arranque · Inicio autorizado',perfNow());$('perf-diagnostic').hidden=user.role!=='admin';
  $('native-header').classList.add('visible');$('native-tabs').classList.add('visible');$('person-label').textContent=user.name||'';
   updateDirectoryFab();
  $('menu-user').textContent=(user.name||user.username);
@@ -400,6 +416,7 @@ $('back-more').addEventListener('click',()=>select('more'));
  window.addEventListener('orientationchange',queueDirectoryFab);
 bindPull(document,'shell');
 $('exit-account').addEventListener('click',()=>void signOut());
+$('perf-diagnostic').addEventListener('click',()=>{if(profile?.role==='admin'&&!signingOut)alert(perfReport());});
 $('reload-app').addEventListener('click',()=>void refreshApp(true));
 $('install-help').addEventListener('click',installHelp);
 window.addEventListener('online',setOnline);window.addEventListener('offline',setOnline);setOnline();
@@ -410,7 +427,7 @@ window.addEventListener('pagehide',()=>stopCamera(active));
 // Mantener la URL del shell compatible con el botón atrás de iPhone/Android.
 if(!location.hash)history.replaceState({tab:'home'},'', '#home');
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{
-  navigator.serviceWorker.register(new URL('./gestark-sw.js',base),{scope:base.pathname,updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
+  navigator.serviceWorker.register(new URL('./gestark-sw.js',base),{scope:base.pathname,updateViaCache:'none'}).catch(()=>{});
 });}
 })();
 </script>
