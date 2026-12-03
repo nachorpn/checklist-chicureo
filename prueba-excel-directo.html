@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-CL">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Gestark · Prueba Excel</title>
+<style>*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;background:#f0f6f2;color:#214236;margin:0;padding:20px}main{max-width:460px;margin:20px auto;background:white;border:1px solid #d8e6dd;border-radius:19px;padding:22px}h1{font-size:23px;line-height:1.2;margin:9px 0}small{color:#5f766a}a{display:block;text-decoration:none;background:#16744e;color:white;padding:14px;border-radius:11px;font-weight:700;text-align:center;margin-top:12px}a.secondary{background:#e9f4ed;color:#176148}a[aria-disabled=true]{opacity:.45;pointer-events:none}.note{background:#f4f8f5;padding:12px;border-radius:10px;font-size:13px}p{margin:10px 0}label{display:block;font-size:13px;margin-top:18px}input{width:100%;font:inherit;padding:10px;border:1px solid #c7d8cf;border-radius:8px}</style></head>
+<body><main><small>GESTARK · PRUEBA INDEPENDIENTE</small><h1>Abrir plantilla en Excel</h1><p>Prueba desde Safari en iPhone o Chrome en Android, con Excel instalado.</p>
+<p id="status" role="status">Cargando el enlace actual de Transferencias…</p>
+<a id="edit" aria-disabled="true">1. Abrir directamente en Excel · Editar</a><small>Enlace compartido original, sin forzar la web.</small>
+<a id="short" class="secondary" aria-disabled="true">2. Abrir Excel · Enlace corto de OneDrive</a><small>Alternativa para comprobar si Excel acepta la dirección compartida corta.</small>
+<a id="view" class="secondary" aria-disabled="true">3. Abrir Excel · Solo lectura</a><small>Comprueba si la aplicación puede acceder al archivo sin solicitar edición.</small>
+<a id="web" class="secondary" aria-disabled="true" target="_blank" rel="noopener noreferrer">4. Abrir como actualmente · Navegador</a>
+<p class="note">Esta prueba abre la misma plantilla que usa Gestark. No copia transferencias, no inicia sesión por ti ni escribe datos. Si Excel solicita iniciar sesión o permisos, no se han eliminado las restricciones de Microsoft. No es necesario editar celdas para comprobar la apertura.</p>
+</main><script>
+(()=>{'use strict';
+const status=document.getElementById('status');
+function configure(id,href){const a=document.getElementById(id);a.href=href;a.removeAttribute('aria-disabled');}
+function prepare(raw){
+ const u=new URL(raw);if(u.protocol!=='https:'||u.hostname!=='onedrive.live.com')throw Error('El enlace de la plantilla cambió.');
+ const baseline=u.href;
+ u.searchParams.delete('web');u.searchParams.delete('rtime');
+ const direct=u.href;
+ configure('edit','ms-excel:ofe|u|'+direct);
+ configure('view','ms-excel:ofv|u|'+direct);
+ configure('web',baseline);
+ let short='';try{const token=u.searchParams.get('redeem');if(token){const decoded=atob(token.replace(/-/g,'+').replace(/_/g,'/'));const link=new URL(decoded);if(link.protocol==='https:'&&link.hostname==='1drv.ms'&&!link.username&&!link.password)short=link.href;}}catch{}
+ if(short)configure('short','ms-excel:ofe|u|'+short);else{const a=document.getElementById('short');a.hidden=true;a.nextElementSibling.hidden=true;}
+ status.textContent='Plantilla localizada. Pulsa primero la opción 1.';
+}
+fetch('./notas-transferencias.html',{cache:'no-store',credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('No se pudo cargar la plantilla.');return r.text()}).then(t=>{const d=new DOMParser().parseFromString(t,'text/html');const link=d.getElementById('open-excel-online');if(!link)throw Error('No se encontró el enlace.');prepare(link.getAttribute('href'));}).catch(()=>{status.textContent='No se pudo localizar el enlace de Transferencias. Recarga la página con conexión a internet.';});
+})();</script></body></html>
