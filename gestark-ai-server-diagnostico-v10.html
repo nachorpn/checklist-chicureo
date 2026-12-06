@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Gestark Lab · Servidor V10</title>
+<style>body{font:16px system-ui,sans-serif;background:#f4f8f6;color:#193c32;margin:0;padding:24px}main{max-width:540px;margin:30px auto;background:#fff;border:1px solid #dbe6df;border-radius:20px;padding:24px}h1{font-size:25px}button{background:#17684f;color:white;border:0;border-radius:10px;padding:12px 16px;font:inherit;cursor:pointer;margin:8px 0}button:disabled{opacity:.5}label{display:block;margin:12px 0 4px}input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #b9cdc3;border-radius:9px;font:inherit}small{color:#52685e}li{margin:8px 0}fieldset{border:0;padding:0;margin:12px 0}#result{white-space:pre-wrap}</style></head>
+<body><main><small>GESTARK · LABORATORIO · V10</small><h1>Seguridad del servidor</h1><p>Prueba exclusiva de Gestark Lab. No utiliza Gemini ni modifica documentos.</p>
+<button id="start" type="button" disabled>1. Validar aplicación</button>
+<ul><li id="environment">Entorno: pendiente</li><li id="check">App Check: pendiente</li><li id="anonymous">Rechazo sin sesión: pendiente</li><li id="identity">Sesión: pendiente</li><li id="server">Servidor: pendiente</li></ul>
+<form id="login" hidden><fieldset id="fields" disabled><label for="email">Correo de la cuenta de prueba de Gestark Lab</label><input type="email" id="email" autocomplete="username" required><label for="password">Contraseña de la cuenta de prueba</label><input type="password" id="password" autocomplete="current-password" required><button type="submit">2. Validar acceso al servidor</button></fieldset></form>
+<p id="result" role="status" aria-live="polite"></p><small>La sesión se mantiene solo en memoria y se cierra tras la prueba. No se imprimen tokens, correos, contraseñas ni identificadores. Usa exclusivamente una cuenta autorizada del laboratorio.</small></main>
+<script src="./gestark-ai-preview-config.js"></script>
+<script type="module">
+const SDK='https://www.gstatic.com/firebasejs/12.11.0/';
+const ORIGIN='https://gestark-lab--ai-appcheck-v09-8z7a3dms.web.app';
+const cfg=window.GestarkFirebaseConfig;
+const el=id=>document.getElementById(id);
+const set=(id,v)=>{el(id).textContent=v;};
+let auth, authSDK, call;
+const valid=location.origin===ORIGIN&&cfg?.enabled===true&&cfg?.projectId==='gestark-lab'&&cfg?.authDomain==='gestark-lab.firebaseapp.com'&&cfg?.appId==='1:872760926246:web:9f524ef69712da1d59c6e7';
+el('login').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!valid||!auth||!call||el('fields').disabled)return;
+ const email=el('email').value.trim(),password=el('password').value;
+ el('password').value='';el('fields').disabled=true;set('result','Validando sesión y servidor…');
+ let signedIn=false;
+ try{
+  await authSDK.signInWithEmailAndPassword(auth,email,password);signedIn=true;
+  set('identity','Sesión: autenticada');
+  const r=await call({});
+  const d=r.data;
+  if(d?.ok!==true||d?.appCheck!==true||d?.authenticated!==true||d?.authorized!==true||d?.version!=='V10')throw Error('unexpected-response');
+  set('server','Servidor: aplicación, identidad y permisos validados');
+  set('result','PRUEBA V10 SUPERADA. El servidor confirmó el acceso autorizado.');
+ }catch(e){
+  const code=typeof e?.code==='string'?e.code:'unexpected-response';
+  if(!signedIn)set('identity','Sesión: no validada');
+  set('server','Servidor: prueba no superada');
+  set('result','Resultado: '+(['auth/invalid-credential','auth/too-many-requests','auth/network-request-failed','functions/permission-denied','functions/unauthenticated','functions/unavailable','functions/internal','functions/deadline-exceeded'].includes(code)?code:'error no clasificado'));
+ }finally{
+  el('email').value='';el('password').value='';
+  try{await authSDK.signOut(auth);set('identity',signedIn?'Sesión: autenticada y cerrada':'Sesión: cerrada');}catch{set('identity','Sesión: cierre no confirmado; cierra esta pestaña');}
+  el('login').hidden=true;
+ }
+});
+if(valid){set('environment','Entorno: Gestark Lab confirmado');el('start').disabled=false;}
+else{set('environment','Entorno: bloqueado');set('result','Dominio no autorizado.');}
+el('start').addEventListener('click',async()=>{
+ if(!valid||el('start').disabled)return;
+ el('start').disabled=true;set('result','Comprobando aplicación…');
+ try{
+ const [appSDK,checkSDK,aSDK,fnSDK]=await Promise.all(['firebase-app.js','firebase-app-check.js','firebase-auth.js','firebase-functions.js'].map(n=>import(SDK+n)));
+ if(appSDK.getApps().length)throw Error('existing-app');
+ const app=appSDK.initializeApp({apiKey:cfg.apiKey,authDomain:cfg.authDomain,projectId:cfg.projectId,appId:cfg.appId,messagingSenderId:cfg.messagingSenderId,storageBucket:cfg.storageBucket});
+ const check=checkSDK.initializeAppCheck(app,{provider:new checkSDK.ReCaptchaEnterpriseProvider('6Lfk80AuAAAAAChKainXtnnYCsYil7CcAtcE33YV'),isTokenAutoRefreshEnabled:false});
+ const token=await checkSDK.getToken(check,false);
+ if(!token?.token)throw Error('missing-token');
+ set('check','App Check: token recibido');
+ authSDK=aSDK;auth=aSDK.initializeAuth(app,{persistence:aSDK.inMemoryPersistence});
+ await auth.authStateReady();
+ if(auth.currentUser)throw Error('unexpected-session');
+ call=fnSDK.httpsCallable(fnSDK.getFunctions(app,'southamerica-west1'),'gestarkAiDiagnosticoV10',{timeout:30000});
+ let rejected=false;
+ try{await call({});}catch(e){if(e?.code==='functions/unauthenticated')rejected=true;else throw e;}
+ if(!rejected)throw Error('unexpected-anonymous-response');
+ set('anonymous','Rechazo sin sesión: confirmado');
+ el('login').hidden=false;el('fields').disabled=false;
+ set('result','Aplicación comprobada. Usa una cuenta de prueba autorizada para continuar.');
+ }catch{set('result','No se completó la comprobación. Cierra la pestaña y revisa la configuración antes de reintentar.');}
+});
+</script></body></html>
