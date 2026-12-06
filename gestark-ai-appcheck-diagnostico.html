@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Gestark Lab · App Check</title>
+<style>body{font:16px system-ui,sans-serif;background:#f4f8f6;color:#193c32;margin:0;padding:24px}main{max-width:540px;margin:40px auto;background:white;border:1px solid #dbe6df;border-radius:20px;padding:24px}h1{font-size:25px}button{background:#17684f;color:#fff;border:0;border-radius:10px;padding:13px 18px;font:inherit;cursor:pointer}button:disabled{opacity:.55;cursor:default}li{margin:10px 0}small{color:#52685e}#result{white-space:pre-wrap;overflow-wrap:anywhere}</style></head>
+<body><main><small>GESTARK · LABORATORIO · V09</small><h1>Diagnóstico de App Check</h1><p>Prueba aislada de certificación de la aplicación. No utiliza Gemini, no escribe en Firestore y no modifica permisos.</p><button id="run" disabled>Comprobar conexión</button><ul><li id="origin">Entorno: verificando…</li><li id="token">App Check: pendiente</li><li id="auth">Sesión: pendiente</li><li id="profile">Acceso Gestark: pendiente</li></ul><p id="result" role="status" aria-live="polite"></p><small>No se muestran tokens, identificadores de usuario ni datos personales. Una evaluación de reCAPTCHA puede consumir cuota. No repitas la prueba innecesariamente.</small></main>
+<script src="./gestark-firebase-config.js"></script>
+<script type="module">
+const SDK='https://www.gstatic.com/firebasejs/12.11.0/';
+const siteKey='6Lfk80AuAAAAAChKainXtnnYCsYil7CcAtcE33YV';
+const origins=new Set(['https://gestark-lab.web.app','https://gestark-lab.firebaseapp.com']);
+const el=id=>document.getElementById(id);
+const status=(id,value)=>{el(id).textContent=value;};
+const cfg=window.GestarkFirebaseConfig;
+const valid=origins.has(location.origin)&&cfg?.enabled===true&&cfg?.projectId==='gestark-lab'&&cfg?.authDomain==='gestark-lab.firebaseapp.com'&&typeof cfg.appId==='string'&&!!cfg.appId&&typeof cfg.apiKey==='string'&&!!cfg.apiKey;
+function deadline(p,ms=20000){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),ms);})]).finally(()=>clearTimeout(timer));}
+if(!valid){status('origin','Entorno: bloqueado');status('result','Solo funciona en los dominios autorizados de Gestark Lab.');}
+else{status('origin','Entorno: Gestark Lab confirmado');el('run').disabled=false;}
+el('run').addEventListener('click',async()=>{
+ if(!valid||el('run').disabled)return;el('run').disabled=true;
+ status('result','Comprobando…');
+ try{
+  const [appSDK,checkSDK,authSDK,dbSDK]=await deadline(Promise.all(['firebase-app.js','firebase-app-check.js','firebase-auth.js','firebase-firestore.js'].map(name=>import(SDK+name))));
+  if(appSDK.getApps().length!==0)throw new Error('existing-app');
+  const app=appSDK.initializeApp({apiKey:cfg.apiKey,authDomain:cfg.authDomain,projectId:cfg.projectId,appId:cfg.appId,messagingSenderId:cfg.messagingSenderId,storageBucket:cfg.storageBucket});
+  const check=checkSDK.initializeAppCheck(app,{provider:new checkSDK.ReCaptchaEnterpriseProvider(siteKey),isTokenAutoRefreshEnabled:false});
+  const response=await deadline(checkSDK.getToken(check,false));
+  if(typeof response?.token!=='string'||!response.token)throw new Error('missing-token');
+  status('token','App Check: token recibido correctamente');
+  const auth=authSDK.getAuth(app);
+  await deadline(auth.authStateReady());
+  const user=auth.currentUser;
+  if(!user){status('auth','Sesión: no iniciada');status('profile','Acceso Gestark: no comprobado');status('result','App Check respondió. Inicia sesión en Gestark Lab y vuelve a abrir esta página para comprobar la sesión.');return;}
+  status('auth','Sesión: Firebase autenticado');
+  const db=dbSDK.getFirestore(app);
+  const snap=await deadline(dbSDK.getDocFromServer(dbSDK.doc(db,'authorized_users',user.uid)));
+  const profile=snap.exists()?snap.data():null;
+  if(auth.currentUser?.uid!==user.uid||profile?.active!==true||!['admin','user'].includes(profile?.role)){status('profile','Acceso Gestark: no autorizado');status('result','No se puede autorizar esta sesión.');return;}
+  status('profile','Acceso Gestark: perfil activo');
+  status('result','Prueba de cliente completada. La validación del servidor de IA aún está pendiente.');
+ }catch{status('result','No se completó la prueba. Revisa la conexión, el registro de App Check y los dominios. No se ha enviado una consulta a Gemini.');}
+});
+</script></body></html>
