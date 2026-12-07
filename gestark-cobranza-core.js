@@ -42,7 +42,7 @@ function parse(month,input,lastRow){
   evidence.push({row,fecha:d,cliente:n,monto:a,pagado:s});
   const client=clean(n),key=nameKey(client),date=dateKey(d,month),amount=parseAmount(a),status=nameKey(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const negative=/^(?:-\s*\$?\s*|\$\s*-\s*)(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(a);
-  if(negative){issues.push({row,client:client.slice(0,100),reason:'Monto negativo: ajuste sin aplicación automática',evidence:{fecha:d,monto:a,pagado:s}});continue;}
+  if(negative&&client&&client.length<=100&&date&&parseAmount(a.replace('-','').trim())!==null){issues.push({row,client:client.slice(0,100),reason:'Monto negativo: ajuste sin aplicación automática',evidence:{fecha:d,monto:a,pagado:s}});continue;}
   if(!client||client.length>100||!date||amount===null||!['si','no'].includes(status)){
    issues.push({row,client:client.slice(0,100),reason:'Fecha, cliente, monto o estado sin validar',evidence:{fecha:d,monto:a,pagado:s}});
    continue;
@@ -103,7 +103,7 @@ function reconcile(month,prior,observation){
 function resolve(month,prior,observation,note,confirmAdjustments=false){
  const reason=clean(note);
  if(!validMonth(month)||!prior||reason.length<12||reason.length>500)throw Error('Se requiere una revisión anterior y un motivo de 12 a 500 caracteres.');
- const adjustments=observation.issues.filter(paidAdjustment);
+ const adjustments=observation.issues.filter(i=>paidAdjustment(i)&&!!dateKey(i.evidence.fecha,month));
  if(observation.issues.length!==adjustments.length)throw Error('Hay registros inválidos o ajustes no pagados. No pueden resolverse automáticamente.');
  if(adjustments.length&&!confirmAdjustments)throw Error('Verifica expresamente los ajustes negativos marcados Sí. Nunca se compensan contra el saldo.');
  const approved=new Set(adjustments.map(adjustmentKey));
