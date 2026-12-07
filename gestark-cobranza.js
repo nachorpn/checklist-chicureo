@@ -1,0 +1,174 @@
+/* Gestark Cobranza V59: interfaz, importación y auditoría Firebase. */
+(function browserCobranza(){
+'use strict';
+const core=window.GestarkCobranzaCore,SDK='https://www.gstatic.com/firebasejs/12.11.0/';
+const LEDGER='gestark_cobranza_meses_v1',AUDIT='gestark_cobranza_revision_v1',MARK='gestark_cobranza_marcas_v1',EVENT='gestark_cobranza_solicitudes_v1';
+const $=id=>document.getElementById(id),el=(t,v,cl)=>{const e=document.createElement(t);if(v!==undefined)e.textContent=String(v);if(cl)e.className=cl;return e;};
+const fmt=t=>new Intl.DateTimeFormat('es-CL',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santiago'}).format(new Date(t));
+const groupNames=new Set(['moda chic','camperiza','gabriela chandia','tio usa','tío usa']);
+let identity,fs,db,auth,ledgers={},marks={},ledgerOnline=false,markOnline=false,busy=false,unsubs=[],preview=null,initialized=false,clock=null,renderSeq=0;
+const active=()=>!!identity&&window.GestarkAuth?.getUser?.()?.uid===identity.uid&&auth?.currentUser?.uid===identity.uid;
+const mayImport=()=>active()&&(identity.role==='admin'||identity.username==='AGCH');
+const status=(s,err=false)=>{$('status').textContent=s;$('status').className=err?'warning':'muted';};
+function stop(){renderSeq++;identity=null;ledgers={};marks={};ledgerOnline=markOnline=false;for(const u of unsubs)u();unsubs=[];clearInterval(clock);$('customers').replaceChildren();$('history-list').replaceChildren();$('issues').replaceChildren();$('workspace').hidden=true;initialized=false;}
+async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');}
+function decode(d){
+ const x=d.data();if(x.month!==d.id||!Number.isSafeInteger(x.revision)||x.revision<1||typeof x.payload!=='string'||!x.updatedAt?.toMillis)throw Error('Registro de Cobranza inválido.');
+ return {...JSON.parse(x.payload),revision:x.revision,reviewedAt:x.updatedAt.toMillis()};
+}
+function decodeAll(s){const out={};for(const d of s.docs)out[d.id]=decode(d);return out;}
+function freshness(data,now=Date.now()){
+ const ms=core.months(new Date(now));
+ return ms.every(m=>{const t=data[m]?.reviewedAt;return Number.isFinite(t)&&now-t>=-60000&&now-t<=45*60000;});
+}
+const ref=(col,id)=>fs.doc(db,col,id);
+const coll=col=>fs.collection(db,col);
+async function readServer(){if(!active())throw Error('Sesión finalizada.');const s=await fs.getDocsFromServer(coll(LEDGER));if(!active())throw Error('Sesión finalizada.');return decodeAll(s);}
+function markId(g){return hash(g.key)}
+function signature(g){return hash(g.signature)}
+function isReady(){return active()&&ledgerOnline&&markOnline&&freshness(ledgers);}
+async function render(){
+ const seq=++renderSeq;
+ if(!active())return;
+ try{
+ const ms=core.months(),result=core.summarize(ledgers,ms),ready=isReady();
+ const filter=core.nameKey($('search').value),g=result.groups;
+ const total=g.reduce((s,r)=>s+r.total,0);if(!Number.isSafeInteger(total))throw Error('Total fuera de rango.');
+ $('total').textContent=Object.keys(ledgers).length?core.money(total):'—';
+ $('count').textContent=g.length+' cliente(s) · '+g.filter(r=>r.blocked).length+' requieren revisión';
+ $('coverage').textContent=ms.map(m=>m+': '+(ledgers[m]?.reviewedAt?fmt(ledgers[m].reviewedAt)+' · fila '+ledgers[m].lastRow:'Sin revisión confirmada')).join('\n');
+ $('stale').hidden=ready;$('stale').textContent='Datos sin confirmar o con más de 45 minutos. Se conserva el saldo registrado, pero el cobro queda bloqueado hasta una revisión completa.';
+ const issues=[...result.issues];for(const q of g.filter(x=>x.blocked&&x.items.some(r=>!ms.includes(r.month))))issues.push({month:'Histórico',client:q.client,reason:'Fuera de la ventana mensual; requiere revisión específica'});
+ $('issues-box').hidden=!issues.length;$('issues-title').textContent='Requieren revisión · '+issues.length;
+ const issueList=document.createDocumentFragment();for(const i of issues)issueList.append(el('li',[i.month,i.row?'fila '+i.row:'',i.client||'Sin cliente',i.reason].filter(Boolean).join(' · ')));
+ const fragment=document.createDocumentFragment();
+ for(const q of g.filter(x=>!filter||core.nameKey(x.client).includes(filter))){
+  const id=await markId(q),sig=await signature(q);if(seq!==renderSeq||!active())return;
+  const marked=marks[id]?.signature===sig;
+  const card=el('article'),top=el('div',undefined,'line');top.append(el('strong',q.client,'customer'),el('strong',core.money(q.total)));card.append(top);
+  const badge=el('span',q.blocked?'Revisión necesaria':marked?'Cobrado':'Por cobrar','tag '+(q.blocked?'block':marked?'ok':'wait'));card.append(badge);
+  if(marked)card.append(el('p','Solicitud iniciada '+(marks[id].at?.toMillis?fmt(marks[id].at.toMillis()):'')+' · '+marks[id].username,'muted'));
+  if(!marked&&marks[id])card.append(el('p','Saldo actualizado desde el último cobro.','muted'));
+  const detail=el('details');detail.append(el('summary',q.items.length+' cargo(s) pendientes'));for(const item of q.items){const line=el('div',undefined,'line row');line.append(el('span',item.date+' · '+item.month+' / fila '+item.row,'muted'),el('strong',core.money(item.amount)));detail.append(line);}card.append(detail);
+  if(q.blocked)card.append(el('p','Saldo registrado, no apto para solicitar cobro automático.','warning'));
+  const actions=el('div',undefined,'actions'),wa=el('button',marked?'Volver a cobrar':'Cobrar por WhatsApp'),copy=el('button','Copiar mensaje','secondary');wa.type=copy.type='button';wa.disabled=copy.disabled=!ready||q.blocked||busy;wa.addEventListener('click',()=>void collect(q,false));copy.addEventListener('click',()=>void collect(q,true));actions.append(wa,copy);card.append(actions);fragment.append(card);
+ }
+ if(!fragment.childNodes.length)fragment.append(el('p',!Object.keys(ledgers).length?'Todavía no hay una revisión válida.':g.length?'No hay coincidencias para esta búsqueda.':'No hay cargos pendientes registrados.','muted'));
+ if(seq!==renderSeq||!active())return;
+ $('customers').replaceChildren(fragment);$('issues').replaceChildren(issueList);
+ }catch(e){$('customers').replaceChildren();$('total').textContent='—';status('Cobranza bloqueada: '+e.message,true);}
+}
+async function collect(original,copyOnly){
+ if(busy||!isReady()||original.blocked)return;
+ const helper=window.GestarkWhatsApp;
+ let tab=null,launched=false;
+ if(!copyOnly){tab=helper?.reserve('Verificando saldo vigente…');if(!tab){status('No se pudo abrir una ventana. Permite ventanas emergentes y vuelve a intentar.',true);return;}}
+ busy=true;void render();
+ try{
+  const fresh=await readServer(),q=core.summarize(fresh,core.months()).groups.find(x=>x.key===original.key);
+  if(!freshness(fresh)||!q||q.blocked||q.signature!==original.signature)throw Error('El saldo cambió o no está actualizado. Revisa el listado.');
+  const message=core.message(q);
+  if(copyOnly){if(!active())throw Error('Sesión finalizada.');await navigator.clipboard.writeText(message);status('Mensaje copiado. No se marcó como Cobrado.');return;}
+  let phone='',manual=false;
+  if(!groupNames.has(q.key)){
+   const directory=await fs.getDocsFromServer(coll('gestark_directorio_clientes_v1'));
+   const found=core.phoneFor(directory.docs.map(d=>d.data()),q.client);
+   if(found.ambiguous)throw Error('Hay más de un contacto posible. Verifica el destinatario o copia el mensaje.');
+   phone=found.phone;manual=!phone;
+  }else manual=true;
+  if(manual&&!confirm('No existe un destino individual inequívoco para '+q.client+'. Selecciona exclusivamente su conversación en WhatsApp. ¿Continuar?'))return;
+  if(!active())throw Error('Sesión finalizada.');
+  const id=await markId(q),sig=await signature(q);
+  const latest=await readServer(),again=core.summarize(latest,core.months()).groups.find(x=>x.key===q.key);
+  if(!active()||!freshness(latest)||!again||again.blocked||again.signature!==q.signature)throw Error('Saldo actualizado durante la preparación. Vuelve a cobrar.');
+  const url='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
+  if(url.length>8000)throw Error('El detalle es demasiado largo para el enlace. Utiliza Copiar mensaje.');
+  if(!helper.launch(tab,url))throw Error('No se pudo preparar WhatsApp.');
+  launched=true;
+  const event=fs.doc(coll(EVENT)),data={signature:sig,at:fs.serverTimestamp(),uid:identity.uid,username:identity.username,amount:q.total,mode:manual?'manual':'direct',eventId:event.id};
+  const batch=fs.writeBatch(db);batch.set(ref(MARK,id),data);batch.set(event,{...data,clientKey:id});await batch.commit();
+  status('WhatsApp preparado. Marca Cobrado guardada; no confirma envío ni pago.');
+ }catch(e){status((launched?'WhatsApp preparado, pero la marca no se guardó: ':'')+e.message,true);}
+ finally{if(!launched)try{tab?.close()}catch{}busy=false;void render();}
+}
+const HEADER='fila\tfecha\tcliente\tmonto\tpagado';
+function buildInputs(){
+ const box=$('month-inputs');box.replaceChildren();
+ for(const m of core.months()){
+  const f=el('fieldset');f.append(el('legend',m));
+  const label=el('label','Última fila revisada');label.htmlFor='last-'+m;
+  const n=el('input');n.type='number';n.min='1';n.max='100000';n.required=true;n.id='last-'+m;
+  const dataLabel=el('label','Filas de Chicureo (TSV)');dataLabel.htmlFor='data-'+m;
+  const t=el('textarea');t.id='data-'+m;t.required=true;t.spellcheck=false;t.value=HEADER+'\n';
+  f.append(label,n,dataLabel,t);box.append(f);
+ }
+}
+function clearPreview(){preview=null;$('save-btn').disabled=true;$('preview').textContent='';}
+function observations(){
+ if(!mayImport()||!$('complete').checked)throw Error('Confirma la cobertura completa de ambas hojas.');
+ return core.months().map(m=>({month:m,obs:core.parse(m,$('data-'+m).value,Number($('last-'+m).value))}));
+}
+async function validate(){
+ clearPreview();if(busy)return;busy=true;
+ try{
+  const o=observations(),data=await readServer(),next={...data};
+  for(const x of o)next[x.month]=core.reconcile(x.month,data[x.month],x.obs);
+  const sum=core.summarize(next,core.months()),total=sum.groups.reduce((a,g)=>a+g.total,0);
+  preview={inputs:JSON.stringify(o),versions:o.map(x=>data[x.month]?.revision||0)};
+  $('preview').textContent=o.map(x=>x.month+': '+x.obs.rows.length+' filas válidas; '+x.obs.issues.length+' inválidas.').join('\n')+'\nSaldo registrado: '+core.money(total)+'\nIncidencias: '+sum.issues.length+' · '+sum.groups.filter(g=>g.blocked).length+' clientes bloqueados.';
+  $('save-btn').disabled=false;
+ }catch(e){$('preview').textContent=e.message;}finally{busy=false;void render();}
+}
+async function save(e){
+ e.preventDefault();if(!preview||busy||!mayImport())return;
+ busy=true;$('save-btn').disabled=true;
+ try{
+  const o=observations(),expected=preview;
+  if(JSON.stringify(o)!==expected.inputs)throw Error('La extracción cambió; vuelve a validar.');
+  const user={uid:identity.uid,username:identity.username};
+  await fs.runTransaction(db,async tx=>{
+   if(!mayImport()||identity.uid!==user.uid)throw Error('Sesión finalizada.');
+   const refs=o.map(x=>ref(LEDGER,x.month)),snaps=await Promise.all(refs.map(r=>tx.get(r)));
+   if(snaps.some((s,i)=>(s.exists()?s.data().revision:0)!==expected.versions[i]))throw Error('Otra revisión fue registrada. Vuelve a validar.');
+   for(let i=0;i<o.length;i++){
+    const {month,obs}=o[i],snap=snaps[i],before=snap.exists()?decode(snap):null;
+    const next=core.reconcile(month,before,obs),payload=JSON.stringify(next);
+    if(new TextEncoder().encode(payload).length>450000)throw Error('El mes supera el límite seguro; requiere revisión técnica.');
+    const revision=(before?.revision||0)+1,changed=!snap.exists()||snap.data().payload!==payload;
+    const auditId=month+'_'+revision;
+    const data={month,revision,payload,updatedAt:fs.serverTimestamp(),uid:user.uid,username:user.username,auditId};
+    tx.set(refs[i],data);
+    tx.set(ref(AUDIT,auditId),{month,revision,payload:changed?payload:'',changed,updatedAt:fs.serverTimestamp(),uid:user.uid,username:user.username});
+   }
+  });
+  clearPreview();$('complete').checked=false;$('preview').textContent='Revisión guardada en Firebase. Los registros de Transferencias no fueron modificados.';
+  status('Conciliación guardada correctamente.');
+ }catch(e){clearPreview();$('preview').textContent='No se guardó: '+e.message;}finally{busy=false;void render();}
+}
+async function history(){
+ if(!active())return;const list=$('history-list');list.replaceChildren(el('li','Consultando…'));
+ try{const s=await fs.getDocsFromServer(fs.query(coll(AUDIT),fs.orderBy('updatedAt','desc'),fs.limit(30)));if(!active())return;list.replaceChildren();for(const d of s.docs){const v=d.data();list.append(el('li',v.month+' · revisión '+v.revision+' · '+(v.updatedAt?.toMillis?fmt(v.updatedAt.toMillis()):'')+' · '+v.username+' · '+(v.changed?'Cambios':'Sin cambios')));}if(!s.size)list.append(el('li','Sin revisiones.'));}catch(e){list.replaceChildren(el('li',e.message));}
+}
+async function init(u){
+ if(initialized||u?.provider!=='firebase')return;
+ initialized=true;identity=u;$('workspace').hidden=false;
+ try{
+ const cfg=window.GestarkFirebaseConfig;if(!cfg?.enabled)throw Error('Firebase no disponible.');
+ const [appLib,authLib,dbLib]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
+ const app=appLib.getApps().find(a=>a.name==='[DEFAULT]');
+ if(!app||app.options.projectId!==cfg.projectId)throw Error('Proyecto Firebase no verificado.');
+ fs=dbLib;db=fs.getFirestore(app);auth=authLib.getAuth(app);
+ if(!active())throw Error('Sesión no verificada.');
+ $('import-box').hidden=!mayImport();if(mayImport())buildInputs();
+ unsubs.push(fs.onSnapshot(coll(LEDGER),{includeMetadataChanges:true},s=>{if(!active())return;try{ledgers=decodeAll(s);ledgerOnline=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;status(ledgerOnline?'Cobranza sincronizada':'Esperando confirmación del servidor');void render();}catch(e){ledgerOnline=false;status(e.message,true);void render();}},e=>{ledgerOnline=false;status('No se pudo leer Cobranza: '+e.message,true);void render();}));
+ unsubs.push(fs.onSnapshot(coll(MARK),{includeMetadataChanges:true},s=>{if(!active())return;marks=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));markOnline=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;void render();},e=>{markOnline=false;status('No se pudo leer marcas: '+e.message,true);void render();}));
+ clock=setInterval(()=>void render(),60000);
+ }catch(e){status('No se pudo iniciar Cobranza: '+e.message,true);}
+}
+$('search').addEventListener('input',()=>void render());
+$('refresh').addEventListener('click',async()=>{try{ledgers=await readServer();void render();status('Saldo consultado en Firebase.');}catch(e){status(e.message,true);}});
+$('import-form').addEventListener('input',clearPreview);$('import-form').addEventListener('submit',save);$('preview-btn').addEventListener('click',validate);$('history-btn').addEventListener('click',history);
+document.addEventListener('gestark:sessionlost',stop);
+document.addEventListener('gestark:ready',e=>void init(e.detail));
+if(window.GestarkAuth?.getUser?.())void init(window.GestarkAuth.getUser());
+})();
