@@ -1094,30 +1094,12 @@ service cloud.firestore {
 
     // V59: Cobranza de Chicureo. Registro mensual independiente de Transferencias.
     function cobranzaWriter() { return admin() || noahAccount(); }
-    function cobranzaMonth(m) { return m is string && m.matches('^[0-9]{4}-(0[1-9]|1[0-2])
-      allow read, write: if false;
-    }
-
-  }
-}
-); }
+    function cobranzaMonth(m) { return m is string && m.matches('^[0-9]{4}-(0[1-9]|1[0-2])$'); }
     function cobranzaActor(n) {
       return n.uid == request.auth.uid && n.username == get(membershipPath()).data.username;
     }
-    function cobranzaHash(s) { return s is string && s.matches('^[0-9a-f]{64}
-      allow read, write: if false;
-    }
-
-  }
-}
-); }
-    function cobranzaEventId(s) { return s is string && s.matches('^[A-Za-z0-9]{20}
-      allow read, write: if false;
-    }
-
-  }
-}
-); }
+    function cobranzaHash(s) { return s is string && s.matches('^[0-9a-f]{64}$'); }
+    function cobranzaEventId(s) { return s is string && s.matches('^[A-Za-z0-9]{20}$'); }
     function cobranzaMonthPath(m) { return /databases/$(database)/documents/gestark_cobranza_meses_v1/$(m); }
     function cobranzaAuditPath(a) { return /databases/$(database)/documents/gestark_cobranza_revision_v1/$(a); }
     function cobranzaMarkPath(k) { return /databases/$(database)/documents/gestark_cobranza_marcas_v1/$(k); }
