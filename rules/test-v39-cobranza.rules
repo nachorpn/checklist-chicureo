@@ -1094,6 +1094,7 @@ service cloud.firestore {
 
     // V59: Cobranza de Chicureo. Registro mensual independiente de Transferencias.
     function cobranzaWriter() { return admin() || noahAccount(); }
+    function cobranzaResolution(n) { return !('resolution' in n) || (admin() && n.resolution is string && n.resolution.size() >= 12 && n.resolution.size() <= 500); }
     function cobranzaMonth(m) { return m is string && m.matches('^[0-9]{4}-(0[1-9]|1[0-2])$'); }
     function cobranzaActor(n) {
       return n.uid == request.auth.uid && n.username == get(membershipPath()).data.username;
@@ -1112,7 +1113,7 @@ service cloud.firestore {
     }
     match /gestark_cobranza_meses_v1/{month} {
       function valid(n) {
-        return n.keys().hasOnly(['month','revision','payload','updatedAt','uid','username','auditId'])
+        return n.keys().hasOnly(['month','revision','payload','updatedAt','uid','username','auditId','resolution']) && cobranzaResolution(n)
           && cobranzaMonth(month) && n.month == month
           && n.revision is int && n.revision > 0 && n.revision <= 100000000
           && n.payload is string && n.payload.size() > 0 && n.payload.size() <= 450000
@@ -1125,6 +1126,7 @@ service cloud.firestore {
         return !exists(p) && existsAfter(p)
           && a.month == month && a.revision == n.revision
           && a.updatedAt == n.updatedAt && a.uid == n.uid && a.username == n.username
+          && a.get('resolution','') == n.get('resolution','')
           && a.changed == changed && a.payload == (changed ? n.payload : '');
       }
       allow read: if gestarkClienteAutorizado();
@@ -1139,13 +1141,14 @@ service cloud.firestore {
       function validAudit(n) {
         let p = cobranzaMonthPath(n.month);
         let after = getAfter(p).data;
-        return n.keys().hasOnly(['month','revision','payload','changed','updatedAt','uid','username'])
+        return n.keys().hasOnly(['month','revision','payload','changed','updatedAt','uid','username','resolution']) && cobranzaResolution(n)
           && cobranzaMonth(n.month) && n.revision is int && n.revision > 0
           && auditId == n.month + '_' + string(n.revision)
           && n.updatedAt == request.time && cobranzaActor(n) && n.changed is bool
           && n.payload is string && n.payload.size() <= 450000
           && after.auditId == auditId && after.revision == n.revision
           && after.updatedAt == n.updatedAt && after.uid == n.uid && after.username == n.username
+          && after.get('resolution','') == n.get('resolution','')
           && (n.changed ? n.payload == after.payload : n.payload == '')
           && (!exists(p) ? n.revision == 1 && n.changed
               : n.revision == get(p).data.revision + 1
