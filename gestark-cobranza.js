@@ -142,12 +142,12 @@ function clearResolution(){resolutionPreview=null;$('resolve-save').disabled=tru
 function resolutionInputs(){
  if(!mayResolve()||!$('resolve-confirm').checked)throw Error('Solo administrador; confirma la revisión completa de la fuente.');
  const month=$('resolve-month').value, note=$('resolve-note').value.trim();
- return {month,note,obs:core.parse(month,$('resolve-data').value,Number($('resolve-last').value))};
+ return {month,note,confirmAdjustments:$('resolve-adjustments').checked,obs:core.parse(month,$('resolve-data').value,Number($('resolve-last').value))};
 }
 async function validateResolution(){
  clearResolution();if(busy)return;busy=true;
  try{
-  const o=resolutionInputs(), data=await readServer(),prior=data[o.month],next=core.resolve(o.month,prior,o.obs,o.note);
+  const o=resolutionInputs(), data=await readServer(),prior=data[o.month],next=core.resolve(o.month,prior,o.obs,o.note,o.confirmAdjustments);
   resolutionPreview={inputs:JSON.stringify(o),revision:prior.revision};
   $('resolve-result').textContent='Revisión administrativa válida. '+next.records.filter(r=>r.status==='no').length+' cargos pendientes conservados; '+next.issues.length+' incidencias. Guarda solo si verificaste la fuente.';
   $('resolve-save').disabled=false;
@@ -163,14 +163,14 @@ async function saveResolution(e){
    if(!mayResolve()||identity.uid!==user.uid)throw Error('Sesión finalizada.');
    const p=ref(LEDGER,o.month),snap=await tx.get(p);
    if(!snap.exists()||snap.data().revision!==expected.revision)throw Error('Otra revisión fue guardada. Valida nuevamente.');
-   const before=decode(snap),next=core.resolve(o.month,before,o.obs,o.note),payload=JSON.stringify(next);
+   const before=decode(snap),next=core.resolve(o.month,before,o.obs,o.note,o.confirmAdjustments),payload=JSON.stringify(next);
    if(new TextEncoder().encode(payload).length>450000)throw Error('Mes supera límite seguro.');
    const revision=before.revision+1,auditId=o.month+'_'+revision,changed=snap.data().payload!==payload;
    const common={month:o.month,revision,updatedAt:fs.serverTimestamp(),uid:user.uid,username:user.username,resolution:o.note};
    tx.set(p,{...common,payload,auditId});
    tx.set(ref(AUDIT,auditId),{...common,payload:changed?payload:'',changed});
   });
-  clearResolution();$('resolve-confirm').checked=false;$('resolve-result').textContent='Revisión administrativa guardada con auditoría.';
+  clearResolution();$('resolve-confirm').checked=false;$('resolve-adjustments').checked=false;$('resolve-result').textContent='Revisión administrativa guardada con auditoría.';
  }catch(e){clearResolution();$('resolve-result').textContent='No se guardó: '+e.message;}finally{busy=false;void render();}
 }
 function clearPreview(){preview=null;$('save-btn').disabled=true;$('preview').textContent='';}
