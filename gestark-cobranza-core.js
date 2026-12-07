@@ -62,7 +62,7 @@ function reconcile(month,prior,observation){
  for(const i of (prior?.issues||[]))if(!issues.some(x=>x.row===i.row&&x.client===i.client&&x.reason===i.reason))issues.push({...i});
  const next=[];const ambiguousClients=new Set(issues.filter(i=>i.client).map(i=>nameKey(i.client)));
  const globalIssue=issues.some(i=>!i.client);
- const addIssue=(r,reason)=>{if(!issues.some(i=>i.row===r.row&&i.client===r.client&&i.reason===reason))issues.push({row:r.row,client:r.client,reason});ambiguousClients.add(r.key||nameKey(r.client));};
+ const addIssue=(r,reason)=>{if(!issues.some(i=>i.row===r.row&&i.client===r.client&&i.reason===reason))issues.push({row:r.row,client:r.client,reason,identity:r.id});ambiguousClients.add(r.key||nameKey(r.client));};
  const displaced=new Set();
  for(const r of records){
   const g=groups.get(r.id)||[];
@@ -107,9 +107,11 @@ function resolve(month,prior,observation,note){
  // Una incidencia histórica sin cargo rastreable no se puede descartar solo porque ya no figura.
  // Exigimos conservar la fila de origen o una coincidencia única por cliente, fecha y monto.
  for(const i of prior.issues||[]){
+  if(i.reason==='Coincidencia idéntica en varias filas')throw Error('Duplicado histórico: requiere revisión técnica individual para conservar todos los movimientos.');
   const exact=(prior.evidence||[]).find(e=>e.row===i.row&&nameKey(e.cliente)===nameKey(i.client));
   const date=exact?dateKey(exact.fecha,month):'',amount=exact?parseAmount(exact.monto):null;
-  if(!i.client||!date||amount===null||!byId.has(JSON.stringify([nameKey(i.client),date,amount])))throw Error('Incidencia sin identidad verificable en fila '+i.row+'. Requiere revisión técnica, no se elimina automáticamente.');
+  const id=i.identity||(date&&amount!==null?JSON.stringify([nameKey(i.client),date,amount]):'');
+  if(!i.client||!id||!byId.has(id))throw Error('Incidencia sin identidad verificable en fila '+i.row+'. Requiere revisión técnica, no se elimina automáticamente.');
  }
  const old=new Map((prior.records||[]).map(r=>[r.id,r])),next=[];
  for(const r of observation.rows){
