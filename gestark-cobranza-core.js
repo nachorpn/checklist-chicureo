@@ -30,8 +30,8 @@ function parse(month,input,lastRow){
  if(!validMonth(month)||!Number.isInteger(lastRow)||lastRow<1||lastRow>100000)throw Error('Mes o última fila inválidos.');
  const lines=String(input).replace(/^(?:\r?\n)+|(?:\r?\n)+$/g,'').split(/\r?\n/);
  if(lines[0]?.trim().toLowerCase()!=='fila\tfecha\tcliente\tmonto\tpagado')throw Error('Encabezado TSV obligatorio: fila, fecha, cliente, monto, pagado.');
- const rows=[],issues=[],seen=new Set();
- if(lines.length===2&&lines[1].trim()==='SIN REGISTROS')return {rows,issues,lastRow};
+ const rows=[],issues=[],seen=new Set(),evidence=[];
+ if(lines.length===2&&lines[1].trim()==='SIN REGISTROS')return {rows,issues,lastRow,evidence};
  if(lines.length===1)throw Error('No se aceptan extracciones vacías: escribe SIN REGISTROS solo tras comprobar la hoja completa.');
  for(const line of lines.slice(1)){
   if(!line.trim())continue;
@@ -39,15 +39,18 @@ function parse(month,input,lastRow){
   const [r,d,n,a,s]=cols.map(clean),row=Number(r);
   if(!/^\d+$/.test(r)||!Number.isInteger(row)||row<1||row>lastRow||seen.has(row))throw Error('Fila inválida o repetida: '+r);
   seen.add(row);
+  evidence.push({row,fecha:d,cliente:n,monto:a,pagado:s});
   const client=clean(n),key=nameKey(client),date=dateKey(d,month),amount=parseAmount(a),status=nameKey(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const negative=/^(?:-\s*\$?\s*|\$\s*-\s*)(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(a);
+  if(negative){issues.push({row,client:client.slice(0,100),reason:'Monto negativo: ajuste sin aplicación automática',evidence:{fecha:d,monto:a,pagado:s}});continue;}
   if(!client||client.length>100||!date||amount===null||!['si','no'].includes(status)){
-   issues.push({row,client:client.slice(0,100),reason:'Fecha, cliente, monto o estado sin validar'});
+   issues.push({row,client:client.slice(0,100),reason:'Fecha, cliente, monto o estado sin validar',evidence:{fecha:d,monto:a,pagado:s}});
    continue;
   }
   rows.push({row,client,key,date,amount,status,id:JSON.stringify([key,date,amount])});
  }
  if(rows.length+issues.length===0)throw Error('Extracción sin filas verificables.');
- return {rows,issues,lastRow};
+ return {rows,issues,lastRow,evidence};
 }
 function reconcile(month,prior,observation){
  if(!validMonth(month))throw Error('Mes inválido.');
@@ -89,7 +92,33 @@ function reconcile(month,prior,observation){
  for(const r of next)if(r.status==='no'&&(globalIssue||ambiguousClients.has(r.key)))r.uncertain=true;
  next.sort((a,b)=>a.id.localeCompare(b.id));
  issues.sort((a,b)=>a.row-b.row);
- return {records:next,issues,lastRow:observation.lastRow};
+ return {records:next,issues,lastRow:observation.lastRow,evidence:observation.evidence||[],...(prior?.reviewNote?{reviewNote:prior.reviewNote}:{})};
+}
+// Revisión humana de una hoja completa y corregida. No permite declarar pagada una fila ausente,
+// aceptar duplicados indistinguibles ni compensar importes negativos.
+function resolve(month,prior,observation,note){
+ const reason=clean(note);
+ if(!validMonth(month)||!prior||reason.length<12||reason.length>500)throw Error('Se requiere una revisión anterior y un motivo de 12 a 500 caracteres.');
+ if(observation.issues.length)throw Error('Corrige los registros inválidos o ajustes en la fuente antes de resolver.');
+ const byId=new Map();
+ for(const r of observation.rows){const g=byId.get(r.id)||[];g.push(r);byId.set(r.id,g);}
+ for(const g of byId.values())if(g.length!==1)throw Error('Hay movimientos idénticos; no se puede resolver su identidad con estos datos.');
+ for(const r of prior.records||[])if(r.status==='no'&&!byId.has(r.id))throw Error('Falta un cargo pendiente anterior: '+r.client+' / '+r.date+'. No equivale a pago.');
+ // Una incidencia histórica sin cargo rastreable no se puede descartar solo porque ya no figura.
+ // Exigimos conservar la fila de origen o una coincidencia única por cliente, fecha y monto.
+ for(const i of prior.issues||[]){
+  const exact=(prior.evidence||[]).find(e=>e.row===i.row&&nameKey(e.cliente)===nameKey(i.client));
+  const date=exact?dateKey(exact.fecha,month):'',amount=exact?parseAmount(exact.monto):null;
+  if(!i.client||!date||amount===null||!byId.has(JSON.stringify([nameKey(i.client),date,amount])))throw Error('Incidencia sin identidad verificable en fila '+i.row+'. Requiere revisión técnica, no se elimina automáticamente.');
+ }
+ const old=new Map((prior.records||[]).map(r=>[r.id,r])),next=[];
+ for(const r of observation.rows){
+  const p=old.get(r.id);
+  if(r.status==='no'||p)next.push({...r,cycle:(p?.cycle||0)+(p?.status==='si'&&r.status==='no'?1:0),uncertain:false});
+ }
+ for(const r of prior.records||[])if(r.status==='si'&&!byId.has(r.id))next.push({...r});
+ next.sort((a,b)=>a.id.localeCompare(b.id));
+ return {records:next,issues:[],lastRow:observation.lastRow,evidence:observation.evidence||[],reviewNote:reason};
 }
 function summarize(ledgers,activeMonths){
  const grouped=new Map(),issues=[],seen=new Map();
@@ -128,7 +157,7 @@ const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',ma
 function message(g){
  return ['¡Hola! Te contactamos desde Starken Chicureo.','', 'Te compartimos el detalle de tus transferencias pendientes:',...g.items.map(r=>'• '+r.date.replace(/^(\d{4})-(\d{2})-(\d{2})(?:\.\.(\d{2}))?$/,(s,y,m,d,b)=>`${d}${b?' y '+b:''}/${m}/${y}`)+': '+money(r.amount)),'','*Total a pagar: '+money(g.total)+'*','','Muchas gracias.'].join('\n');
 }
-return Object.freeze({months,parse,reconcile,summarize,phoneFor,message,money,nameKey,dateKey,parseAmount});
+return Object.freeze({months,parse,reconcile,resolve,summarize,phoneFor,message,money,nameKey,dateKey,parseAmount});
 }
 const core=makeCobranzaCore();if(typeof module==='object'&&module.exports)module.exports=core;else root.GestarkCobranzaCore=core;
 })(typeof window!=='undefined'?window:globalThis);
