@@ -1,0 +1,33 @@
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, setDoc, updateDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { readFileSync } from 'node:fs';
+const projectId='demo-gestark-noah';
+const env=await initializeTestEnvironment({projectId,firestore:{rules:readFileSync('rules/test-v38-noah.rules','utf8')}});
+const db=uid=>env.authenticatedContext(uid).firestore();
+const agency=db('test-agch'), human=db('test-human'), steph=db('test-steph');
+const c=(id,type='Sacar a reparto')=>({id,of:'123456789',name:'Cliente ficticio',type,source:'normal',note:'',phone:'',rut:'',ticket:'T-123',replacement:'',destination:'',destinationPhone:'',result:'',state:1,createdAt:1,dls:true,mail:false,managed:true,notified:false,verified:false,cancelled:false,contingency:false,ticketSaved:true,dataRequested:false,ticketClosed:false,newOfConfirmed:false,responseInitialized:false,initialSent:false,history:[]});
+const path=(db,id)=>doc(db,'gestark_gestiones_v1',String(id));
+const envelope=(data,uid,revision=2)=>({data,revision,createdBy:'test-human',updatedBy:uid,updatedAt:serverTimestamp()});
+const omission=(data,actor='AGCH')=>({...data,state:2,noahOmitted:true,history:[{from:data.type,to:data.type,at:Date.now(),actor,actions:'Gestión Noah: comunicación omitida; cliente no notificado.'}]});
+let failures=0, count=0;
+const test=async(name,fn)=>{count++;try{await fn();console.log('OK '+name);}catch(e){failures++;console.error('FAIL '+name+' — '+e.message);}};
+try{
+await env.withSecurityRulesDisabled(async context=>{const d=context.firestore();for(const [uid,username,role] of [['test-agch','AGCH','user'],['test-human','OTHER','user'],['test-admin','CIBC','admin'],['test-steph','SCMN','user']])await setDoc(doc(d,'authorized_users',uid),{active:true,username,role});for(let i=1;i<=9;i++)await setDoc(path(d,i),envelope(c(i,i===2?'Modificación de datos':i===5?'Reemplazo de orden':'Sacar a reparto'),'test-human',1));await setDoc(doc(d,'gestark_anulaciones_v1','123456789'),{of:'123456789',status:'pendiente',cancelledAt:null,cancelledBy:'',cancelledUsername:''});});
+await test('AGCH omite aviso de reparto',()=>assertSucceeds(setDoc(path(agency,1),envelope(omission(c(1)),'test-agch'))));
+await test('AGCH omite aviso de modificación',()=>assertSucceeds(setDoc(path(agency,2),envelope(omission(c(2,'Modificación de datos')),'test-agch'))));
+await test('Otro usuario no puede crear omisión',()=>assertFails(setDoc(path(human,3),envelope(omission(c(3)),'test-human'))));
+await test('Omisión no equivale a notificación',()=>assertFails(setDoc(path(agency,4),envelope({...omission(c(4)),notified:true},'test-agch'))));
+await test('No puede omitir reemplazo',()=>assertFails(setDoc(path(agency,5),envelope(omission(c(5,'Reemplazo de orden')),'test-agch'))));
+await test('Omisión sin auditoría rechazada',()=>assertFails(setDoc(path(agency,6),envelope({...omission(c(6)),history:[]},'test-agch'))));
+await test('No puede cerrar sin verificación',async()=>{const old=(await getDoc(path(agency,1))).data().data;await assertFails(setDoc(path(agency,1),envelope({...old,state:3},'test-agch',3)));});
+await test('No puede borrar auditoría de omisión',async()=>{const old=(await getDoc(path(agency,1))).data().data;await assertFails(setDoc(path(agency,1),envelope({...old,history:[]},'test-agch',3)));});
+await test('Cierre verificado conserva omisión',async()=>{const old=(await getDoc(path(agency,1))).data().data;await assertSucceeds(setDoc(path(agency,1),envelope({...old,state:3,verified:true,result:'Resultado ficticio verificado'},'test-agch',3)));});
+await test('AGCH no puede confirmar anulación',()=>assertFails(updateDoc(doc(agency,'gestark_anulaciones_v1','123456789'),{status:'anulada',cancelledAt:serverTimestamp(),cancelledBy:'test-agch',cancelledUsername:'AGCH'})));
+await test('Humano autorizado puede confirmar anulación',()=>assertSucceeds(updateDoc(doc(human,'gestark_anulaciones_v1','123456789'),{status:'anulada',cancelledAt:serverTimestamp(),cancelledBy:'test-human',cancelledUsername:'OTHER'})));
+await test('AGCH no puede falsear anulación en expediente',()=>assertFails(setDoc(path(agency,8),envelope({...c(8),cancelled:true},'test-agch'))));
+await test('Otro usuario conserva flujo habitual',()=>assertSucceeds(setDoc(path(human,7),envelope({...c(7),state:2,notified:true},'test-human'))));
+const trip=uid=>({year:2026,month:12,day:1,marks:{'1':{trip:3,by:uid,at:serverTimestamp(),history:[]}},ida:1,vuelta:1,total:2600,closed:false,closedAt:null,paidAt:null,paidBy:null,revision:1,updatedAt:serverTimestamp(),updatedBy:uid});
+await test('AGCH no puede marcar viajes Stephanie',()=>assertFails(setDoc(doc(agency,'gestark_viajes_meses_v1','2026-12'),trip('test-agch'))));
+await test('Stephanie conserva marcaje V37',()=>assertSucceeds(setDoc(doc(steph,'gestark_viajes_meses_v1','2026-12'),trip('test-steph'))));
+}finally{await env.cleanup();}
+console.log('RESULTADO: '+(count-failures)+'/'+count);process.exitCode=failures?1:0;
