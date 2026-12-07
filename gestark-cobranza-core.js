@@ -55,9 +55,11 @@ function reconcile(month,prior,observation){
  const old=new Map(records.map(r=>[r.id,r]));
  const groups=new Map();for(const r of observation.rows){const g=groups.get(r.id)||[];g.push(r);groups.set(r.id,g)}
  const issues=observation.issues.map(i=>({...i}));
+ // Conservar incidencias de identidad sin resolver; una desaparición no aclara un duplicado.
+ for(const i of (prior?.issues||[]))if(!issues.some(x=>x.row===i.row&&x.client===i.client&&x.reason===i.reason))issues.push({...i});
  const next=[];const ambiguousClients=new Set(issues.filter(i=>i.client).map(i=>nameKey(i.client)));
- let globalIssue=issues.some(i=>!i.client);
- const addIssue=(r,reason)=>{issues.push({row:r.row,client:r.client,reason});ambiguousClients.add(r.key||nameKey(r.client));};
+ const globalIssue=issues.some(i=>!i.client);
+ const addIssue=(r,reason)=>{if(!issues.some(i=>i.row===r.row&&i.client===r.client&&i.reason===reason))issues.push({row:r.row,client:r.client,reason});ambiguousClients.add(r.key||nameKey(r.client));};
  const displaced=new Set();
  for(const r of records){
   const g=groups.get(r.id)||[];
