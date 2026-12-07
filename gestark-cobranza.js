@@ -8,13 +8,14 @@ const fmt=t=>new Intl.DateTimeFormat('es-CL',{dateStyle:'short',timeStyle:'short
 const groupNames=new Set(['moda chic','camperiza','gabriela chandia','tio usa','tío usa']);
 let identity,fs,db,auth,ledgers={},marks={},ledgerOnline=false,markOnline=false,busy=false,unsubs=[],preview=null,initialized=false,clock=null,renderSeq=0,pendingDraft=null,localFeedback=null;
 const active=()=>!!identity&&window.GestarkAuth?.getUser?.()?.uid===identity.uid&&auth?.currentUser?.uid===identity.uid;
+const mayResolve=()=>active()&&identity.role==='admin';
 const mayImport=()=>active()&&(identity.role==='admin'||identity.username==='AGCH');
 const status=(s,err=false)=>{$('status').textContent=s;$('status').className=err?'warning':'muted';};
-function stop(){renderSeq++;pendingDraft=null;localFeedback=null;identity=null;ledgers={};marks={};ledgerOnline=markOnline=false;for(const u of unsubs)u();unsubs=[];clearInterval(clock);$('customers').replaceChildren();$('history-list').replaceChildren();$('issues').replaceChildren();$('month-inputs').replaceChildren();$('search').value='';$('complete').checked=false;clearPreview();$('workspace').hidden=true;initialized=false;}
+function stop(){clearResolution();$('resolve-box').hidden=true;renderSeq++;pendingDraft=null;localFeedback=null;identity=null;ledgers={};marks={};ledgerOnline=markOnline=false;for(const u of unsubs)u();unsubs=[];clearInterval(clock);$('customers').replaceChildren();$('history-list').replaceChildren();$('issues').replaceChildren();$('month-inputs').replaceChildren();$('search').value='';$('complete').checked=false;clearPreview();$('workspace').hidden=true;initialized=false;}
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');}
 function decode(d){
  const x=d.data();if(x.month!==d.id||!Number.isSafeInteger(x.revision)||x.revision<1||typeof x.payload!=='string'||!x.updatedAt?.toMillis)throw Error('Registro de Cobranza inválido.');
- return {...JSON.parse(x.payload),revision:x.revision,reviewedAt:x.updatedAt.toMillis()};
+ return {...JSON.parse(x.payload),revision:x.revision,reviewedAt:x.updatedAt.toMillis(),resolution:x.resolution||''};
 }
 function decodeAll(s){const out={};for(const d of s.docs)out[d.id]=decode(d);return out;}
 function freshness(data,now=Date.now()){
@@ -26,21 +27,23 @@ const coll=col=>fs.collection(db,col);
 async function readServer(){if(!active())throw Error('Sesión finalizada.');const s=await fs.getDocsFromServer(coll(LEDGER));if(!active())throw Error('Sesión finalizada.');return decodeAll(s);}
 function markId(g){return hash(g.key)}
 function signature(g){return hash(g.signature)}
+function eligibleMonths(data,now=Date.now()){return [...new Set([...core.months(new Date(now)),...Object.entries(data).filter(([m,v])=>v.reviewNote&&v.resolution&&Number.isFinite(v.reviewedAt)&&now-v.reviewedAt>=-60000&&now-v.reviewedAt<=45*60000).map(([m])=>m)])];}
 function isReady(){return active()&&ledgerOnline&&markOnline&&freshness(ledgers);}
 async function render(){
  const seq=++renderSeq;
  if(!active())return;
  try{
- const ms=core.months(),result=core.summarize(ledgers,ms),ready=isReady();
+ const ms=core.months(),result=core.summarize(ledgers,eligibleMonths(ledgers)),ready=isReady();
  const filter=core.nameKey($('search').value),g=result.groups;
  const total=g.reduce((s,r)=>s+r.total,0);if(!Number.isSafeInteger(total))throw Error('Total fuera de rango.');
  $('total').textContent=Object.keys(ledgers).length?core.money(total):'—';
  $('count').textContent=g.length+' cliente(s) · '+g.filter(r=>r.blocked).length+' requieren revisión';
  $('coverage').textContent=ms.map(m=>m+': '+(ledgers[m]?.reviewedAt?fmt(ledgers[m].reviewedAt)+' · fila '+ledgers[m].lastRow:'Sin revisión confirmada')).join('\n');
  $('stale').hidden=ready;$('stale').textContent='Datos sin confirmar o con más de 45 minutos. Se conserva el saldo registrado, pero el cobro queda bloqueado hasta una revisión completa.';
- const issues=[...result.issues];for(const q of g.filter(x=>x.blocked&&x.items.some(r=>!ms.includes(r.month))))issues.push({month:'Histórico',client:q.client,reason:'Fuera de la ventana mensual; requiere revisión específica'});
+ if(result.issues.length)$('count').textContent+=' · saldo no definitivo: existen incidencias';
+ const issues=[...result.issues];for(const q of g.filter(x=>x.blocked&&x.items.some(r=>!eligibleMonths(ledgers).includes(r.month))))issues.push({month:'Histórico',client:q.client,reason:'Fuera de la ventana mensual; requiere revisión específica'});
  $('issues-box').hidden=!issues.length;$('issues-title').textContent='Requieren revisión · '+issues.length;
- const issueList=document.createDocumentFragment();for(const i of issues)issueList.append(el('li',[i.month,i.row?'fila '+i.row:'',i.client||'Sin cliente',i.reason].filter(Boolean).join(' · ')));
+ const issueList=document.createDocumentFragment();for(const i of issues)issueList.append(el('li',[i.month,i.row?'fila '+i.row:'',i.client||'Sin cliente',i.reason,i.evidence?JSON.stringify(i.evidence):''].filter(Boolean).join(' · ')));
  const fragment=document.createDocumentFragment();
  for(const q of g.filter(x=>!filter||core.nameKey(x.client).includes(filter))){
   const id=await markId(q),sig=await signature(q);if(seq!==renderSeq||!active())return;
@@ -75,7 +78,7 @@ async function persistMark(draft){
 }
 async function openPrepared(draft){
  if(busy||!isReady()||pendingDraft!==draft||!active()||identity.uid!==draft.uid||Date.now()>draft.expires){feedback(draft.key,'Preparación vencida. Pulsa Cobrar nuevamente.',true);pendingDraft=null;void render();return;}
- const q=core.summarize(ledgers,core.months()).groups.find(x=>x.key===draft.key);
+ const q=core.summarize(ledgers,eligibleMonths(ledgers)).groups.find(x=>x.key===draft.key);
  if(!q||q.blocked||q.signature!==draft.signature){pendingDraft=null;feedback(draft.key,'Saldo actualizado. Prepara un nuevo cobro.',true);void render();return;}
  // Un gesto real del usuario, sin espera asíncrona previa. Si falla, no marcar.
  const helper=window.GestarkWhatsApp;
@@ -96,7 +99,7 @@ async function collect(original,copyOnly){
  if(!copyOnly)try{tab=helper?.reserve('Verificando saldo vigente…')||null;}catch{}
  busy=true;feedback(original.key,'Verificando saldo vigente…');void render();
  try{
-  const fresh=await readServer(),q=core.summarize(fresh,core.months()).groups.find(x=>x.key===original.key);
+  const fresh=await readServer(),q=core.summarize(fresh,eligibleMonths(fresh)).groups.find(x=>x.key===original.key);
   if(!freshness(fresh)||!q||q.blocked||q.signature!==original.signature)throw Error('El saldo cambió o no está actualizado. Revisa el listado.');
   const message=core.message(q);
   if(copyOnly){if(!active())throw Error('Sesión finalizada.');await navigator.clipboard.writeText(message);feedback(q.key,'Mensaje copiado. No se marcó como Cobrado.');return;}
@@ -109,7 +112,7 @@ async function collect(original,copyOnly){
   }else manual=true;
   if(!active())throw Error('Sesión finalizada.');
   const id=await markId(q),sig=await signature(q);
-  const latest=await readServer(),again=core.summarize(latest,core.months()).groups.find(x=>x.key===q.key);
+  const latest=await readServer(),again=core.summarize(latest,eligibleMonths(latest)).groups.find(x=>x.key===q.key);
   if(!active()||!freshness(latest)||!again||again.blocked||again.signature!==q.signature)throw Error('Saldo actualizado durante la preparación. Vuelve a cobrar.');
   const url='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
   if(url.length>8000)throw Error('El detalle es demasiado largo para el enlace. Utiliza Copiar mensaje.');
@@ -133,6 +136,42 @@ function buildInputs(){
   const t=el('textarea');t.id='data-'+m;t.required=true;t.spellcheck=false;t.value=HEADER+'\n';
   f.append(label,n,dataLabel,t);box.append(f);
  }
+}
+let resolutionPreview=null;
+function clearResolution(){resolutionPreview=null;$('resolve-save').disabled=true;$('resolve-result').textContent='';}
+function resolutionInputs(){
+ if(!mayResolve()||!$('resolve-confirm').checked)throw Error('Solo administrador; confirma la revisión completa de la fuente.');
+ const month=$('resolve-month').value, note=$('resolve-note').value.trim();
+ return {month,note,obs:core.parse(month,$('resolve-data').value,Number($('resolve-last').value))};
+}
+async function validateResolution(){
+ clearResolution();if(busy)return;busy=true;
+ try{
+  const o=resolutionInputs(), data=await readServer(),prior=data[o.month],next=core.resolve(o.month,prior,o.obs,o.note);
+  resolutionPreview={inputs:JSON.stringify(o),revision:prior.revision};
+  $('resolve-result').textContent='Revisión administrativa válida. '+next.records.filter(r=>r.status==='no').length+' cargos pendientes conservados; '+next.issues.length+' incidencias. Guarda solo si verificaste la fuente.';
+  $('resolve-save').disabled=false;
+ }catch(e){$('resolve-result').textContent=e.message;}finally{busy=false;void render();}
+}
+async function saveResolution(e){
+ e.preventDefault();if(busy||!mayResolve()||!resolutionPreview)return;
+ busy=true;$('resolve-save').disabled=true;
+ try{
+  const o=resolutionInputs(),expected=resolutionPreview,user={uid:identity.uid,username:identity.username};
+  if(JSON.stringify(o)!==expected.inputs)throw Error('Los datos cambiaron. Valida nuevamente.');
+  await fs.runTransaction(db,async tx=>{
+   if(!mayResolve()||identity.uid!==user.uid)throw Error('Sesión finalizada.');
+   const p=ref(LEDGER,o.month),snap=await tx.get(p);
+   if(!snap.exists()||snap.data().revision!==expected.revision)throw Error('Otra revisión fue guardada. Valida nuevamente.');
+   const before=decode(snap),next=core.resolve(o.month,before,o.obs,o.note),payload=JSON.stringify(next);
+   if(new TextEncoder().encode(payload).length>450000)throw Error('Mes supera límite seguro.');
+   const revision=before.revision+1,auditId=o.month+'_'+revision,changed=snap.data().payload!==payload;
+   const common={month:o.month,revision,updatedAt:fs.serverTimestamp(),uid:user.uid,username:user.username,resolution:o.note};
+   tx.set(p,{...common,payload,auditId});
+   tx.set(ref(AUDIT,auditId),{...common,payload:changed?payload:'',changed});
+  });
+  clearResolution();$('resolve-confirm').checked=false;$('resolve-result').textContent='Revisión administrativa guardada con auditoría.';
+ }catch(e){clearResolution();$('resolve-result').textContent='No se guardó: '+e.message;}finally{busy=false;void render();}
 }
 function clearPreview(){preview=null;$('save-btn').disabled=true;$('preview').textContent='';}
 function observations(){
@@ -190,12 +229,13 @@ async function init(u){
  if(!app||app.options.projectId!==cfg.projectId)throw Error('Proyecto Firebase no verificado.');
  fs=dbLib;db=fs.getFirestore(app);auth=authLib.getAuth(app);
  if(!active())throw Error('Sesión no verificada.');
- $('import-box').hidden=!mayImport();if(mayImport())buildInputs();
+ $('import-box').hidden=!mayImport();if(mayImport())buildInputs();$('resolve-box').hidden=!mayResolve();
  unsubs.push(fs.onSnapshot(coll(LEDGER),{includeMetadataChanges:true},s=>{if(!active())return;try{ledgers=decodeAll(s);ledgerOnline=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;status(ledgerOnline?'Cobranza sincronizada':'Esperando confirmación del servidor');void render();}catch(e){ledgerOnline=false;status(e.message,true);void render();}},e=>{ledgerOnline=false;status('No se pudo leer Cobranza: '+e.message,true);void render();}));
  unsubs.push(fs.onSnapshot(coll(MARK),{includeMetadataChanges:true},s=>{if(!active())return;marks=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));markOnline=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;void render();},e=>{markOnline=false;status('No se pudo leer marcas: '+e.message,true);void render();}));
  clock=setInterval(()=>void render(),60000);
  }catch(e){status('No se pudo iniciar Cobranza: '+e.message,true);}
 }
+$('resolve-form').addEventListener('input',clearResolution);$('resolve-form').addEventListener('submit',saveResolution);$('resolve-preview').addEventListener('click',validateResolution);
 $('search').addEventListener('input',()=>void render());
 $('refresh').addEventListener('click',async()=>{try{ledgers=await readServer();void render();status('Saldo consultado en Firebase.');}catch(e){status(e.message,true);}});
 $('import-form').addEventListener('input',clearPreview);$('import-form').addEventListener('submit',save);$('preview-btn').addEventListener('click',validate);$('history-btn').addEventListener('click',history);
