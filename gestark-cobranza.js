@@ -6,11 +6,11 @@ const LEDGER='gestark_cobranza_meses_v1',AUDIT='gestark_cobranza_revision_v1',MA
 const $=id=>document.getElementById(id),el=(t,v,cl)=>{const e=document.createElement(t);if(v!==undefined)e.textContent=String(v);if(cl)e.className=cl;return e;};
 const fmt=t=>new Intl.DateTimeFormat('es-CL',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santiago'}).format(new Date(t));
 const groupNames=new Set(['moda chic','camperiza','gabriela chandia','tio usa','tío usa']);
-let identity,fs,db,auth,ledgers={},marks={},ledgerOnline=false,markOnline=false,busy=false,unsubs=[],preview=null,initialized=false,clock=null,renderSeq=0;
+let identity,fs,db,auth,ledgers={},marks={},ledgerOnline=false,markOnline=false,busy=false,unsubs=[],preview=null,initialized=false,clock=null,renderSeq=0,pendingDraft=null,localFeedback=null;
 const active=()=>!!identity&&window.GestarkAuth?.getUser?.()?.uid===identity.uid&&auth?.currentUser?.uid===identity.uid;
 const mayImport=()=>active()&&(identity.role==='admin'||identity.username==='AGCH');
 const status=(s,err=false)=>{$('status').textContent=s;$('status').className=err?'warning':'muted';};
-function stop(){renderSeq++;identity=null;ledgers={};marks={};ledgerOnline=markOnline=false;for(const u of unsubs)u();unsubs=[];clearInterval(clock);$('customers').replaceChildren();$('history-list').replaceChildren();$('issues').replaceChildren();$('month-inputs').replaceChildren();$('search').value='';$('complete').checked=false;clearPreview();$('workspace').hidden=true;initialized=false;}
+function stop(){renderSeq++;pendingDraft=null;localFeedback=null;identity=null;ledgers={};marks={};ledgerOnline=markOnline=false;for(const u of unsubs)u();unsubs=[];clearInterval(clock);$('customers').replaceChildren();$('history-list').replaceChildren();$('issues').replaceChildren();$('month-inputs').replaceChildren();$('search').value='';$('complete').checked=false;clearPreview();$('workspace').hidden=true;initialized=false;}
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');}
 function decode(d){
  const x=d.data();if(x.month!==d.id||!Number.isSafeInteger(x.revision)||x.revision<1||typeof x.payload!=='string'||!x.updatedAt?.toMillis)throw Error('Registro de Cobranza inválido.');
@@ -51,24 +51,55 @@ async function render(){
   if(!marked&&marks[id])card.append(el('p','Saldo actualizado desde el último cobro.','muted'));
   const detail=el('details');detail.append(el('summary',q.items.length+' cargo(s) pendientes'));for(const item of q.items){const line=el('div',undefined,'line row');line.append(el('span',item.date+' · '+item.month+' / fila '+item.row,'muted'),el('strong',core.money(item.amount)));detail.append(line);}card.append(detail);
   if(q.blocked)card.append(el('p','Saldo registrado, no apto para solicitar cobro automático.','warning'));
-  const actions=el('div',undefined,'actions'),wa=el('button',marked?'Volver a cobrar':'Cobrar por WhatsApp'),copy=el('button','Copiar mensaje','secondary');wa.type=copy.type='button';wa.disabled=copy.disabled=!ready||q.blocked||busy;wa.addEventListener('click',()=>void collect(q,false));copy.addEventListener('click',()=>void collect(q,true));actions.append(wa,copy);card.append(actions);fragment.append(card);
+  const actions=el('div',undefined,'actions'),wa=el('button',marked?'Volver a cobrar':'Cobrar por WhatsApp'),copy=el('button','Copiar mensaje','secondary');wa.type=copy.type='button';wa.disabled=copy.disabled=!ready||q.blocked||busy;wa.addEventListener('click',()=>void collect(q,false));copy.addEventListener('click',()=>void collect(q,true));actions.append(wa,copy);card.append(actions);
+  if(localFeedback?.key===q.key)card.append(el('p',localFeedback.text,localFeedback.error?'warning':'muted'));
+  if(pendingDraft?.key===q.key){
+   const draft=pendingDraft;
+   const note=el('p',draft.manual?'No hay teléfono individual verificado. Selecciona exclusivamente la conversación correcta. En esta prueba no envíes mensajes.':'Destino verificado. Pulsa para abrir WhatsApp.','muted');card.append(note);
+   const open=el('button','Abrir WhatsApp ahora');open.type='button';open.disabled=!ready||busy||q.blocked||q.signature!==draft.signature||Date.now()>draft.expires;
+   open.addEventListener('click',()=>void openPrepared(draft));card.append(open);
+   const cancel=el('button','Cancelar','secondary');cancel.type='button';cancel.addEventListener('click',()=>{pendingDraft=null;localFeedback=null;void render()});card.append(cancel);
+  }
+  fragment.append(card);
  }
  if(!fragment.childNodes.length)fragment.append(el('p',!Object.keys(ledgers).length?'Todavía no hay una revisión válida.':g.length?'No hay coincidencias para esta búsqueda.':'No hay cargos pendientes registrados.','muted'));
  if(seq!==renderSeq||!active())return;
  $('customers').replaceChildren(fragment);$('issues').replaceChildren(issueList);
  }catch(e){$('customers').replaceChildren();$('total').textContent='—';status('Cobranza bloqueada: '+e.message,true);}
 }
+function feedback(key,text,error=false){localFeedback={key,text,error};status(text,error);}
+async function persistMark(draft){
+ if(!active()||identity.uid!==draft.uid)throw Error('Sesión finalizada.');
+ const event=fs.doc(coll(EVENT)),data={signature:draft.sig,at:fs.serverTimestamp(),uid:identity.uid,username:identity.username,amount:draft.total,mode:draft.manual?'manual':'direct',eventId:event.id};
+ const batch=fs.writeBatch(db);batch.set(ref(MARK,draft.id),data);batch.set(event,{...data,clientKey:draft.id});await batch.commit();
+}
+async function openPrepared(draft){
+ if(busy||!isReady()||pendingDraft!==draft||!active()||identity.uid!==draft.uid||Date.now()>draft.expires){feedback(draft.key,'Preparación vencida. Pulsa Cobrar nuevamente.',true);pendingDraft=null;void render();return;}
+ const q=core.summarize(ledgers,core.months()).groups.find(x=>x.key===draft.key);
+ if(!q||q.blocked||q.signature!==draft.signature){pendingDraft=null;feedback(draft.key,'Saldo actualizado. Prepara un nuevo cobro.',true);void render();return;}
+ // Un gesto real del usuario, sin espera asíncrona previa. Si falla, no marcar.
+ const helper=window.GestarkWhatsApp;
+ let tab=null,opened=false;
+ try{tab=helper?.reserve('Abriendo WhatsApp…');opened=!!tab&&helper.launch(tab,draft.url);}catch{}
+ if(!opened){try{tab?.close()}catch{}feedback(draft.key,'El navegador bloqueó WhatsApp. Permite ventanas emergentes para Gestark Lab y vuelve a pulsar Abrir WhatsApp ahora.',true);void render();return;}
+ pendingDraft=null;busy=true;feedback(draft.key,'WhatsApp preparado. Guardando marca…');void render();
+ try{await persistMark(draft);feedback(draft.key,'Cobrado: solicitud iniciada. No confirma envío ni pago.');}
+ catch(e){feedback(draft.key,'WhatsApp preparado, pero no se guardó la marca: '+e.message,true);}
+ finally{busy=false;void render();}
+}
 async function collect(original,copyOnly){
  if(busy||!isReady()||original.blocked)return;
  const helper=window.GestarkWhatsApp;
+ // Reservar pestaña para destino directo, sin diálogos confirm() tras la consulta.
  let tab=null,launched=false;
- if(!copyOnly){tab=helper?.reserve('Verificando saldo vigente…');if(!tab){status('No se pudo abrir una ventana. Permite ventanas emergentes y vuelve a intentar.',true);return;}}
- busy=true;void render();
+ pendingDraft=null;localFeedback=null;
+ if(!copyOnly)try{tab=helper?.reserve('Verificando saldo vigente…')||null;}catch{}
+ busy=true;feedback(original.key,'Verificando saldo vigente…');void render();
  try{
   const fresh=await readServer(),q=core.summarize(fresh,core.months()).groups.find(x=>x.key===original.key);
   if(!freshness(fresh)||!q||q.blocked||q.signature!==original.signature)throw Error('El saldo cambió o no está actualizado. Revisa el listado.');
   const message=core.message(q);
-  if(copyOnly){if(!active())throw Error('Sesión finalizada.');await navigator.clipboard.writeText(message);status('Mensaje copiado. No se marcó como Cobrado.');return;}
+  if(copyOnly){if(!active())throw Error('Sesión finalizada.');await navigator.clipboard.writeText(message);feedback(q.key,'Mensaje copiado. No se marcó como Cobrado.');return;}
   let phone='',manual=false;
   if(!groupNames.has(q.key)){
    const directory=await fs.getDocsFromServer(coll('gestark_directorio_clientes_v1'));
@@ -76,19 +107,19 @@ async function collect(original,copyOnly){
    if(found.ambiguous)throw Error('Hay más de un contacto posible. Verifica el destinatario o copia el mensaje.');
    phone=found.phone;manual=!phone;
   }else manual=true;
-  if(manual&&!confirm('No existe un destino individual inequívoco para '+q.client+'. Selecciona exclusivamente su conversación en WhatsApp. ¿Continuar?'))return;
   if(!active())throw Error('Sesión finalizada.');
   const id=await markId(q),sig=await signature(q);
   const latest=await readServer(),again=core.summarize(latest,core.months()).groups.find(x=>x.key===q.key);
   if(!active()||!freshness(latest)||!again||again.blocked||again.signature!==q.signature)throw Error('Saldo actualizado durante la preparación. Vuelve a cobrar.');
   const url='https://wa.me/'+phone+'?text='+encodeURIComponent(message);
   if(url.length>8000)throw Error('El detalle es demasiado largo para el enlace. Utiliza Copiar mensaje.');
-  if(!helper.launch(tab,url))throw Error('No se pudo preparar WhatsApp.');
-  launched=true;
-  const event=fs.doc(coll(EVENT)),data={signature:sig,at:fs.serverTimestamp(),uid:identity.uid,username:identity.username,amount:q.total,mode:manual?'manual':'direct',eventId:event.id};
-  const batch=fs.writeBatch(db);batch.set(ref(MARK,id),data);batch.set(event,{...data,clientKey:id});await batch.commit();
-  status('WhatsApp preparado. Marca Cobrado guardada; no confirma envío ni pago.');
- }catch(e){status((launched?'WhatsApp preparado, pero la marca no se guardó: ':'')+e.message,true);}
+  const draft={key:q.key,signature:q.signature,id,sig,total:q.total,manual,url,uid:identity.uid,expires:Date.now()+60000};
+  if(manual||!tab||!helper?.launch(tab,url)){
+   pendingDraft=draft;feedback(q.key,manual?'Mensaje preparado. Confirma la apertura con el botón inferior.':'Mensaje preparado. Pulsa Abrir WhatsApp ahora.');return;
+  }
+  launched=true;await persistMark(draft);
+  feedback(q.key,'Cobrado: solicitud iniciada. No confirma envío ni pago.');
+ }catch(e){feedback(original.key,(launched?'WhatsApp preparado, pero la marca no se guardó: ':'')+e.message,true);}
  finally{if(!launched)try{tab?.close()}catch{}busy=false;void render();}
 }
 const HEADER='fila\tfecha\tcliente\tmonto\tpagado';
