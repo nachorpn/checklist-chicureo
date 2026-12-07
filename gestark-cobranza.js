@@ -10,7 +10,7 @@ let identity,fs,db,auth,ledgers={},marks={},ledgerOnline=false,markOnline=false,
 const active=()=>!!identity&&window.GestarkAuth?.getUser?.()?.uid===identity.uid&&auth?.currentUser?.uid===identity.uid;
 const mayImport=()=>active()&&(identity.role==='admin'||identity.username==='AGCH');
 const status=(s,err=false)=>{$('status').textContent=s;$('status').className=err?'warning':'muted';};
-function stop(){renderSeq++;identity=null;ledgers={};marks={};ledgerOnline=markOnline=false;for(const u of unsubs)u();unsubs=[];clearInterval(clock);$('customers').replaceChildren();$('history-list').replaceChildren();$('issues').replaceChildren();$('workspace').hidden=true;initialized=false;}
+function stop(){renderSeq++;identity=null;ledgers={};marks={};ledgerOnline=markOnline=false;for(const u of unsubs)u();unsubs=[];clearInterval(clock);$('customers').replaceChildren();$('history-list').replaceChildren();$('issues').replaceChildren();$('month-inputs').replaceChildren();$('search').value='';$('complete').checked=false;clearPreview();$('workspace').hidden=true;initialized=false;}
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');}
 function decode(d){
  const x=d.data();if(x.month!==d.id||!Number.isSafeInteger(x.revision)||x.revision<1||typeof x.payload!=='string'||!x.updatedAt?.toMillis)throw Error('Registro de Cobranza inválido.');
@@ -147,7 +147,7 @@ async function save(e){
 }
 async function history(){
  if(!active())return;const list=$('history-list');list.replaceChildren(el('li','Consultando…'));
- try{const s=await fs.getDocsFromServer(fs.query(coll(AUDIT),fs.orderBy('updatedAt','desc'),fs.limit(30)));if(!active())return;list.replaceChildren();for(const d of s.docs){const v=d.data();list.append(el('li',v.month+' · revisión '+v.revision+' · '+(v.updatedAt?.toMillis?fmt(v.updatedAt.toMillis()):'')+' · '+v.username+' · '+(v.changed?'Cambios':'Sin cambios')));}if(!s.size)list.append(el('li','Sin revisiones.'));}catch(e){list.replaceChildren(el('li',e.message));}
+ try{const s=await fs.getDocsFromServer(fs.query(coll(AUDIT),fs.orderBy('updatedAt','desc'),fs.limit(30)));if(!active())return;list.replaceChildren();for(const d of s.docs){const v=d.data();list.append(el('li',v.month+' · revisión '+v.revision+' · '+(v.updatedAt?.toMillis?fmt(v.updatedAt.toMillis()):'')+' · '+v.username+' · '+(v.changed?'Cambios':'Sin cambios')));}if(!s.size)list.append(el('li','Sin revisiones.'));const data=await readServer();if(!active())return;const paid=Object.entries(data).flatMap(([month,v])=>v.records.filter(r=>r.status==='si').map(r=>({...r,month}))).sort((a,b)=>b.date.localeCompare(a.date));if(paid.length){list.append(el('li','Cargos retirados por marca Sí de Excel (no confirmación bancaria):'));for(const r of paid.slice(0,100))list.append(el('li',r.client+' · '+r.date+' · '+core.money(r.amount)+' · fila '+r.row+(r.uncertain?' · revisión necesaria':'')));}}catch(e){list.replaceChildren(el('li',e.message));}
 }
 async function init(u){
  if(initialized||u?.provider!=='firebase')return;
