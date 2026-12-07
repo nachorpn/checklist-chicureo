@@ -28,7 +28,7 @@ function parseAmount(value){
 }
 function parse(month,input,lastRow){
  if(!validMonth(month)||!Number.isInteger(lastRow)||lastRow<1||lastRow>100000)throw Error('Mes o última fila inválidos.');
- const lines=String(input).trim().split(/\r?\n/);
+ const lines=String(input).replace(/^(?:\r?\n)+|(?:\r?\n)+$/g,'').split(/\r?\n/);
  if(lines[0]?.trim().toLowerCase()!=='fila\tfecha\tcliente\tmonto\tpagado')throw Error('Encabezado TSV obligatorio: fila, fecha, cliente, monto, pagado.');
  const rows=[],issues=[],seen=new Set();
  if(lines.length===2&&lines[1].trim()==='SIN REGISTROS')return {rows,issues,lastRow};
@@ -73,11 +73,11 @@ function reconcile(month,prior,observation){
    if(prev.row!==r.row||prev.uncertain||ambiguousClients.has(r.key)){
     addIssue(r,'Continuidad del cargo no verificable');next.push({...prev,uncertain:true});continue;
    }
-   next.push({...r,uncertain:false});
+   next.push({...r,cycle:(prev.cycle||0)+(prev.status==='si'&&r.status==='no'?1:0),uncertain:false});
   }else if(r.status==='no'){
    if(displaced.has(r.key)||ambiguousClients.has(r.key)||records.some(p=>p.row===r.row&&p.id!==id&&p.status==='no'&&!groups.has(p.id))){
-    addIssue(r,'Posible corrección o reemplazo de un cargo previo');next.push({...r,uncertain:true});
-   }else next.push({...r,uncertain:false});
+    addIssue(r,'Posible corrección o reemplazo de un cargo previo');next.push({...r,cycle:0,uncertain:true});
+   }else next.push({...r,cycle:0,uncertain:false});
   }
  }
  for(const r of records)if(!groups.has(r.id)){
@@ -110,7 +110,7 @@ function summarize(ledgers,activeMonths){
  const conflictKeys=new Set(issues.filter(i=>i.client).map(i=>nameKey(i.client)));
  for(const g of grouped.values()){
   g.items.sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id)||a.month.localeCompare(b.month));
-  g.signature=JSON.stringify(g.items.map(r=>[r.month,r.id,r.row,r.amount]));
+  g.signature=JSON.stringify(g.items.map(r=>[r.month,r.id,r.row,r.amount,r.cycle||0]));
   if(conflictKeys.has(g.key)||globalIssue)g.blocked=true;
   if(!Number.isSafeInteger(g.total))throw Error('Saldo fuera de rango.');
  }
