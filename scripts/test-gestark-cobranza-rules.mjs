@@ -7,7 +7,7 @@ const ledger=(d,m)=>doc(d,'gestark_cobranza_meses_v1',m),audit=(d,id)=>doc(d,'ge
 const mark=(d,id)=>doc(d,'gestark_cobranza_marcas_v1',id),event=(d,id)=>doc(d,'gestark_cobranza_solicitudes_v1',id);
 const m='2026-12',prev='2026-11',payload='{"records":[],"issues":[],"lastRow":20}',nextPayload='{"records":[],"issues":[],"lastRow":21}';
 const snapshot=(month,revision,uid,username,p=payload)=>({month,revision,payload:p,updatedAt:serverTimestamp(),uid,username,auditId:month+'_'+revision});
-function append(b,d,n,changed=true){b.set(ledger(d,n.month),n);b.set(audit(d,n.auditId),{month:n.month,revision:n.revision,payload:changed?n.payload:'',changed,updatedAt:serverTimestamp(),uid:n.uid,username:n.username});}
+function append(b,d,n,changed=true){b.set(ledger(d,n.month),n);b.set(audit(d,n.auditId),{month:n.month,revision:n.revision,payload:changed?n.payload:'',changed,updatedAt:serverTimestamp(),uid:n.uid,username:n.username,...(n.resolution?{resolution:n.resolution}:{})});}
 function review(d,n,changed=true){const b=writeBatch(d);append(b,d,n,changed);return b.commit();}
 const key='a'.repeat(64),sig='b'.repeat(64),ev1='A'.repeat(20),ev2='B'.repeat(20);
 const marked=(eventId,uid='c-hu',username='OTHER')=>({signature:sig,at:serverTimestamp(),uid,username,amount:3230,mode:'direct',eventId});
@@ -22,6 +22,8 @@ await test('Usuario normal no concilia',()=>assertFails(review(human,snapshot(m,
 await test('Identidad no se puede falsificar',()=>assertFails(review(ag,snapshot(m,2,'c-ag','CIBC',nextPayload))));
 await test('Administrador concilia',()=>assertSucceeds(review(admin,snapshot(m,2,'c-ad','CIBC',nextPayload))));
 await test('Revision sin cambios no duplica contenido de auditoría',()=>assertSucceeds(review(ag,snapshot(m,3,'c-ag','AGCH',nextPayload),false)));
+await test('AGCH no puede registrar resolución administrativa',()=>assertFails(review(ag,{...snapshot(m,4,'c-ag','AGCH'),resolution:'Identidad comprobada en Excel'})));
+await test('Administrador registra resolución auditada',()=>assertSucceeds(review(admin,{...snapshot(m,4,'c-ad','CIBC'),resolution:'Identidad comprobada en Excel'})));
 await test('No se puede modificar auditoría',()=>assertFails(setDoc(audit(ag,m+'_1'),{payload:'alterado'})));
 await test('No se puede borrar ledger',()=>assertFails(deleteDoc(ledger(admin,m))));
 await test('Usuario autorizado consulta',()=>assertSucceeds(getDoc(ledger(human,m))));
