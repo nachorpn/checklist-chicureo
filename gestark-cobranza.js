@@ -41,13 +41,15 @@ async function render(){
  $('coverage').textContent=ms.map(m=>m+': '+(ledgers[m]?.reviewedAt?fmt(ledgers[m].reviewedAt)+' · fila '+ledgers[m].lastRow:'Sin revisión confirmada')).join('\n');
  $('stale').hidden=ready;$('stale').textContent='Datos sin confirmar o con más de 45 minutos. Se conserva el saldo registrado, pero el cobro queda bloqueado hasta una revisión completa.';
  if(result.issues.length)$('count').textContent+=' · saldo no definitivo: existen incidencias';
- const templateList=document.createDocumentFragment();let templateCount=0,duplicateCount=0;
+ const templateList=document.createDocumentFragment();let templateCount=0,duplicateCount=0,internalCount=0;
  for(const [month,ledger] of Object.entries(ledgers)){
+  internalCount+=(ledger.internalAdjustments||[]).length;
   for(const t of ledger.templates||[]){templateCount++;templateList.append(el('li',month+' · fila '+t.row+' · '+t.client+' · '+t.reason));}
   for(const d of ledger.paidDuplicates||[]){duplicateCount++;templateList.append(el('li',month+' · '+d.client+' · filas '+d.rows.join(', ')+' · coincidencias pagadas conservadas'));}
  }
- $('classified-box').hidden=!templateCount&&!duplicateCount;
- $('classified-title').textContent='Registros informativos · '+templateCount+' plantillas · '+duplicateCount+' pares/grupos pagados';
+ $('classified-box').hidden=!templateCount&&!duplicateCount&&!internalCount;
+ $('classified-title').textContent='Registros informativos · '+templateCount+' plantillas · '+duplicateCount+' pares/grupos pagados · '+internalCount+' ajustes internos excluidos';
+ if(internalCount)templateList.append(el('li',internalCount+' ajustes internos excluidos de Cobranza; evidencia conservada en revisión.'));
  $('classified-list').replaceChildren(templateList);
  const issues=[...result.issues];for(const q of g.filter(x=>x.blocked&&x.items.some(r=>!eligibleMonths(ledgers).includes(r.month))))issues.push({month:'Histórico',client:q.client,reason:'Fuera de la ventana mensual; requiere revisión específica'});
  $('issues-box').hidden=!issues.length;$('issues-title').textContent='Requieren revisión · '+issues.length;
@@ -193,7 +195,7 @@ async function validate(){
   for(const x of o)next[x.month]=core.reconcile(x.month,data[x.month],x.obs);
   const sum=core.summarize(next,core.months()),total=sum.groups.reduce((a,g)=>a+g.total,0);
   preview={inputs:JSON.stringify(o),versions:o.map(x=>data[x.month]?.revision||0)};
-  $('preview').textContent=o.map(x=>x.month+': '+x.obs.rows.length+' movimientos positivos válidos; '+(x.obs.templates?.length||0)+' plantillas futuras; '+x.obs.issues.filter(i=>i.reason==='Monto negativo: ajuste sin aplicación automática').length+' ajustes negativos; '+x.obs.issues.filter(i=>i.reason!=='Monto negativo: ajuste sin aplicación automática').length+' filas inválidas; '+(next[x.month].paidDuplicates?.length||0)+' grupos repetidos pagados.').join('\n')+'\nSaldo registrado: '+core.money(total)+'\nIncidencias: '+sum.issues.length+' · '+sum.groups.filter(g=>g.blocked).length+' clientes bloqueados.';
+  $('preview').textContent=o.map(x=>x.month+': '+x.obs.rows.length+' movimientos positivos válidos; '+(x.obs.templates?.length||0)+' plantillas futuras; '+x.obs.issues.filter(i=>i.reason==='Monto negativo: ajuste sin aplicación automática').length+' ajustes negativos por revisar; '+(x.obs.internalAdjustments?.length||0)+' ajustes internos excluidos; '+x.obs.issues.filter(i=>i.reason!=='Monto negativo: ajuste sin aplicación automática').length+' filas inválidas; '+(next[x.month].paidDuplicates?.length||0)+' grupos repetidos pagados.').join('\n')+'\nSaldo registrado: '+core.money(total)+'\nIncidencias: '+sum.issues.length+' · '+sum.groups.filter(g=>g.blocked).length+' clientes bloqueados.';
   $('save-btn').disabled=false;
  }catch(e){$('preview').textContent=e.message;}finally{busy=false;void render();}
 }
