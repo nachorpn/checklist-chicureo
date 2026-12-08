@@ -7,3 +7,8 @@ Base oficial: 043d54e3fd740faf0a3edb9489e7f2884ea7ead4. Solicitud 08-12-2026.
 - Reglas V41: solo nuevo match de lectura; validar emulador y roles, cotejar reglas activas y probar Lab antes de producción. Revisar cache del shell y versión global al publicar.
 - Pendiente: conciliación real con Firestore, pruebas visuales móvil/escritorio, metas oficiales vs Excel, datos adicionales operativos auditados, gráfico histórico y proyección calendario validado, generación automática 4 archivos (PNG+PDF mensual y anual), cierre con calendario/completitud, notificaciones y revisiones de informes.
 - No publicar sin validar Lab y autorización de versión/reglas/importación. Ninguna venta, meta o regla activa ha sido modificada por esta rama.
+
+## Ritmo comercial dinámico
+- Al inicio de Resumen, jornadas operativas restantes y venta necesaria por jornada para cada meta, redondeada hacia arriba. Hoy cuenta si es operativo y no tiene registro; jornadas anteriores faltantes se alertan por separado, no se consideran jornadas futuras. Meta cumplida se expresa como alcanzada; sin días o meta no disponible se omite el cálculo.
+- Calendario de referencia derivado del existente Mis Viajes (diciembre 2026 a diciembre 2027); validar excepciones comerciales en Lab. Fuera de cobertura no extrapolar. La meta configurada de Gestark se identifica por separado si difiere de las dos del Excel.
+- Escucha Firestore del mes actual solo mientras se abre Analytics; cancelar al salir o perder sesión; recalcular con registros confirmados y cambio de día America/Santiago. Discrepancias y faltantes indican provisionalidad. No se cambian metas ni ventas.

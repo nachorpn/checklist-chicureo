@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import '../gestark-analytics.js';
-const {monthData,annualData,delta}=globalThis.GestarkAnalyticsCore;
+const {monthData,annualData,delta,dailyGoal}=globalThis.GestarkAnalyticsCore;
 const month='2026-12',today='2026-12-08';
 const hist={month,sale:100,orders:10,deliveries:20,closed:false,cutoff:'2026-12-07',daily:[{day:'2026-12-07',sale:100,orders:10,deliveries:20}]};
 let d=monthData(month,hist,[{day:'2026-12-07',sale:100,orders:10}],today);assert.equal(d.sale,100);assert.equal(d.orders,10);assert.equal(d.conflicts.length,0);
@@ -12,3 +12,16 @@ assert.throws(()=>monthData(month,{month,daily:[{day:'2026-12-07',sale:100,order
 const y=annualData('2024',[{month:'2024-01',sale:100,orders:10,avg:10,deliveries:0,days:null,rows:[],conflicts:[],issues:[],closed:true},{month:'2024-02',sale:300,orders:15,avg:20,deliveries:0,days:null,rows:[],conflicts:[],issues:[],closed:true}],2);assert.equal(y.avg,16);assert.equal(y.sale,400);assert.equal(y.days,null);assert.equal(annualData('2024',[],2).sale,null);
 assert.equal(delta(0,100),null);assert.equal(delta(100,120),19.999999999999996);
 console.log('Analytics: pruebas de reconciliación, cobertura y promedios aprobadas');
+
+const sample={month:'2026-12',sale:1000,rows:['01','02','03','04','05','07'].map(n=>({day:'2026-12-'+n})),starken:2000,greenbox:3100};
+let p=dailyGoal(sample,'2026-12-08');assert.equal(p.remaining,19);assert.equal(p.completed,6);assert.equal(p.total,25);assert.equal(p.missing.length,0);assert.equal(p.starken.perDay,53);assert.equal(p.greenbox.perDay,111);
+p=dailyGoal(sample,'2026-12-09');assert.equal(p.remaining,19);assert.equal(p.starken.perDay,53);
+p=dailyGoal({...sample,sale:1300,rows:[...sample.rows,{day:'2026-12-09'}]},'2026-12-09');assert.equal(p.remaining,18);assert.equal(p.starken.perDay,39);
+p=dailyGoal(sample,'2026-12-10');assert.equal(p.remaining,18);assert.deepEqual(p.missing,['2026-12-09']);
+assert.equal(dailyGoal({...sample,sale:4000},'2026-12-08').greenbox.perDay,0);
+assert.equal(dailyGoal({...sample,sale:null},'2026-12-08').greenbox.perDay,null);
+assert.equal(dailyGoal(sample,'2026-12-31').remaining,1);
+assert.equal(dailyGoal({...sample,rows:[...sample.rows,{day:'2026-12-31'}]},'2026-12-31').starken.perDay,null);
+assert.equal(dailyGoal({...sample,month:'2028-01'},'2028-01-01'),null);
+assert.equal(dailyGoal(sample,'2027-01-01'),null);
+console.log('OK: ritmo diario, festivos, hoy pendiente/registrado, faltantes, meta alcanzada, cierre y calendario no validado');
