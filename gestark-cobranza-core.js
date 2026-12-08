@@ -211,7 +211,7 @@ function phoneFor(contacts,client){
 }
 const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
 function message(g){
- return ['¡Hola! Te contactamos desde Starken Chicureo.','', 'Te compartimos el detalle de tus transferencias pendientes:',...g.items.map(r=>'• '+r.date.replace(/^(\d{4})-(\d{2})-(\d{2})(?:\.\.(\d{2}))?$/,(s,y,m,d,b)=>`${d}${b?' y '+b:''}/${m}/${y}`)+': '+money(r.amount)),'','*Total a pagar: '+money(g.total)+'*','','Muchas gracias.'].join('\n');
+ return ['¡Hola! Te contactamos desde Starken Chicureo.','', 'Te compartimos el detalle de tus transferencias pendientes:',...g.items.map(r=>'• '+r.date.replace(/^(\d{4})-(\d{2})-(\d{2})(?:\.\.(\d{2}))?$/,(s,y,m,d,b)=>`${d}${b?' y '+b:''}/${m}/${y}`)+': '+money(r.amount)),'','*Total a pagar: '+money(g.total)+'*','','Muchas gracias.','','*Si ya realizó la transferencia, por favor no considere este mensaje.*'].join('\n');
 }
 return Object.freeze({months,parse,reconcile,resolve,summarize,phoneFor,message,money,nameKey,dateKey,parseAmount});
 }
