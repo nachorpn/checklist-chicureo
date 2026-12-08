@@ -5,8 +5,10 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 const base='https://offline.invalid/checklist-chicureo/';
 const version=JSON.parse(read('gestark-version.json')).version;
-const tag=version.replace(/\D/g,'');
 const source=read('gestark-sw.js');
+// El recurso compartido conserva su propia versión, independiente del lanzamiento PWA.
+const tag=/gestark-read-hub\.js\?v=(\d+)/.exec(source)?.[1];
+assert.ok(tag,'read hub version must be explicitly cached');
 let passed=0;
 function check(name,v){assert.ok(v,name);passed++;console.log('OK '+name);}
 function setup({missing='',staleHome=false,windows=[]}={}){
