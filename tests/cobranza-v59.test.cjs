@@ -31,3 +31,21 @@ const changed=c.reconcile(month,ledger,parseFixed(pairs[0].replace('Si','No')+'\
 assert.throws(()=>c.resolve(month,changed,parseFixed(pairs[0].replace('Si','No')),'Identidad verificada en Excel'));
 assert.equal(parseFixed('7\t01/12/26\t  Cliente A  \t$3,230\tSi').evidence[0].cliente,'  Cliente A  ');
 console.log('37 verificaciones de formatos reales y duplicados OK');
+
+const internalNov=[['17','02/11/26','9,120'],['172','11/11/26','4,270'],['194','12/11/26','5,450'],['301','19/11/26','530'],['387','25/11/26','6,720']];
+const internalDec=[['39','02/12/26','20,700'],['111','07/12/26','487,550']];
+for(const [mo,data] of [[nov,internalNov],[month,internalDec]]){
+ const txt=data.map(([row,dt,amt])=>[row,dt,'Jose Miguel','$-'+amt,'Si'].join('\t')).join('\n');
+ const o=c.parse(mo,h+txt,466,fixed);
+ assert.equal(o.internalAdjustments.length,data.length);assert.equal(o.issues.length,0);assert.equal(o.evidence.length,data.length);assert.equal(o.rows.length,0);
+ const prior={records:[],issues:o.internalAdjustments.map(i=>({...i,reason:'Monto negativo: ajuste sin aplicación automática'}))};
+ const next=c.reconcile(mo,prior,o);assert.equal(next.issues.length,0);assert.equal(next.internalAdjustments.length,data.length);
+ assert.deepEqual(c.reconcile(mo,next,o),next);
+ assert.equal(c.summarize({[mo]:next},[mo]).groups.length,0);
+}
+const mix=parseFixed('39\t02/12/26\tJOSE MIGUEL\t$-20,700\tSi\n40\t02/12/26\tJose Miguel\t$20,700\tNo');
+assert.equal(mix.internalAdjustments.length,1);assert.equal(summary(c.reconcile(month,null,mix)).total,20700);assert(!summary(c.reconcile(month,null,mix)).blocked);
+assert.equal(parseFixed('39\t02/12/26\tJose Miguel\t$-20,700\tNo').issues.length,1);
+assert.equal(parseFixed('39\t02/12/26\tOtro Cliente\t$-20,700\tSi').issues.length,1);
+assert.equal(parseFixed('39\t99/12/26\tJose Miguel\t$-20,700\tSi').issues.length,1);
+console.log('22 verificaciones de ajustes internos OK');
