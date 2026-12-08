@@ -2,12 +2,12 @@
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
 const VERSION='2026.12.07.59';
-const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics10';
+const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics11';
 const CORE=[
  './cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=20261208591a','./gestark-cobranza.js?v=20261208591a',
  './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
  './entregas-clientes.html','./directorio-clientes.html','./repositorio.html','./entregas-contingentes.html',
- './gestark-analytics.html?v=20261208b0','./gestark-analytics-entry.js?v=20261208b0','./gestark-analytics-print.js?v=20261208b0','./gestark-analytics.js?v=20261208b0','./gestark-analytics.css?v=20261208b0','./gestark-operations-v38-noah.js?v=2026120859vta1','./gestark-read-hub.js?v=2026113050','./gestark-gestiones-inicio.js?v=2026113050','./gestark-auth.js?v=2026113050','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026113050','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026113050','./gestark-updates.js','./gestark-pwa.js?v=2026113050','./gestark-ui.css',
+ './gestark-analytics.html?v=20261208b1','./gestark-analytics-entry.js?v=20261208b1','./gestark-analytics-print.js?v=20261208b1','./gestark-analytics.js?v=20261208b1','./gestark-analytics.css?v=20261208b1','./gestark-operations-v38-noah.js?v=2026120859vta1','./gestark-read-hub.js?v=2026113050','./gestark-gestiones-inicio.js?v=2026113050','./gestark-auth.js?v=2026113050','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026113050','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026113050','./gestark-updates.js','./gestark-pwa.js?v=2026113050','./gestark-ui.css',
  './gestark-whatsapp-business.js?v=2026120353','./notas-transferencias.js','./notas-transferencias.js?v=2026120356','./entregas-clientes.js','./gestark-clientes-cloud.js',
  './gestark-clientes-ui.js','./directorio-clientes.js?v=2026113050','./gestark-push.js?v=2026113050','./gestark-push-config.json',
  './gestark-retire-draft.js?v=2026113050','./gestark-updates.js?v=2026113050','./gestark-ui.css?v=2026113050','./gestark-clientes-cloud.js?v=2026113050','./gestark-clientes-ui.js?v=2026113050',
