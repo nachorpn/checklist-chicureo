@@ -26,6 +26,13 @@ function parseAmount(value){
  const n=Number(s.replace(/[.,]/g,''));
  return Number.isSafeInteger(n)&&n>0&&n<=999999999?n:null;
 }
+// Política operativa Chicureo: ajustes negativos de Jose Miguel marcados Sí
+// son valores internos fuera de Cobranza. No se aplica a positivos, No ni datos inválidos.
+const negativePattern=/^(?:-\s*\$?\s*|\$\s*-\s*)(?:\d+|\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+)$/;
+const negativeAmount=value=>negativePattern.test(clean(value))?parseAmount(clean(value).replace('-','').trim()):null;
+function internalAdjustment(month,i){
+ return i.reason==='Monto negativo: ajuste sin aplicación automática'&&nameKey(i.client)==='jose miguel'&&['sí','si'].includes(nameKey(i.evidence?.pagado))&&!!dateKey(i.evidence?.fecha,month)&&negativeAmount(i.evidence?.monto)!==null;
+}
 function localDay(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
  return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
@@ -44,8 +51,8 @@ function parse(month,input,lastRow,now=new Date()){
  if(!validMonth(month)||!Number.isInteger(lastRow)||lastRow<1||lastRow>100000)throw Error('Mes o última fila inválidos.');
  const lines=String(input).replace(/^(?:\r?\n)+|(?:\r?\n)+$/g,'').split(/\r?\n/);
  if(lines[0]?.trim().toLowerCase()!=='fila\tfecha\tcliente\tmonto\tpagado')throw Error('Encabezado TSV obligatorio: fila, fecha, cliente, monto, pagado.');
- const rows=[],issues=[],seen=new Set(),evidence=[],templates=[],today=localDay(now);
- if(lines.length===2&&lines[1].trim()==='SIN REGISTROS')return {rows,issues,lastRow,evidence,templates};
+ const rows=[],issues=[],seen=new Set(),evidence=[],templates=[],internalAdjustments=[],today=localDay(now);
+ if(lines.length===2&&lines[1].trim()==='SIN REGISTROS')return {rows,issues,lastRow,evidence,templates,internalAdjustments};
  if(lines.length===1)throw Error('No se aceptan extracciones vacías: escribe SIN REGISTROS solo tras comprobar la hoja completa.');
  for(const line of lines.slice(1)){
   if(!line.trim())continue;
@@ -61,16 +68,20 @@ function parse(month,input,lastRow,now=new Date()){
   if(/^\$\s*-$/.test(a)&&client&&client.length<=100&&['si',''].includes(status)&&templateStart(d,month)>today){
    templates.push({row,client,reason:'Marcador contable sin importe en fecha futura'});continue;
   }
-  const negative=/^(?:-\s*\$?\s*|\$\s*-\s*)(?:\d+|\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+)$/.test(a);
-  if(negative&&client&&client.length<=100&&date&&parseAmount(a.replace('-','').trim())!==null){issues.push({row,client:client.slice(0,100),reason:'Monto negativo: ajuste sin aplicación automática',evidence:{fecha:d,monto:a,pagado:s}});continue;}
+  if(client&&client.length<=100&&date&&negativeAmount(a)!==null){
+   const item={row,client,reason:'Monto negativo: ajuste sin aplicación automática',evidence:{fecha:d,monto:a,pagado:s}};
+   if(internalAdjustment(month,item))internalAdjustments.push({...item,reason:'Ajuste interno fuera de Cobranza',policy:'chicureo-internos-v1'});
+   else issues.push(item);
+   continue;
+  }
   if(!client||client.length>100||!date||amount===null||!['si','no'].includes(status)){
    issues.push({row,client:client.slice(0,100),reason:'Fecha, cliente, monto o estado sin validar',evidence:{fecha:d,monto:a,pagado:s}});
    continue;
   }
   rows.push({row,client,key,date,amount,status,id:JSON.stringify([key,date,amount])});
  }
- if(rows.length+issues.length+templates.length===0)throw Error('Extracción sin filas verificables.');
- return {rows,issues,lastRow,evidence,templates};
+ if(rows.length+issues.length+templates.length+internalAdjustments.length===0)throw Error('Extracción sin filas verificables.');
+ return {rows,issues,lastRow,evidence,templates,internalAdjustments};
 }
 const adjustmentKey=i=>JSON.stringify([i.row,nameKey(i.client),i.evidence?.fecha||'',i.evidence?.monto||'',nameKey(i.evidence?.pagado||'')]);
 const paidAdjustment=i=>i.reason==='Monto negativo: ajuste sin aplicación automática'&&!!i.client&&['sí','si'].includes(nameKey(i.evidence?.pagado))&&!!i.evidence?.monto;
@@ -90,7 +101,7 @@ function reconcile(month,prior,observation){
  const duplicateHistory=new Set([...(prior?.duplicateHistory||[]),...(prior?.paidDuplicates||[]).map(g=>g.id),...paidDuplicates.map(g=>g.id)]);
  const issues=observation.issues.filter(i=>!paidAdjustment(i)||!approved.has(adjustmentKey(i))).map(i=>({...i}));
  // Conservar incidencias de identidad sin resolver; una desaparición no aclara un duplicado.
- for(const i of (prior?.issues||[]))if(!(paidAdjustment(i)&&approved.has(adjustmentKey(i)))&&!issues.some(x=>x.row===i.row&&x.client===i.client&&x.reason===i.reason&&adjustmentKey(x)===adjustmentKey(i)))issues.push({...i});
+ for(const i of (prior?.issues||[]))if(!internalAdjustment(month,i)&&!(paidAdjustment(i)&&approved.has(adjustmentKey(i)))&&!issues.some(x=>x.row===i.row&&x.client===i.client&&x.reason===i.reason&&adjustmentKey(x)===adjustmentKey(i)))issues.push({...i});
  const next=[];const ambiguousClients=new Set(issues.filter(i=>i.client).map(i=>nameKey(i.client)));
  const globalIssue=issues.some(i=>!i.client);
  const addIssue=(r,reason)=>{if(!issues.some(i=>i.row===r.row&&i.client===r.client&&i.reason===reason))issues.push({row:r.row,client:r.client,reason,identity:r.id,evidence:{fecha:r.date,monto:String(r.amount),pagado:r.status}});ambiguousClients.add(r.key||nameKey(r.client));};
@@ -126,7 +137,7 @@ function reconcile(month,prior,observation){
  for(const r of next)if(r.status==='no'&&(globalIssue||ambiguousClients.has(r.key)))r.uncertain=true;
  next.sort((a,b)=>a.id.localeCompare(b.id));
  issues.sort((a,b)=>a.row-b.row);
- return {records:next,issues,lastRow:observation.lastRow,evidence:observation.evidence||[],...(paidDuplicates.length?{paidDuplicates}:{}),...(duplicateHistory.size?{duplicateHistory:[...duplicateHistory].sort()}:{}),...(observation.templates?.length?{templates:observation.templates}:{}),...(acknowledged.length?{acknowledgedAdjustments:acknowledged}:{}),...(prior?.reviewNote?{reviewNote:prior.reviewNote}:{})};
+ return {records:next,issues,lastRow:observation.lastRow,evidence:observation.evidence||[],...(paidDuplicates.length?{paidDuplicates}:{}),...(duplicateHistory.size?{duplicateHistory:[...duplicateHistory].sort()}:{}),...(observation.templates?.length?{templates:observation.templates}:{}),...(observation.internalAdjustments?.length?{internalAdjustments:observation.internalAdjustments}:{}),...(acknowledged.length?{acknowledgedAdjustments:acknowledged}:{}),...(prior?.reviewNote?{reviewNote:prior.reviewNote}:{})};
 }
 // Revisión humana de una hoja completa y corregida. No permite declarar pagada una fila ausente,
 // aceptar duplicados indistinguibles ni compensar importes negativos.
@@ -147,6 +158,7 @@ function resolve(month,prior,observation,note,confirmAdjustments=false){
  // Una incidencia histórica sin cargo rastreable no se puede descartar solo porque ya no figura.
  // Exigimos conservar la fila de origen o una coincidencia única por cliente, fecha y monto.
  for(const i of prior.issues||[]){
+  if(internalAdjustment(month,i))continue;
   if(paidAdjustment(i)&&approved.has(adjustmentKey(i)))continue;
   if(['Coincidencia idéntica en varias filas','Cargo pendiente con antecedente de duplicado pagado'].includes(i.reason))throw Error('Duplicado histórico: requiere revisión técnica individual para conservar todos los movimientos.');
   const exact=(prior.evidence||[]).find(e=>e.row===i.row&&nameKey(e.cliente)===nameKey(i.client));
@@ -162,7 +174,7 @@ function resolve(month,prior,observation,note,confirmAdjustments=false){
  }
  for(const r of prior.records||[])if(r.status==='si'&&!byId.has(r.id))next.push({...r});
  next.sort((a,b)=>a.id.localeCompare(b.id));
- return {records:next,issues:[],lastRow:observation.lastRow,evidence:observation.evidence||[],...(paidDuplicates.length?{paidDuplicates}:{}),...(duplicateHistory.size?{duplicateHistory:[...duplicateHistory].sort()}:{}),...(observation.templates?.length?{templates:observation.templates}:{}),...(acknowledged.length?{acknowledgedAdjustments:acknowledged}:{}),reviewNote:reason};
+ return {records:next,issues:[],lastRow:observation.lastRow,evidence:observation.evidence||[],...(paidDuplicates.length?{paidDuplicates}:{}),...(duplicateHistory.size?{duplicateHistory:[...duplicateHistory].sort()}:{}),...(observation.templates?.length?{templates:observation.templates}:{}),...(observation.internalAdjustments?.length?{internalAdjustments:observation.internalAdjustments}:{}),...(acknowledged.length?{acknowledgedAdjustments:acknowledged}:{}),reviewNote:reason};
 }
 function summarize(ledgers,activeMonths){
  const grouped=new Map(),issues=[],seen=new Map();
