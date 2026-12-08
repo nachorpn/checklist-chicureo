@@ -1,0 +1,9 @@
+# Gestark Analytics — candidato fase 1
+Base oficial: 043d54e3fd740faf0a3edb9489e7f2884ea7ead4. Solicitud 08-12-2026.
+- Entrada Analytics en Inicio, visible para administrador CIBC; lectura privada por regla Firestore candidata V41 (sin escrituras cliente).
+- Resumen, comparador mes/mes y año/año con meses equivalentes, registros por mes/año, histórico mensual; datos diarios oficiales consultados bajo demanda, caché de sesión, recarga explícita.
+- Datos del Excel se preparan en fichero privado independiente: no incorporar cifras reales ni archivos de importación al repositorio público. Importar solo con IAM autorizado, tras respaldo y validación.
+- Histórico mensual por separado del registro transaccional. Cruces por día; discrepancias visibles, Gestark como vista provisional, sin sobrescribir ni sumar dos veces. Días faltantes no son cero. Venta sin validar mantiene null. Entregas independientes y con cobertura explícita. Promedio ponderado venta/OF. Presupuestos Excel no modifican metas oficiales de Inicio.
+- Reglas V41: solo nuevo match de lectura; validar emulador y roles, cotejar reglas activas y probar Lab antes de producción. Revisar cache del shell y versión global al publicar.
+- Pendiente: conciliación real con Firestore, pruebas visuales móvil/escritorio, metas oficiales vs Excel, datos adicionales operativos auditados, gráfico histórico y proyección calendario validado, generación automática 4 archivos (PNG+PDF mensual y anual), cierre con calendario/completitud, notificaciones y revisiones de informes.
+- No publicar sin validar Lab y autorización de versión/reglas/importación. Ninguna venta, meta o regla activa ha sido modificada por esta rama.

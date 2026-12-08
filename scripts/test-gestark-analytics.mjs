@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import '../gestark-analytics.js';
+const {monthData,annualData,delta}=globalThis.GestarkAnalyticsCore;
+const month='2026-12',today='2026-12-08';
+const hist={month,sale:100,orders:10,deliveries:20,closed:false,cutoff:'2026-12-07',daily:[{day:'2026-12-07',sale:100,orders:10,deliveries:20}]};
+let d=monthData(month,hist,[{day:'2026-12-07',sale:100,orders:10}],today);assert.equal(d.sale,100);assert.equal(d.orders,10);assert.equal(d.conflicts.length,0);
+d=monthData(month,hist,[{day:'2026-12-07',sale:120,orders:12},{day:'2026-12-08',sale:200,orders:10}],today);assert.equal(d.sale,320);assert.equal(d.orders,22);assert.equal(d.conflicts.length,1);assert.equal(d.conflicts[0].excel.sale,100);assert.equal(d.deliveries,20);assert.equal(d.avg,320/22);
+d=monthData('2024-08',{month:'2024-08',sale:null,orders:20,closed:true,daily:[]},[],today);assert.equal(d.sale,null);assert.equal(d.orders,20);assert.equal(d.avg,null);assert.equal(d.days,null);
+d=monthData(month,null,[],today);assert.equal(d.sale,null);assert.equal(d.orders,null);assert.equal(d.avg,null);
+assert.equal(monthData(month,hist,[{day:'2026-12-09',sale:20,orders:2}],today).sale,100);
+assert.throws(()=>monthData(month,{month,daily:[{day:'2026-12-07',sale:100,orders:10},{day:'2026-12-07',sale:100,orders:10}]},[],today));
+const y=annualData('2024',[{month:'2024-01',sale:100,orders:10,avg:10,deliveries:0,days:null,rows:[],conflicts:[],issues:[],closed:true},{month:'2024-02',sale:300,orders:15,avg:20,deliveries:0,days:null,rows:[],conflicts:[],issues:[],closed:true}],2);assert.equal(y.avg,16);assert.equal(y.sale,400);assert.equal(y.days,null);assert.equal(annualData('2024',[],2).sale,null);
+assert.equal(delta(0,100),null);assert.equal(delta(100,120),19.999999999999996);
+console.log('Analytics: pruebas de reconciliación, cobertura y promedios aprobadas');

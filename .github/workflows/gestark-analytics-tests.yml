@@ -1,0 +1,17 @@
+name: Gestark Analytics - pruebas aisladas
+on:
+  pull_request:
+    paths:
+      - 'gestark-analytics*'
+      - 'scripts/test-gestark-analytics.mjs'
+      - 'rules/test-v41-analytics.rules'
+  workflow_dispatch:
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check gestark-analytics.js && node scripts/test-gestark-analytics.mjs
