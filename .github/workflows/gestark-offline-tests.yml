@@ -30,6 +30,8 @@ jobs:
         run: node scripts/test-gestark-service-worker.mjs
       - name: Seguridad y operaciones
         run: node scripts/test-gestark-safety.mjs
+      - name: Cobranza V59.1
+        run: node tests/cobranza-v59.test.cjs
       - name: Operaciones V34
         run: node scripts/test-gestark-operations.mjs
       - name: Mis viajes
