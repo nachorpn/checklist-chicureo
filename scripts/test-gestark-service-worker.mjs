@@ -7,6 +7,7 @@ const base='https://offline.invalid/checklist-chicureo/';
 const version=JSON.parse(read('gestark-version.json')).version;
 const source=read('gestark-sw.js');
 // El recurso compartido conserva su propia versión, independiente del lanzamiento PWA.
+const cacheName='gestark-pwa-'+version+'-ui1';
 const tag=/gestark-read-hub\.js\?v=(\d+)/.exec(source)?.[1];
 assert.ok(tag,'read hub version must be explicitly cached');
 let passed=0;
@@ -26,7 +27,7 @@ function setup({missing='',staleHome=false,windows=[]}={}){
   addEventListener:(k,f)=>handlers.set(k,f),
   skipWaiting:async()=>{skipped++},
   clients:{claim:async()=>{claimed++},matchAll:async()=>windows,openWindow:async u=>{opened.push(u);return {url:u};}}};
- const caches={open:async()=>store,keys:async()=>['gestark-pwa-old','gestark-pwa-'+version,'mis-viajes-cache','unrelated'],delete:async k=>{deleted.push(k);return true;}};
+ const caches={open:async()=>store,keys:async()=>['gestark-pwa-old',cacheName,'mis-viajes-cache','unrelated'],delete:async k=>{deleted.push(k);return true;}};
  const fetch=async(req,options)=>{network.push({url:req.url,options});if(offline)throw Error('offline');return response('network');};
  new Function('self','caches','fetch','URL','Request','Response',source)(self,caches,fetch,URL,Request,Response);
  function dispatch(name,extra={}){let promise;handlers.get(name)({...extra,waitUntil:p=>{promise=p;},respondWith:p=>{promise=p;}});return promise;}
