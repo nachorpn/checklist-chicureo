@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import '../gestark-analytics.js';
-const {monthData,annualData,delta,dailyGoal,forecast,trend,lastWeek,weeklyData}=globalThis.GestarkAnalyticsCore;
+const {monthData,annualData,delta,dailyGoal,forecast,trend,lastWeek,weeklyData,advancePeriod,advanceData}=globalThis.GestarkAnalyticsCore;
 const month='2026-12',today='2026-12-08';
 const hist={month,sale:100,orders:10,deliveries:20,closed:false,cutoff:'2026-12-07',daily:[{day:'2026-12-07',sale:100,orders:10,deliveries:20}]};
 let d=monthData(month,hist,[{day:'2026-12-07',sale:100,orders:10}],today);assert.equal(d.sale,100);assert.equal(d.orders,10);assert.equal(d.conflicts.length,0);
@@ -31,3 +31,5 @@ assert.equal(trend([100,110,120]),'Crecimiento sostenido');assert.equal(trend([1
 const fs={...sample,sale:600,orders:60,rows:sample.rows.map(r=>({...r,sale:100,orders:10})),issues:[],conflicts:[]};assert.equal(forecast(fs,'2026-12-08').sale,2500);assert.equal(forecast(fs,'2026-12-10'),null);assert.equal(forecast({...fs,conflicts:[{}]},'2026-12-08'),null);
 
 const week=lastWeek('2026-12-08');assert.equal(week.start,'2026-11-30');assert.equal(week.end,'2026-12-06');assert.equal(lastWeek('2026-12-07').start,week.start);const wm=[{month:'2026-11',rows:[{day:'2026-11-30',sale:100,orders:10}],issues:[],conflicts:[]},{month:'2026-12',rows:['01','02','03','04','05'].map(day=>({day:'2026-12-'+day,sale:100,orders:10})),issues:[],conflicts:[]}];assert.equal(weeklyData(week,wm).sale,600);assert.equal(weeklyData(week,[wm[1]]).complete,false);assert.equal(weeklyData(week,[wm[0],{...wm[1],conflicts:[{day:'2026-12-03'}]}]).complete,false);console.log('OK semana anterior, cambio de mes, faltantes y diferencias');
+
+const ap=advancePeriod('2026-12-01','2026-12-08','2026-12-08'),ad=advanceData(ap,wm,'2026-12-08');assert.equal(ad.cutoff,'2026-12-05');assert.equal(ad.sale,500);assert.equal(ad.exportable,true);assert.deepEqual(ad.missing,['2026-12-07']);assert.equal(ad.complete,false);assert.equal(advanceData(advancePeriod('2026-12-01','2026-12-05','2026-12-08'),wm,'2026-12-08').complete,true);assert.equal(advanceData(ap,[{...wm[1],conflicts:[{day:'2026-12-03'}]}],'2026-12-08').exportable,false);assert.throws(()=>advancePeriod('2026-12-01','2026-12-09','2026-12-08'));console.log('OK avance libre y fecha real de corte');
