@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import '../gestark-analytics.js';
-const {monthData,annualData,delta,dailyGoal,forecast,trend,lastWeek,weeklyData,advancePeriod,advanceData,dailyChartRows}=globalThis.GestarkAnalyticsCore;
+const {monthData,annualData,delta,dailyGoal,forecast,trend,lastWeek,weeklyData,advancePeriod,advanceData,dailyChartRows,reportGoals,emergencyModel}=globalThis.GestarkAnalyticsCore;
 const month='2026-12',today='2026-12-08';
 const hist={month,sale:100,orders:10,deliveries:20,closed:false,cutoff:'2026-12-07',daily:[{day:'2026-12-07',sale:100,orders:10,deliveries:20}]};
 let d=monthData(month,hist,[{day:'2026-12-07',sale:100,orders:10}],today);assert.equal(d.sale,100);assert.equal(d.orders,10);assert.equal(d.conflicts.length,0);
@@ -35,3 +35,5 @@ const week=lastWeek('2026-12-08');assert.equal(week.start,'2026-11-30');assert.e
 const ap=advancePeriod('2026-12-01','2026-12-08','2026-12-08'),ad=advanceData(ap,wm,'2026-12-08');assert.equal(ad.cutoff,'2026-12-05');assert.equal(ad.sale,500);assert.equal(ad.exportable,true);assert.deepEqual(ad.missing,['2026-12-07']);assert.equal(ad.complete,false);assert.equal(advanceData(advancePeriod('2026-12-01','2026-12-05','2026-12-08'),wm,'2026-12-08').complete,true);assert.equal(advanceData(ap,[{...wm[1],conflicts:[{day:'2026-12-03'}]}],'2026-12-08').exportable,false);assert.throws(()=>advancePeriod('2026-12-01','2026-12-09','2026-12-08'));console.log('OK avance libre y fecha real de corte');
 
 const chartRows=[{day:'2026-11-30',sale:999,orders:9},{day:'2026-12-01',sale:100,orders:1},{day:'2026-12-05',sale:50,orders:1},{day:'2026-12-07',sale:200,orders:2}];const g=dailyChartRows(chartRows,'2026-12-01','2026-12-08');assert.deepEqual(g.weekdays.map(x=>x.day),['2026-12-01','2026-12-07']);assert.deepEqual(g.saturdays.map(x=>x.day),['2026-12-05']);assert.equal(chartRows.length,4);const dec=advanceData({...ap,dates:['2026-11-30',...ap.dates]},wm,'2026-12-08');assert.equal(dec.sale,500);assert.ok(dec.rows.every(x=>x.day.startsWith('2026-12')));assert.equal(weeklyData(week,wm).sale,600);console.log('OK gráficos separados, diciembre sin noviembre y totales conservados');
+
+const gr=reportGoals({...sample,rows:sample.rows.map(r=>({...r,sale:100,orders:10})),issues:[],conflicts:[]},'2026-12-08');assert.equal(gr.remaining,19);assert.equal(gr.goals[0].achievement,50);assert.equal(gr.goals[0].perDay,53);const em=emergencyModel([{...fs,month:'2026-12',days:6,monthlyOnly:false,byWeek:[],best:fs.rows[0]}],'2026-12-08');assert.equal(em.cutoff,'2026-12-07');assert.equal(em.exportable,true);assert.equal(em.ytd.sale,null);assert.equal(em.goals.remaining,19);console.log('OK metas del informe, corte, cobertura y emergencia sin inventar datos');
