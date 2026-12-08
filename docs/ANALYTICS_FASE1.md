@@ -1,0 +1,20 @@
+# Gestark Analytics — candidato fase 1
+Base oficial: 043d54e3fd740faf0a3edb9489e7f2884ea7ead4. Solicitud 08-12-2026.
+- Entrada Analytics en Inicio, visible para administrador CIBC; lectura privada por regla Firestore candidata V41 (sin escrituras cliente).
+- Resumen, comparador mes/mes y año/año con meses equivalentes, registros por mes/año, histórico mensual; datos diarios oficiales consultados bajo demanda, caché de sesión, recarga explícita.
+- Datos del Excel se preparan en fichero privado independiente: no incorporar cifras reales ni archivos de importación al repositorio público. Importar solo con IAM autorizado, tras respaldo y validación.
+- Histórico mensual por separado del registro transaccional. Cruces por día; discrepancias visibles, Gestark como vista provisional, sin sobrescribir ni sumar dos veces. Días faltantes no son cero. Venta sin validar mantiene null. Entregas independientes y con cobertura explícita. Promedio ponderado venta/OF. Presupuestos Excel no modifican metas oficiales de Inicio.
+- Reglas V41: solo nuevo match de lectura; validar emulador y roles, cotejar reglas activas y probar Lab antes de producción. Revisar cache del shell y versión global al publicar.
+- Pendiente: conciliación real con Firestore, pruebas visuales móvil/escritorio, metas oficiales vs Excel, datos adicionales operativos auditados, gráfico histórico y proyección calendario validado, generación automática 4 archivos (PNG+PDF mensual y anual), cierre con calendario/completitud, notificaciones y revisiones de informes.
+- No publicar sin validar Lab y autorización de versión/reglas/importación. Ninguna venta, meta o regla activa ha sido modificada por esta rama.
+
+## Ritmo comercial dinámico
+- Al inicio de Resumen, jornadas operativas restantes y venta necesaria por jornada para cada meta, redondeada hacia arriba. Hoy cuenta si es operativo y no tiene registro; jornadas anteriores faltantes se alertan por separado, no se consideran jornadas futuras. Meta cumplida se expresa como alcanzada; sin días o meta no disponible se omite el cálculo.
+- Calendario de referencia derivado del existente Mis Viajes (diciembre 2026 a diciembre 2027); validar excepciones comerciales en Lab. Fuera de cobertura no extrapolar. La meta configurada de Gestark se identifica por separado si difiere de las dos del Excel.
+- Escucha Firestore del mes actual solo mientras se abre Analytics; cancelar al salir o perder sesión; recalcular con registros confirmados y cambio de día America/Santiago. Discrepancias y faltantes indican provisionalidad. No se cambian metas ni ventas.
+
+## V60 — consolidación 08-12-2026
+Autorización expresa del propietario para primera versión directa a producción, sin Lab. Mantener validaciones automatizadas, histórico privado, reglas activas respaldadas, no editar ventas/metas. Resumen compacto, comparaciones tres años y períodos equivalentes, registros desplegables, proyección propia con patrón semanal si hay muestra, sin macroeconomía/IA. Informes y termómetro: generación local, no cierre automático ni almacenamiento persistente todavía. No equiparar informe v1 con réplica exacta de muestra aprobada hasta revisión visual. Si la regla histórica aún no está instalada, vista degradada explícita sin datos inventados. Reglas e importación requieren IAM Firebase.
+
+### Publicación inicial
+Los PDF v1 se generan en el dispositivo como páginas de imagen de alta resolución con estructura de cuatro páginas inspirada en la muestra; no son una réplica vectorial exacta. PNG es resumen ejecutivo. El termómetro se exporta como PDF carta 612 × 792 pt. Los documentos se descargan bajo demanda; programación de cierre, archivo persistente y notificación quedan pendientes. No hay datos reales en el código. Si no hay permisos de histórico, se muestra aviso y únicamente las ventas oficiales disponibles; no se pronostica con jornadas faltantes. La primera entrega no utiliza Lab por instrucción expresa.
