@@ -49,3 +49,8 @@ assert.equal(parseFixed('39\t02/12/26\tJose Miguel\t$-20,700\tNo').issues.length
 assert.equal(parseFixed('39\t02/12/26\tOtro Cliente\t$-20,700\tSi').issues.length,1);
 assert.equal(parseFixed('39\t99/12/26\tJose Miguel\t$-20,700\tSi').issues.length,1);
 console.log('22 verificaciones de ajustes internos OK');
+
+const finalMessage=c.message({total:15000,items:[{date:'2026-12-07',amount:15000}]});
+assert.ok(finalMessage.endsWith('\n\n*Si ya realizó la transferencia, por favor no considere este mensaje.*'));
+assert.ok(finalMessage.includes('*Total a pagar: '+c.money(15000)+'*'));
+console.log('2 verificaciones del mensaje de cobranza OK');
