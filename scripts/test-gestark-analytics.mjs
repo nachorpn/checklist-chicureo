@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import '../gestark-analytics.js';
-const {monthData,annualData,delta,dailyGoal}=globalThis.GestarkAnalyticsCore;
+const {monthData,annualData,delta,dailyGoal,forecast,trend}=globalThis.GestarkAnalyticsCore;
 const month='2026-12',today='2026-12-08';
 const hist={month,sale:100,orders:10,deliveries:20,closed:false,cutoff:'2026-12-07',daily:[{day:'2026-12-07',sale:100,orders:10,deliveries:20}]};
 let d=monthData(month,hist,[{day:'2026-12-07',sale:100,orders:10}],today);assert.equal(d.sale,100);assert.equal(d.orders,10);assert.equal(d.conflicts.length,0);
@@ -25,3 +25,7 @@ assert.equal(dailyGoal({...sample,rows:[...sample.rows,{day:'2026-12-31'}]},'202
 assert.equal(dailyGoal({...sample,month:'2028-01'},'2028-01-01'),null);
 assert.equal(dailyGoal(sample,'2027-01-01'),null);
 console.log('OK: ritmo diario, festivos, hoy pendiente/registrado, faltantes, meta alcanzada, cierre y calendario no validado');
+
+assert.equal(dailyGoal({...sample,starken:2000.5},'2026-12-08').starken.perDay,53);
+assert.equal(trend([100,110,120]),'Crecimiento sostenido');assert.equal(trend([100,80,100]),'Recuperación');assert.equal(trend([100,100.5,100.9]),'Estabilidad');
+const fs={...sample,sale:600,orders:60,rows:sample.rows.map(r=>({...r,sale:100,orders:10})),issues:[],conflicts:[]};assert.equal(forecast(fs,'2026-12-08').sale,2500);assert.equal(forecast(fs,'2026-12-10'),null);assert.equal(forecast({...fs,conflicts:[{}]},'2026-12-08'),null);
