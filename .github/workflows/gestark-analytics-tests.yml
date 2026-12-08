@@ -4,6 +4,8 @@ on:
     paths:
       - 'gestark-analytics*'
       - 'scripts/test-gestark-analytics.mjs'
+      - 'scripts/test-gestark-analytics-responsive.mjs'
+      - '.github/workflows/gestark-analytics-tests.yml'
       - 'rules/test-v41-analytics.rules'
   workflow_dispatch:
 jobs:
@@ -15,3 +17,6 @@ jobs:
         with:
           node-version: '22'
       - run: node --check gestark-analytics.js && node --check gestark-analytics-print.js && node scripts/test-gestark-analytics.mjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/test-gestark-analytics-responsive.mjs

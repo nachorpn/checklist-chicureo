@@ -21,3 +21,5 @@ Los PDF v1 se generan en el dispositivo como páginas de imagen de alta resoluci
 
 ## V60.1 — auditoría responsive y documentos
 Módulo independiente de Inicio, navegación superior de retorno y menú lateral escritorio/inferior móvil, sesión Firebase existente y acceso CIBC; sin cargar historial en Inicio. CSS aislado del login (colisión ga-card), contenedores minmax(0,1fr), cifras sin saltos, tarjetas adaptadas, comparación de meses cerrados por defecto, documentos agrupados. Metas configuradas equivalentes al peso no se duplican. Termómetro carta con trazado continuo bezier, escala cada 5%, avance esperado y actual, resolución 288 dpi. No modifica Firestore ni reglas. Pendientes externos: revisión en dispositivo real y cierre/archivo automático de informes previamente diferidos.
+
+QA: navegador automatizado Chromium/WebKit, datos estrictamente sintéticos; comprobación de anchos 320–1440 px, menú, cinco pestañas, cifras completas, ausencia de modal y descarga Carta a 288 dpi. No equivale a una prueba autenticada real en iPhone.
