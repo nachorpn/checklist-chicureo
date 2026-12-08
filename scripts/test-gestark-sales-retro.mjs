@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const code=read('gestark-operations-v38-noah.js'),ctx={Intl,Date};vm.runInNewContext(code,ctx);const G=ctx.GestarkOperations;
+for(const [day,today,ok] of [['2026-12-01','2026-12-08',true],['2026-12-07','2026-12-08',true],['2026-12-08','2026-12-08',true],['2026-12-09','2026-12-08',false],['2026-11-30','2026-12-08',false],['2027-01-01','2027-01-01',true],['2026-12-31','2027-01-01',false],['2026-02-30','2026-02-28',false],['2026-12-00','2026-12-08',false],['2026-12-1','2026-12-08',false],['2028-02-29','2028-02-29',true]])assert.equal(G.validSaleDay(day,today),ok,day);
+const actor={uid:'u',username:'U'},a=G.saleChange(null,1000,2,actor,'server','2026-12-07',0),b=G.saleChange(a,2000,3,actor,'later','2026-12-07',1);
+assert.equal(a.day,'2026-12-07');assert.equal(b.revision,2);assert.equal(b.history[0].sale,1000);assert.equal(G.monthTotals([b],'2026-12',null).sale,2000);assert.throws(()=>G.saleChange(b,3000,4,actor,'later','2026-12-07',0));
+assert.match(code,/dateInput\.type='date'/);assert.match(code,/dateInput\.min=month\+'-01';dateInput\.max=current\(\)/);assert.match(code,/if\(dirty&&!confirm\('Hay cambios sin guardar/);assert.match(code,/if\(!safe\(\)\|\|!validSaleDay\(day,current\(\)\)\)/);
+assert.match(read('gestark-inicio.html'),/gestark-operations-v38-noah\.js\?v=2026120859vta1/);assert.match(read('gestark-sw.js'),/gestark-operations-v38-noah\.js\?v=2026120859vta1/);
+console.log('OK ventas retroactivas: fechas, registro, revisión, acumulado, selector y caché.');
