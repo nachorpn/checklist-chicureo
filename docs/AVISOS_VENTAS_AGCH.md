@@ -1,0 +1,6 @@
+# Avisos de ventas AGCH — 2026-12-08
+- Función independiente gestarkAvisosVentas, producción gestark-213f7, región southamerica-west1. Instalación reportada ACTIVE en simulación (GESTARK_SALES_DRY_RUN=true), trigger Firestore gestark_ventas_diarias_v1/{day}. Seis pruebas locales aprobadas según consola.
+- Filtrar identidad exacta AGCH (UID y username) y destinatario CIBC (UID exacto, activo y admin), suscripciones propias; jamás difundir a otros administradores. AGCH manual también genera aviso. Identidades y secretos solo en entorno privado.
+- Eventos nuevos y correcciones verificadas, sin alertas por valores iguales o borrados. Reserva única por fecha/revisión; modo simulación no escribe ni envía. Entrega Web Push no garantizada; no reintentar automáticamente un envío ya reservado, para evitar duplicados.
+- Service Worker admite kind sales_agch y abre inicio de Gestark; los avisos existentes mantienen su destino. No cambios de reglas, metas, ventas ni horarios.
+- Activar envío únicamente tras confirmar publicación y trabajador actualizado en el dispositivo CIBC. Se puede volver a simulación actualizando exclusivamente GESTARK_SALES_DRY_RUN=true en esa función. No cambiar otras funciones.
