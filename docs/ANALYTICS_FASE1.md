@@ -31,3 +31,6 @@ Validación adicional: compartir con Web Share simulado (sin envío), PDF semana
 
 ## V60.3 — avance comercial libre
 Reemplaza informe semanal obligatorio por avance del mes, semana actual/anterior o fechas personalizadas (máximo 31 días). Fecha real del último registro incluido destacada en pantalla, PDF, PNG y WhatsApp. Sin bloqueo por días futuros ni por ausencia de cierre; faltantes y calendario desconocido identificados como avance parcial. Conflictos bloquean exportación. La planificación de avisos permanece independiente y no se activa sin horario/canal definido. Sin cambios Firebase.
+
+## V60.4 — alcance limitado a gráficos diarios
+Sábados en panel independiente, lunes a viernes en gráfico principal, domingos excepcionales identificados aparte. Aplica a Resumen, Avance y gráficos diarios impresos. Totales, promedios, metas, proyecciones y registros intactos. Mes en curso utiliza solo fechas del mes, filtro defensivo de rango y prueba de exclusión de 30 de noviembre; semana anterior o rango explícito pueden cruzar meses si se seleccionan. No altera Firebase ni planificación.
