@@ -22,16 +22,30 @@ function dateKey(value,month){
 }
 function parseAmount(value){
  const s=clean(value).replace(/^\$\s*/,'');
- if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(s))return null;
- const n=Number(s.replace(/\./g,''));
+ if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+)$/.test(s))return null;
+ const n=Number(s.replace(/[.,]/g,''));
  return Number.isSafeInteger(n)&&n>0&&n<=999999999?n:null;
 }
-function parse(month,input,lastRow){
+function localDay(now=new Date()){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
+}
+// Solo para detectar plantillas: rango explícito entre el último día de un mes y
+// otro día del mes siguiente. No atribuye un importe real a una fecha ambigua.
+function templateStart(value,month){
+ const simple=dateKey(value,month);if(simple)return simple.slice(0,10);
+ const m=/^(\d{1,2})\/(\d{1,2})\s*y\s*(\d{1,2})\/(\d{1,2})$/i.exec(clean(value));
+ if(!m)return '';
+ const y=Number(month.slice(0,4)),mo=Number(month.slice(5)),a=Number(m[1]),b=Number(m[3]);
+ if(Number(m[2])!==mo||Number(m[4])!==(mo===12?1:mo+1)||a!==new Date(Date.UTC(y,mo,0)).getUTCDate()||b<1||b>new Date(Date.UTC(y,mo+1,0)).getUTCDate())return '';
+ return month+'-'+String(a).padStart(2,'0');
+}
+function parse(month,input,lastRow,now=new Date()){
  if(!validMonth(month)||!Number.isInteger(lastRow)||lastRow<1||lastRow>100000)throw Error('Mes o última fila inválidos.');
  const lines=String(input).replace(/^(?:\r?\n)+|(?:\r?\n)+$/g,'').split(/\r?\n/);
  if(lines[0]?.trim().toLowerCase()!=='fila\tfecha\tcliente\tmonto\tpagado')throw Error('Encabezado TSV obligatorio: fila, fecha, cliente, monto, pagado.');
- const rows=[],issues=[],seen=new Set(),evidence=[];
- if(lines.length===2&&lines[1].trim()==='SIN REGISTROS')return {rows,issues,lastRow,evidence};
+ const rows=[],issues=[],seen=new Set(),evidence=[],templates=[],today=localDay(now);
+ if(lines.length===2&&lines[1].trim()==='SIN REGISTROS')return {rows,issues,lastRow,evidence,templates};
  if(lines.length===1)throw Error('No se aceptan extracciones vacías: escribe SIN REGISTROS solo tras comprobar la hoja completa.');
  for(const line of lines.slice(1)){
   if(!line.trim())continue;
@@ -39,9 +53,15 @@ function parse(month,input,lastRow){
   const [r,d,n,a,s]=cols.map(clean),row=Number(r);
   if(!/^\d+$/.test(r)||!Number.isInteger(row)||row<1||row>lastRow||seen.has(row))throw Error('Fila inválida o repetida: '+r);
   seen.add(row);
-  evidence.push({row,fecha:d,cliente:n,monto:a,pagado:s});
+  evidence.push({row,fecha:cols[1],cliente:cols[2],monto:cols[3],pagado:cols[4]});
   const client=clean(n),key=nameKey(client),date=dateKey(d,month),amount=parseAmount(a),status=nameKey(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const negative=/^(?:-\s*\$?\s*|\$\s*-\s*)(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(a);
+  // El marcador contable literal $- sin importe no prueba pago. Solo se separa
+  // si corresponde a una fecha estrictamente futura y no se declara pendiente.
+  // Una fila vencida, en blanco o marcada No sigue siendo una incidencia.
+  if(/^\$\s*-$/.test(a)&&client&&client.length<=100&&['si',''].includes(status)&&templateStart(d,month)>today){
+   templates.push({row,client,reason:'Marcador contable sin importe en fecha futura'});continue;
+  }
+  const negative=/^(?:-\s*\$?\s*|\$\s*-\s*)(?:\d+|\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+)$/.test(a);
   if(negative&&client&&client.length<=100&&date&&parseAmount(a.replace('-','').trim())!==null){issues.push({row,client:client.slice(0,100),reason:'Monto negativo: ajuste sin aplicación automática',evidence:{fecha:d,monto:a,pagado:s}});continue;}
   if(!client||client.length>100||!date||amount===null||!['si','no'].includes(status)){
    issues.push({row,client:client.slice(0,100),reason:'Fecha, cliente, monto o estado sin validar',evidence:{fecha:d,monto:a,pagado:s}});
@@ -49,8 +69,8 @@ function parse(month,input,lastRow){
   }
   rows.push({row,client,key,date,amount,status,id:JSON.stringify([key,date,amount])});
  }
- if(rows.length+issues.length===0)throw Error('Extracción sin filas verificables.');
- return {rows,issues,lastRow,evidence};
+ if(rows.length+issues.length+templates.length===0)throw Error('Extracción sin filas verificables.');
+ return {rows,issues,lastRow,evidence,templates};
 }
 const adjustmentKey=i=>JSON.stringify([i.row,nameKey(i.client),i.evidence?.fecha||'',i.evidence?.monto||'',nameKey(i.evidence?.pagado||'')]);
 const paidAdjustment=i=>i.reason==='Monto negativo: ajuste sin aplicación automática'&&!!i.client&&['sí','si'].includes(nameKey(i.evidence?.pagado))&&!!i.evidence?.monto;
@@ -96,7 +116,7 @@ function reconcile(month,prior,observation){
  for(const r of next)if(r.status==='no'&&(globalIssue||ambiguousClients.has(r.key)))r.uncertain=true;
  next.sort((a,b)=>a.id.localeCompare(b.id));
  issues.sort((a,b)=>a.row-b.row);
- return {records:next,issues,lastRow:observation.lastRow,evidence:observation.evidence||[],...(acknowledged.length?{acknowledgedAdjustments:acknowledged}:{}),...(prior?.reviewNote?{reviewNote:prior.reviewNote}:{})};
+ return {records:next,issues,lastRow:observation.lastRow,evidence:observation.evidence||[],...(observation.templates?.length?{templates:observation.templates}:{}),...(acknowledged.length?{acknowledgedAdjustments:acknowledged}:{}),...(prior?.reviewNote?{reviewNote:prior.reviewNote}:{})};
 }
 // Revisión humana de una hoja completa y corregida. No permite declarar pagada una fila ausente,
 // aceptar duplicados indistinguibles ni compensar importes negativos.
@@ -130,7 +150,7 @@ function resolve(month,prior,observation,note,confirmAdjustments=false){
  }
  for(const r of prior.records||[])if(r.status==='si'&&!byId.has(r.id))next.push({...r});
  next.sort((a,b)=>a.id.localeCompare(b.id));
- return {records:next,issues:[],lastRow:observation.lastRow,evidence:observation.evidence||[],...(acknowledged.length?{acknowledgedAdjustments:acknowledged}:{}),reviewNote:reason};
+ return {records:next,issues:[],lastRow:observation.lastRow,evidence:observation.evidence||[],...(observation.templates?.length?{templates:observation.templates}:{}),...(acknowledged.length?{acknowledgedAdjustments:acknowledged}:{}),reviewNote:reason};
 }
 function summarize(ledgers,activeMonths){
  const grouped=new Map(),issues=[],seen=new Map();
