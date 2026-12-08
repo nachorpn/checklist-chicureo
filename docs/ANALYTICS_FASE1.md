@@ -37,3 +37,6 @@ Sábados en panel independiente, lunes a viernes en gráfico principal, domingos
 
 ## V60.4.1 — corrección estrictamente visual
 Gráfico diario de líneas de lunes a viernes tanto en pantalla como en los documentos; se elimina panel de sábados y se sustituye por nota al pie del gráfico. Las ventas y OF de sábados permanecen íntegramente en acumulados, promedios, tablas y registros. Sin cambios de cálculos, metas, proyecciones ni Firebase.
+
+## V60.5 — avances ejecutivos Piloto Chicureo
+Acciones pastel discretas y accesos rápidos en inicio de Analytics (no en inicio general de Gestark): avance y emergencia rojizo suave. Avance PNG 1080×1350, PDF de una página con misma proporción, corte real, cumplimiento y venta diaria de ambas metas con días operativos restantes; si intervalo distinto, metas del mes actual claramente separadas. No se alteran motores ni acumulados. Emergencia PDF multipágina: histórico comercial disponible 2024 en adelante, consulta bajo demanda, lectura ejecutiva, objetivos, rendimiento, proyección, limitaciones y anexo mensual. Datos faltantes no se consideran cero, comparaciones equivalentes solamente, se bloquea exportación si el mes actual tiene conflictos. Solo administrador autorizado, sin escrituras o exposición de información privada en repositorio. Notificaciones pendientes de planificación autorizada.
