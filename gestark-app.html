@@ -123,11 +123,12 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <body>
 <header id="native-header"><div class="header-brand"><img src="./icon-192.png" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label"></div><div class="brand-agency">Agencia Chicureo</div></div></div></header>
 <main id="app-body">
- <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026120758" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
+ <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026120759" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
  <section class="pane" id="pane-checklist" aria-label="Checklist"></section>
  <section class="pane" id="pane-clients" aria-label="Clientes"></section>
  <section class="pane" id="pane-transfers" aria-label="Transferencias"></section>
  <section class="pane" id="pane-more" aria-label="Más herramientas"><div id="more-view"><div class="more-inner"><h1>Más herramientas</h1><div class="section-label">Operaciones</div><div class="menu-group">
+  <button class="menu-row" data-open="cobranza"><span class="menu-glyph">💳</span><span class="menu-copy">Cobranza</span><span class="menu-chevron">›</span></button>
   <button class="menu-row" data-open="repositorio"><span class="menu-glyph">🔗</span><span class="menu-copy">Repositorio</span><span class="menu-chevron">›</span></button>
   <button class="menu-row" data-open="contingencias"><span class="menu-glyph">📦</span><span class="menu-copy">Entregas contingentes</span><span class="menu-chevron">›</span></button>
   <button class="menu-row" data-open="calendario"><span class="menu-glyph">📆</span><span class="menu-copy">Calendario</span><span class="menu-chevron">›</span></button>
@@ -163,11 +164,12 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <script>
 (() => {
 'use strict';
- const BUILD='2026.12.07.58';
+ const BUILD='2026.12.07.59';
 const base=new URL('./',location.href);
 const available={
- home:{path:'./gestark-inicio.html?v=2026120758',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
+ home:{path:'./gestark-inicio.html?v=2026120759',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
  clients:{path:'./entregas-clientes.html',title:'Clientes'}, transfers:{path:'./notas-transferencias.html',title:'Transferencias'},
+ cobranza:{path:'./cobranza.html?v=2026120759',title:'Cobranza'},
  repositorio:{path:'./repositorio.html',title:'Repositorio'},
  contingencias:{path:'./entregas-contingentes.html',title:'Entregas contingentes'},
  calendario:{path:'./calendario.html',title:'Calendario'},

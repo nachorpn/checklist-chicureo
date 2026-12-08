@@ -1,0 +1,28 @@
+name: Gestark V59 - Cobranza aislada
+on:
+  push:
+    branches: [cobranza-v59-piloto-20261207]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check gestark-cobranza.js && node --check gestark-cobranza-core.js && node tests/cobranza-v59.test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --no-save --package-lock=false firebase@12.11.0 @firebase/rules-unit-testing@5.0.0 firebase-tools@15.32.1
+      - name: Regresión V58 y reglas V59
+        run: |
+          sed 's/test-v38-noah.rules/test-v39-cobranza.rules/g' scripts/test-gestark-noah-rules.mjs > scripts/test-v58-en-v59.mjs
+          npx firebase emulators:exec --only firestore --project demo-gestark-noah --config rules/firebase.cobranza.emulator.json 'node scripts/test-v58-en-v59.mjs && node scripts/test-gestark-cobranza-rules.mjs'

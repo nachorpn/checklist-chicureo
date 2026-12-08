@@ -1,10 +1,11 @@
-/* Gestark PWA v2026.12.07.58: shell nativo, carga local de archivos estáticos.
+/* Gestark PWA v2026.12.07.59: shell nativo, carga local de archivos estáticos.
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
-const VERSION='2026.12.07.58';
+const VERSION='2026.12.07.59'.concat('-cobranza-e');
 const CACHE='gestark-pwa-'+VERSION;
 const CORE=[
- './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120758','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
+ './cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=2026120759e','./gestark-cobranza.js?v=2026120759e',
+ './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
  './entregas-clientes.html','./directorio-clientes.html','./repositorio.html','./entregas-contingentes.html',
  './gestark-operations-v38-noah.js?v=2026120758','./gestark-read-hub.js?v=2026113050','./gestark-gestiones-inicio.js?v=2026113050','./gestark-auth.js?v=2026113050','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026113050','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026113050','./gestark-updates.js','./gestark-pwa.js?v=2026113050','./gestark-ui.css',
  './gestark-whatsapp-business.js?v=2026120353','./notas-transferencias.js','./notas-transferencias.js?v=2026120356','./entregas-clientes.js','./gestark-clientes-cloud.js',
@@ -19,14 +20,14 @@ const STATIC=/\.(?:html?|js|css|json|png|jpg|jpeg|svg|webp|ico|webmanifest)$/i;
 const canonical=url=>{const key=new URL(url.origin+url.pathname);if(url.searchParams.has('v'))key.searchParams.set('v',url.searchParams.get('v'));return new Request(key.href,{method:'GET'});};
 // No activar una versión incompleta: conservar el trabajador anterior hasta
 // que la pantalla principal y los scripts críticos estén disponibles.
-const ESSENTIAL=new Set(['./gestark-operations-v38-noah.js?v=2026120758','./','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120758','./gestark-auth.js?v=2026113050','./gestark-firebase-config.js','./gestark-read-hub.js?v=2026113050','./gestark-operational-alerts.js?v=2026113050','./gestark-pwa.js?v=2026113050','./gestark-updates.js?v=2026113050','./gestark-ui.css?v=2026113050','./gestark-clientes-cloud.js?v=2026113050','./gestark-retire-draft.js?v=2026113050','./gestark-client-autocomplete.js?v=2026113050','./gestark-whatsapp-business.js?v=2026120353','./notas-transferencias.js?v=2026120356']);
+const ESSENTIAL=new Set(['./cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=2026120759e','./gestark-cobranza.js?v=2026120759e','./gestark-operations-v38-noah.js?v=2026120758','./','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-auth.js?v=2026113050','./gestark-firebase-config.js','./gestark-read-hub.js?v=2026113050','./gestark-operational-alerts.js?v=2026113050','./gestark-pwa.js?v=2026113050','./gestark-updates.js?v=2026113050','./gestark-ui.css?v=2026113050','./gestark-clientes-cloud.js?v=2026113050','./gestark-retire-draft.js?v=2026113050','./gestark-client-autocomplete.js?v=2026113050','./gestark-whatsapp-business.js?v=2026120353','./notas-transferencias.js?v=2026120356']);
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   const load=path=>cache.add(new Request(new URL(path,BASE),{cache:'reload'}));
   await Promise.all([...ESSENTIAL].map(load));
   const shell=await cache.match(new URL('gestark-app.html',BASE).href);
-  const home=await cache.match(new URL('gestark-inicio.html?v=2026120758',BASE).href);
+  const home=await cache.match(new URL('gestark-inicio.html?v=2026120759',BASE).href);
   if(!shell||!home||!(await shell.text()).includes("const BUILD='"+VERSION+"'")||!(await home.text()).includes('data-gestark-home="'+VERSION+'"'))throw Error('Gestark: versión de Inicio y contenedor no coinciden');
   await Promise.allSettled(CORE.filter(path=>!ESSENTIAL.has(path)).map(load));
   await self.skipWaiting();
