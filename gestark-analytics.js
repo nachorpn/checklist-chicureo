@@ -62,8 +62,8 @@ function paceCard(d){
  const count=el('div',undefined,'ga-days');count.append(el('strong',fmt(p.remaining)+' días'),el('span',' restantes'));n.append(count);
  const grid=el('div',undefined,'ga-two');const targets=[['Starken',p.starken],['Green Box',p.greenbox]];
  if(p.official.target!==null&&p.official.target!==p.starken.target&&p.official.target!==p.greenbox.target)targets.push(['Meta Gestark',p.official]);
- for(const [label,g] of targets)grid.append(kpi(label,g.gap===0?'Meta alcanzada':clp(g.perDay)));n.append(grid,el('small','Actualización automática con cada venta.'));
- if(p.missing.length||d.conflicts.length||d.issues.length)n.append(el('p','Datos pendientes o diferencias: cálculo provisional; no se asumen ventas cero.','ga-note'));
+ for(const [label,g] of targets)grid.append(kpi(label,p.missing.length?'—':g.gap===0?'Meta alcanzada':clp(g.perDay)));n.append(grid,el('small','Actualización automática con cada venta.'));
+ if(p.missing.length||d.conflicts.length||d.issues.length)n.append(el('p','Datos pendientes o diferencias: cálculo provisional; si faltan jornadas no se calcula la venta diaria necesaria.','ga-note'));
  return n;
 }
 function svgTrend(values,color='#548c70'){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 320 106');svg.setAttribute('role','img');svg.setAttribute('aria-label','Evolución histórica');const add=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));svg.append(e);};const good=values.filter(Number.isFinite);if(!good.length)return svg;const lo=Math.min(...good),hi=Math.max(...good),scale=hi-lo||Math.max(hi,1)*.1;const pts=values.map((v,i)=>Number.isFinite(v)?[20+i*280/Math.max(1,values.length-1),88-(v-lo)/scale*70]:null);for(const y of [18,53,88])add('line',{x1:20,x2:300,y1:y,y2:y,stroke:'#e1e7e2','stroke-dasharray':'3 4'});for(let i=1;i<pts.length;i++)if(pts[i-1]&&pts[i])add('line',{x1:pts[i-1][0],y1:pts[i-1][1],x2:pts[i][0],y2:pts[i][1],stroke:color,'stroke-width':2.8,'stroke-linecap':'round'});for(const p of pts)if(p)add('circle',{cx:p[0],cy:p[1],r:4,fill:color});return svg;}
