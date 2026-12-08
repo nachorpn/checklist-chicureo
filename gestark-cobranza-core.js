@@ -105,10 +105,29 @@ function reconcile(month,prior,observation){
  const next=[];const ambiguousClients=new Set(issues.filter(i=>i.client).map(i=>nameKey(i.client)));
  const globalIssue=issues.some(i=>!i.client);
  const addIssue=(r,reason)=>{if(!issues.some(i=>i.row===r.row&&i.client===r.client&&i.reason===reason))issues.push({row:r.row,client:r.client,reason,identity:r.id,evidence:{fecha:r.date,monto:String(r.amount),pagado:r.status}});ambiguousClients.add(r.key||nameKey(r.client));};
+ // La fila es una ubicación, no la identidad de una transferencia. Para
+ // aceptar un traslado se exige evidencia histórica única y consistente,
+ // sin incertidumbre previa ni antecedente de duplicados.
+ const historical=new Map();
+ for(const e of prior?.evidence||[]){
+  const date=dateKey(e.fecha,month),amount=parseAmount(e.monto),key=nameKey(e.cliente);
+  if(!date||amount===null||!key)continue;
+  const id=JSON.stringify([key,date,amount]),g=historical.get(id)||[];
+  g.push({row:e.row,status:nameKey(e.pagado).normalize('NFD').replace(/[\u0300-\u036f]/g,'')});historical.set(id,g);
+ }
+ const oldCounts=new Map();
+ for(const r of records)oldCounts.set(r.id,(oldCounts.get(r.id)||0)+1);
+ const uniqueMove=(p,r)=>{
+  if(p.row===r.row)return true;
+  const h=historical.get(p.id)||[];
+  // Un bloque de varios días no acredita una fecha individual.
+  return oldCounts.get(p.id)===1&&h.length===1&&h[0].row===p.row&&h[0].status===p.status
+   &&!duplicateHistory.has(p.id)&&!p.date.includes('..')&&!p.uncertain;
+ };
  const displaced=new Set();
  for(const r of records){
   const g=groups.get(r.id)||[];
-  if(r.status==='no'&&(g.length!==1||g[0].row!==r.row))displaced.add(r.key);
+  if(r.status==='no'&&(g.length!==1||!uniqueMove(r,g[0])))displaced.add(r.key);
  }
  for(const [id,g] of groups){
   const prev=old.get(id),r=g[0];
@@ -120,7 +139,7 @@ function reconcile(month,prior,observation){
    addIssue(r,'Cargo pendiente con antecedente de duplicado pagado');next.push({...r,cycle:0,uncertain:true});continue;
   }
   if(prev){
-   if(prev.row!==r.row||prev.uncertain||ambiguousClients.has(r.key)){
+   if(!uniqueMove(prev,r)||prev.uncertain||ambiguousClients.has(r.key)||(r.status==='no'&&duplicateHistory.has(id))){
     addIssue(r,'Continuidad del cargo no verificable');next.push({...prev,uncertain:true});continue;
    }
    next.push({...r,cycle:(prev.cycle||0)+(prev.status==='si'&&r.status==='no'?1:0),uncertain:false});
