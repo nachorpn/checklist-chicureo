@@ -1,7 +1,7 @@
 /* Gestark PWA v2026.12.07.59: shell nativo, carga local de archivos estáticos.
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
-const VERSION='2026.12.07.59'.concat('-cobranza-e');
+const VERSION='2026.12.07.59';
 const CACHE='gestark-pwa-'+VERSION;
 const CORE=[
  './cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=2026120759e','./gestark-cobranza.js?v=2026120759e',
