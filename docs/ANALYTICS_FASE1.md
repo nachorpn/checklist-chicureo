@@ -34,3 +34,6 @@ Reemplaza informe semanal obligatorio por avance del mes, semana actual/anterior
 
 ## V60.4 — alcance limitado a gráficos diarios
 Sábados en panel independiente, lunes a viernes en gráfico principal, domingos excepcionales identificados aparte. Aplica a Resumen, Avance y gráficos diarios impresos. Totales, promedios, metas, proyecciones y registros intactos. Mes en curso utiliza solo fechas del mes, filtro defensivo de rango y prueba de exclusión de 30 de noviembre; semana anterior o rango explícito pueden cruzar meses si se seleccionan. No altera Firebase ni planificación.
+
+## V60.4.1 — corrección estrictamente visual
+Gráfico diario de líneas de lunes a viernes tanto en pantalla como en los documentos; se elimina panel de sábados y se sustituye por nota al pie del gráfico. Las ventas y OF de sábados permanecen íntegramente en acumulados, promedios, tablas y registros. Sin cambios de cálculos, metas, proyecciones ni Firebase.

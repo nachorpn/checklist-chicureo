@@ -21,3 +21,6 @@
 
 /* V60.4: únicamente gráficos diarios */
 .ga-daily-charts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}.ga-daily-chart{min-width:0;display:grid;gap:7px;align-content:start;border:1px solid var(--ga-line);border-radius:12px;padding:12px}.ga-daily-chart:only-child{grid-column:1/-1}.ga-daily-chart b{font-size:13px}.ga-daily-chart[data-group='saturdays'] b{color:#405b7c}.ga-daily-chart[data-group='other'] b{color:#776e62}.ga-daily-chart svg{width:100%;height:auto}.ga-daily-chart .ga-chart-ends{flex-wrap:wrap;gap:4px}@media(max-width:620px){.ga-daily-charts{grid-template-columns:1fr}}
+
+/* V60.4.1: nota bajo el gráfico de jornadas completas */
+.ga-daily-charts{grid-template-columns:minmax(0,1fr)}.ga-chart-note{font-size:12px;color:var(--ga-muted);line-height:1.45}
