@@ -2,7 +2,7 @@
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
 const VERSION='2026.12.07.59';
-const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics11';
+const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics11-salespush1';
 const CORE=[
  './cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=20261208591a','./gestark-cobranza.js?v=20261208591a',
  './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
@@ -71,10 +71,10 @@ self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let data={};try{data=event.data?.json()||{}}catch(_){return}
   const kind=String(data.kind||'');
-  if(!['prueba','orders_1000','orders_1330','orders_1700','checklist_1230'].includes(kind))return;
+  if(!['prueba','orders_1000','orders_1330','orders_1700','checklist_1230','sales_agch'].includes(kind))return;
   const title=String(data.title||'Gestark').slice(0,90);
   const body=String(data.body||'Tienes un recordatorio de Gestark.').slice(0,220);
-  const target=data.target==='checklist'?'checklist':'clients';
+  const target=kind==='sales_agch'?'home':data.target==='checklist'?'checklist':'clients';
   const day=String(data.tag||'gestark-recordatorio').slice(0,90);
   await self.registration.showNotification(title,{
    body,icon:new URL('icon-192.png',BASE).href,badge:new URL('icon-192.png',BASE).href,
@@ -84,7 +84,8 @@ self.addEventListener('push',event=>{
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const tab=event.notification?.data?.target==='checklist'?'checklist':'clients';
+ const requested=event.notification?.data?.target;
+ const tab=requested==='home'?'home':requested==='checklist'?'checklist':'clients';
  const target=new URL('gestark-app.html#'+tab,BASE).href;
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});

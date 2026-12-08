@@ -7,7 +7,7 @@ const base='https://offline.invalid/checklist-chicureo/';
 const version=JSON.parse(read('gestark-version.json')).version;
 const source=read('gestark-sw.js');
 // El recurso compartido conserva su propia versión, independiente del lanzamiento PWA.
-const cacheName='gestark-pwa-'+version+'-cob591a-vta1-analytics11';
+const cacheName='gestark-pwa-'+version+'-cob591a-vta1-analytics11-salespush1';
 const tag=/gestark-read-hub\.js\?v=(\d+)/.exec(source)?.[1];
 assert.ok(tag,'read hub version must be explicitly cached');
 let passed=0;
@@ -50,6 +50,9 @@ check('unrelated same-origin scope not intercepted',h.dispatch('fetch',{request:
 await h.dispatch('push',{data:{json:()=>({kind:'orders_1000',title:'Gestark',body:'Test',target:'clients'})}});check('valid orders push produces correct target',h.notices.length===1&&h.notices[0].o.data.target==='clients');
 await h.dispatch('push',{data:{json:()=>({kind:'trips_closed',title:'Mis viajes'})}});check('separate Mis viajes push ignored by Gestark worker',h.notices.length===1);
 await h.dispatch('push',{data:{json:()=>{throw Error('invalid')}}});check('malformed notification ignored',h.notices.length===1);
+await h.dispatch('push',{data:{json:()=>({kind:'sales_agch',title:'Gestark · Nueva venta de AGCH',body:'Venta registrada',target:'home',tag:'gestark-venta-2099-01-01-r1'})}});check('sales push displays and targets home',h.notices.length===2&&h.notices[1].o.data.target==='home'&&h.notices[1].o.tag==='gestark-venta-2099-01-01-r1');
+await h.dispatch('push',{data:{json:()=>({kind:'sales_agch',target:'https://evil.invalid'})}});check('sales push cannot select external destination',h.notices.length===3&&h.notices[2].o.data.target==='home');
+await h.dispatch('notificationclick',{notification:{close:()=>{},data:{target:'home'}}});check('sales click opens Gestark home',h.opened[0]===base+'gestark-app.html#home');
 const visits=[],focuses=[];
 const client=url=>({url,navigate:async u=>{visits.push([url,u]);return {focus:async()=>focuses.push(u)};}});
 h=setup({windows:[client(base+'mis-viajes/index.html'),client(base+'gestark-gestiones/oficina.html'),client(base+'gestark-gestiones/movil.html')]});
