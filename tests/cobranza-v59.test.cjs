@@ -10,3 +10,24 @@ const negative=obs('7\t01/12/26\tPrueba A\t-500\tSí');assert.equal(negative.iss
 const moved=re(first,a.replace(/^5/,'6')+'\n'+d);assert(summary(moved).blocked);const resolved=c.resolve(month,moved,obs(a.replace(/^5/,'6')+'\n'+d),'Identidad comprobada en Excel');assert(!summary(resolved).blocked);assert.equal(summary(resolved).total,8230);assert.throws(()=>c.resolve(month,first,obs(d),'Identidad comprobada en Excel'));assert.throws(()=>c.resolve(month,collision,obs(a),'Identidad comprobada en Excel'));assert.throws(()=>c.resolve(month,first,negative,'Identidad comprobada en Excel'));console.log('10 verificaciones adicionales de seguridad OK');
 
 const negLedger=c.reconcile(month,first,obs(a+'\n'+d+'\n7\t01/12/26\tPrueba A\t-500\tSí'));const checked=c.resolve(month,negLedger,obs(a+'\n'+d+'\n7\t01/12/26\tPrueba A\t-500\tSí'),'Ajuste pagado verificado sin compensación',true);assert.equal(summary(checked).total,8230);assert(!summary(checked).blocked);assert(!summary(re(checked,a+'\n'+d+'\n7\t01/12/26\tPrueba A\t-500\tSí')).blocked);assert(summary(re(checked,a+'\n'+d+'\n7\t01/12/26\tPrueba A\t-500\tNo')).blocked);assert.throws(()=>c.resolve(month,negLedger,obs(a+'\n'+d+'\n7\t01/12/26\tPrueba A\t-500\tNo'),'Ajuste verificado sin compensación',true));console.log('5 verificaciones de ajustes OK');
+
+const fixed=new Date('2026-12-07T21:00:00-03:00'),parseFixed=x=>c.parse(month,h+x,466,fixed);
+const futureDates=['09/12/26','10/12/26','11y12/12','14/12/26','15/12/26','16/12/26','17/12/26','18y19/12','21/12/26','22/12/26','23/12/26','24y26/12','28/12/26','29/12/26','30/12/26','31/12y2/1'];
+const templateRows=[132,153,178,199,220,241,262,287,308,329,350,373,394,415,436,459];
+const templateText=futureDates.map((d,i)=>[templateRows[i],d,'Cliente plantilla','$-',i===15?'':'Si'].join('\t')).join('\n');
+const templates=parseFixed(templateText);assert.equal(templates.templates.length,16);assert.equal(templates.issues.length,0);assert.equal(templates.rows.length,0);assert.equal(templates.evidence.length,16);assert.equal(templates.evidence[15].pagado,'');assert.equal(c.reconcile(month,null,templates).templates.length,16);
+assert.equal(parseFixed('132\t09/12/26\tCliente plantilla\t$-\tNo').issues.length,1);
+assert.equal(parseFixed('132\t09/12/26\tCliente plantilla\t\tSi').issues.length,1);
+assert.equal(parseFixed('132\t07/12/26\tCliente plantilla\t$-\tSi').issues.length,1);
+assert.equal(parseFixed('132\t31/12y31/1\tCliente plantilla\t$-\tSi').templates.length,1);
+assert.equal(parseFixed('132\t31/12y32/1\tCliente plantilla\t$-\tSi').issues.length,1);
+assert.equal(c.parse(month,h+templateText,466,new Date('2027-01-03T12:00:00Z')).issues.length,16);
+assert.equal(c.parseAmount('$3,230'),3230);assert.equal(c.parseAmount('$25,220'),25220);assert.equal(c.parseAmount('1,23'),null);assert.equal(c.parseAmount('1.234,567'),null);
+const negCases=[['2026-11','02/11/26','9,120'],['2026-11','11/11/26','4,270'],['2026-11','12/11/26','5,450'],['2026-11','19/11/26','530'],['2026-11','25/11/26','6,720'],['2026-12','02/12/26','20,700'],['2026-12','07/12/26','487,550']];
+for(const [mo,dt,amt] of negCases){const o=c.parse(mo,h+['17',dt,'Cliente ajustes','$-'+amt,'Si'].join('\t'),466,fixed);assert.equal(o.issues[0].reason,'Monto negativo: ajuste sin aplicación automática');assert.equal(o.evidence[0].monto,'$-'+amt);}
+const pairs=['5\t01/12/26\tcliente uno\t$3,230\tSi','9\t01/12/26\tCliente Uno\t$3,230\tSi','27\t02/12/26\tcliente dos\t$25,220\tSi','31\t02/12/26\tCliente Dos\t$25,220\tSi'];
+const ledger=c.reconcile(month,null,parseFixed(pairs.join('\n')));assert.equal(ledger.paidDuplicates.length,2);assert.equal(ledger.evidence.length,4);assert.equal(ledger.issues.length,0);assert.equal(c.summarize({[month]:ledger},[month]).groups.length,0);
+const changed=c.reconcile(month,ledger,parseFixed(pairs[0].replace('Si','No')+'\n'+pairs.slice(2).join('\n')));assert(summary(changed).blocked);
+assert.throws(()=>c.resolve(month,changed,parseFixed(pairs[0].replace('Si','No')),'Identidad verificada en Excel'));
+assert.equal(parseFixed('7\t01/12/26\t  Cliente A  \t$3,230\tSi').evidence[0].cliente,'  Cliente A  ');
+console.log('37 verificaciones de formatos reales y duplicados OK');
