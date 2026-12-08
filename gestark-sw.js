@@ -2,7 +2,7 @@
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
 const VERSION='2026.12.07.59';
-const CACHE='gestark-pwa-'+VERSION+'-ui2';
+const CACHE='gestark-pwa-'+VERSION+'-com1';
 const CORE=[
  './cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=2026120759h','./gestark-cobranza.js?v=2026120759g',
  './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
