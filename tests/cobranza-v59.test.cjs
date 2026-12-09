@@ -92,3 +92,19 @@ console.log('2 verificaciones del mensaje de cobranza OK');
  assert(!summary(re(first,uniqueShift+'\n'+d+'\n12\t07/12/26\tPrueba A\t7000\tNo')).blocked);
  assert.notEqual(summary(first).signature,summary(re(first,uniqueShift+'\n'+d)).signature);
  console.log('26 verificaciones V59.1 de continuidad y protecciones OK');
+
+ // V59.2: evidencia de ajuste cero, sin inferir fórmulas ni omitir deuda.
+ const zday=new Date('2026-12-09T12:00:00-03:00'),zh=h.trimEnd()+'\tformula\n';
+ const zparse=(row,client='Jose Miguel',amount='$-',status='Si',formula='=+M127',date='09/12/26')=>c.parse(month,zh+[row,date,client,amount,status,formula].join('\t'),466,zday);
+ for(const amount of ['$-','$ -','0','$0']){
+  const o=zparse(128,'Jose Miguel',amount,'Si','=+M127');assert.equal(o.internalAdjustments.length,1);assert.equal(o.issues.length,0);assert.equal(o.evidence[0].formula,'=+M127');assert.equal(o.rows.length,0);
+ }
+ assert.equal(zparse(129,'Jose Miguel','0','Sí','=$M$128').internalAdjustments.length,1);
+ for(const o of [zparse(128,'Otro Cliente'),zparse(128,'Jose Miguel','$-','No'),zparse(128,'Jose Miguel','0','Si',''),zparse(128,'Jose Miguel','0','Si','=M126'),zparse(128,'Jose Miguel','0','Si','=0'),zparse(128,'Jose Miguel','0','Si','=M127','99/12/26'),zparse(128,'Jose Miguel','','Si'),zparse(128,'Jose Miguel','0','')]){assert.equal(o.issues.length,1);assert.equal(o.internalAdjustments.length,0);}
+ assert.equal(c.parse(month,h+'128\t09/12/26\tJose Miguel\t$-\tSi',466,zday).issues.length,1);
+ const pos=zparse(128,'Jose Miguel','4480','No');assert.equal(pos.rows[0].amount,4480);assert.equal(pos.internalAdjustments.length,0);
+ const oldDebt=c.reconcile(month,null,c.parse(month,h+'128\t09/12/26\tJose Miguel\t4480\tNo',466,zday));
+ assert.equal(c.reconcile(month,oldDebt,zparse(128)).issues.length,1);assert.equal(c.summarize({[month]:c.reconcile(month,oldDebt,zparse(128))},[month]).groups[0].total,4480);
+ const mixedZ=c.parse(month,zh+'128\t09/12/26\tJose Miguel\t$-\tSi\t=+M127\n130\t09/12/26\tCliente ficticio\t3230\tNo\t',466,zday);
+ const savedZ=c.reconcile(month,null,mixedZ);assert.equal(c.summarize({[month]:savedZ},[month]).groups[0].total,3230);assert.equal(savedZ.issues.length,0);assert.deepEqual(c.reconcile(month,savedZ,mixedZ),savedZ);
+ console.log('OK V59.2 ajuste cero con evidencia, formatos, deuda conservada y compatibilidad TSV');
