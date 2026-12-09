@@ -1,0 +1,21 @@
+name: Gestark Cobranza V59.2 - pruebas aisladas
+on:
+  pull_request:
+    paths:
+      - 'gestark-cobranza*.js'
+      - 'cobranza.html'
+      - 'tests/cobranza-v59.test.cjs'
+      - '.github/workflows/gestark-cobranza-v592-tests.yml'
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check gestark-cobranza-core.js && node --check gestark-cobranza.js && node tests/cobranza-v59.test.cjs

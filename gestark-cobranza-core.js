@@ -30,6 +30,13 @@ function parseAmount(value){
 // son valores internos fuera de Cobranza. No se aplica a positivos, No ni datos inválidos.
 const negativePattern=/^(?:-\s*\$?\s*|\$\s*-\s*)(?:\d+|\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+)$/;
 const negativeAmount=value=>negativePattern.test(clean(value))?parseAmount(clean(value).replace('-','').trim()):null;
+// El ajuste cero necesita evidencia explícita de la fórmula de caja en J.
+function zeroCashAdjustment(month,row,client,date,amount,status,formula){
+ if(!Number.isInteger(row)||row<2||nameKey(client)!=='jose miguel'||!dateKey(date,month)||!['si','sí'].includes(nameKey(status)))return false;
+ if(!/^(?:\$\s*-|\$?\s*0)$/.test(clean(amount)))return false;
+ const m=/^=\+?\$?M\$?(\d+)$/i.exec(clean(formula));
+ return !!m&&Number(m[1])===row-1;
+}
 function internalAdjustment(month,i){
  return i.reason==='Monto negativo: ajuste sin aplicación automática'&&nameKey(i.client)==='jose miguel'&&['sí','si'].includes(nameKey(i.evidence?.pagado))&&!!dateKey(i.evidence?.fecha,month)&&negativeAmount(i.evidence?.monto)!==null;
 }
@@ -50,18 +57,22 @@ function templateStart(value,month){
 function parse(month,input,lastRow,now=new Date()){
  if(!validMonth(month)||!Number.isInteger(lastRow)||lastRow<1||lastRow>100000)throw Error('Mes o última fila inválidos.');
  const lines=String(input).replace(/^(?:\r?\n)+|(?:\r?\n)+$/g,'').split(/\r?\n/);
- if(lines[0]?.trim().toLowerCase()!=='fila\tfecha\tcliente\tmonto\tpagado')throw Error('Encabezado TSV obligatorio: fila, fecha, cliente, monto, pagado.');
+ const header=lines[0]?.trim().toLowerCase(),baseHeader='fila\tfecha\tcliente\tmonto\tpagado',withFormula=header===baseHeader+'\tformula';
+ if(header!==baseHeader&&!withFormula)throw Error('Encabezado TSV obligatorio: fila, fecha, cliente, monto, pagado; formula opcional.');
  const rows=[],issues=[],seen=new Set(),evidence=[],templates=[],internalAdjustments=[],today=localDay(now);
  if(lines.length===2&&lines[1].trim()==='SIN REGISTROS')return {rows,issues,lastRow,evidence,templates,internalAdjustments};
  if(lines.length===1)throw Error('No se aceptan extracciones vacías: escribe SIN REGISTROS solo tras comprobar la hoja completa.');
  for(const line of lines.slice(1)){
   if(!line.trim())continue;
-  const cols=line.split('\t');if(cols.length!==5)throw Error('Cada línea debe tener exactamente cinco columnas.');
-  const [r,d,n,a,s]=cols.map(clean),row=Number(r);
+  const cols=line.split('\t');if(cols.length!==(withFormula?6:5))throw Error('Cada línea debe tener las columnas del encabezado.');
+  const [r,d,n,a,s,formula='']=cols.map(clean),row=Number(r);
   if(!/^\d+$/.test(r)||!Number.isInteger(row)||row<1||row>lastRow||seen.has(row))throw Error('Fila inválida o repetida: '+r);
   seen.add(row);
-  evidence.push({row,fecha:cols[1],cliente:cols[2],monto:cols[3],pagado:cols[4]});
+  evidence.push({row,fecha:cols[1],cliente:cols[2],monto:cols[3],pagado:cols[4],...(formula?{formula:cols[5]}:{})});
   const client=clean(n),key=nameKey(client),date=dateKey(d,month),amount=parseAmount(a),status=nameKey(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(zeroCashAdjustment(month,row,client,d,a,s,formula)){
+   internalAdjustments.push({row,client,reason:'Ajuste interno de caja sin importe',evidence:{fecha:d,monto:a,pagado:s,formula},policy:'chicureo-caja-cero-v2'});continue;
+  }
   // El marcador contable literal $- sin importe no prueba pago. Solo se separa
   // si corresponde a una fecha estrictamente futura y no se declara pendiente.
   // Una fila vencida, en blanco o marcada No sigue siendo una incidencia.
@@ -75,7 +86,7 @@ function parse(month,input,lastRow,now=new Date()){
    continue;
   }
   if(!client||client.length>100||!date||amount===null||!['si','no'].includes(status)){
-   issues.push({row,client:client.slice(0,100),reason:'Fecha, cliente, monto o estado sin validar',evidence:{fecha:d,monto:a,pagado:s}});
+   issues.push({row,client:client.slice(0,100),reason:'Fecha, cliente, monto o estado sin validar',evidence:{fecha:d,monto:a,pagado:s,...(formula?{formula}:{})}});
    continue;
   }
   rows.push({row,client,key,date,amount,status,id:JSON.stringify([key,date,amount])});
