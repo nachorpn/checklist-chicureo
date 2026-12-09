@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import '../gestark-analytics.js';
-const {monthData,annualData,delta,dailyGoal,forecast,trend,lastWeek,weeklyData,advancePeriod,advanceData,dailyChartRows,reportGoals,greenBoxAdvance,emergencyModel}=globalThis.GestarkAnalyticsCore;
+const {monthData,annualData,delta,dailyGoal,forecast,trend,lastWeek,weeklyData,advancePeriod,advanceData,dailyChartRows,reportGoals,advanceReportGoals,advanceReportData,greenBoxAdvance,emergencyModel}=globalThis.GestarkAnalyticsCore;
 const month='2026-12',today='2026-12-08';
 const hist={month,sale:100,orders:10,deliveries:20,closed:false,cutoff:'2026-12-07',daily:[{day:'2026-12-07',sale:100,orders:10,deliveries:20}]};
 let d=monthData(month,hist,[{day:'2026-12-07',sale:100,orders:10}],today);assert.equal(d.sale,100);assert.equal(d.orders,10);assert.equal(d.conflicts.length,0);
@@ -39,3 +39,17 @@ const chartRows=[{day:'2026-11-30',sale:999,orders:9},{day:'2026-12-01',sale:100
 const gr=reportGoals({...sample,rows:sample.rows.map(r=>({...r,sale:100,orders:10})),issues:[],conflicts:[]},'2026-12-08');assert.equal(gr.remaining,19);assert.equal(gr.goals[0].achievement,50);assert.equal(gr.goals[0].perDay,53);const em=emergencyModel([{...fs,month:'2026-12',days:6,monthlyOnly:false,byWeek:[],best:fs.rows[0]}],'2026-12-08');assert.equal(em.cutoff,'2026-12-07');assert.equal(em.exportable,true);assert.equal(em.ytd.sale,null);assert.equal(em.goals.remaining,19);console.log('OK metas del informe, corte, cobertura y emergencia sin inventar datos');
 
 const ga=greenBoxAdvance({start:'2026-12-01',cutoff:'2026-12-07',sale:1000,days:6},gr);assert.equal(ga.target,3100);assert.equal(ga.achievement,100000/3100);assert.equal(ga.expected,24);assert.equal(ga.remaining,19);assert.equal(ga.gap,2100);assert.equal(ga.perDay,111);assert.equal(ga.samePeriod,true);assert.equal(ga.periodAverage,1000/6);assert.equal(greenBoxAdvance({start:'2026-12-07',cutoff:'2026-12-07',sale:100,days:1},gr).samePeriod,false);assert.equal(gr.goals.length,2);console.log('OK avance Green Box, ritmo esperado al corte y meta Starken intacta');
+
+const lv=advanceReportGoals({...sample,issues:[],conflicts:[]},'2026-12-08');
+assert.equal(lv.remaining,16);assert.equal(lv.completed,5);assert.equal(lv.total,21);assert.equal(lv.missing.length,0);assert.equal(lv.sale,1000);assert.equal(lv.goals[1].perDay,132);
+const lvView=greenBoxAdvance({start:'2026-12-01',cutoff:'2026-12-07',sale:1000,days:6},lv);
+assert.equal(lvView.expected,500/21);assert.equal(lvView.remaining,16);assert.equal(lvView.periodAverage,1000/6);assert.equal(lvView.gap,2100);assert.equal(lvView.perDay,132);
+assert.equal(advanceReportGoals({...sample,issues:[],conflicts:[]},'2026-12-09').remaining,16);
+assert.equal(advanceReportGoals({...sample,issues:[],conflicts:[],rows:[...sample.rows,{day:'2026-12-09'}]},'2026-12-09').remaining,15);
+const noSat={...sample,rows:sample.rows.filter(r=>r.day!=='2026-12-05'),issues:[],conflicts:[]};
+assert.equal(advanceReportGoals(noSat,'2026-12-08').verified,true);assert.deepEqual(reportGoals(noSat,'2026-12-08').missing,['2026-12-05']);
+assert.equal(advanceReportGoals({...noSat,rows:noSat.rows.filter(r=>r.day!=='2026-12-04')},'2026-12-08').verified,false);
+const lvData=advanceReportData(advancePeriod('2026-12-01','2026-12-05','2026-12-08'),wm,'2026-12-08');assert.equal(lvData.sale,500);assert.equal(lvData.orders,50);
+const wmNoSat=[wm[0],{...wm[1],rows:wm[1].rows.filter(r=>r.day!=='2026-12-05')}];assert.equal(advanceReportData(advancePeriod('2026-12-01','2026-12-05','2026-12-08'),wmNoSat,'2026-12-08').complete,true);
+assert.equal(advanceReportGoals({...sample,month:'2028-01',issues:[],conflicts:[]},'2028-01-01').remaining,null);assert.equal(reportGoals({...sample,issues:[],conflicts:[]},'2026-12-08').remaining,19);
+console.log('OK avance L–V: 16 jornadas restantes al 7 dic, feriados, cobertura, ritmo, avance esperado y totales intactos; otros módulos sin cambios');
