@@ -9,7 +9,7 @@ function links(url,ua=root.navigator?.userAgent||'',platform=root.navigator?.pla
  const text=u.searchParams.get('text'),query=[phone?'phone='+phone:'',text!==null?'text='+encodeURIComponent(text):''].filter(Boolean).join('&'),suffix=query?'?'+query:'';
  const standard=u.hostname==='web.whatsapp.com'?'https://web.whatsapp.com/':'https://wa.me/'+phone+(text!==null?'?text='+encodeURIComponent(text):'');
  if(mobile==='android')return {mobile,standard,primary:'intent://send'+suffix+'#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end',alternate:'whatsapp-smb://send'+suffix};
- if(mobile==='ios')return {mobile,standard,primary:'whatsapp-smb://send'+suffix,alternate:''};
+ if(mobile==='ios')return {mobile,standard,primary:'whatsapp-smb://send'+suffix,alternate:'whatsapp://send'+suffix};
  return {mobile,standard,primary:standard,alternate:''};
 }
 // Exact web endpoints only; Outlook mobile receives ordinary spaces and line breaks.
@@ -23,20 +23,33 @@ function outlookLinks(url,ua=root.navigator?.userAgent||'',platform=root.navigat
 function externalLinks(url){try{const u=new URL(url);if(u.origin==='https://outlook.office.com'&&u.pathname==='/mail/0/deeplink/compose')return outlookLinks(url);if(u.origin==='https://wa.me'||u.origin==='https://web.whatsapp.com')return links(url);}catch{}return null;}
 let panel=null;
 function closePanel(){panel?.remove();panel=null;}
+// Gestark mounts modules in same-origin iframes. Native schemes must be
+// handed to the top-level browsing context, not loaded inside a module.
+function topDocument(){try{return root.top?.document||root.document;}catch{return root.document;}}
+function requestNative(href){
+ const d=topDocument(),a=d.createElement('a');a.href=href;a.target='_top';a.style.cssText='display:none';d.body.append(a);
+ try{a.click();return true;}catch{return false;}finally{a.remove();}
+}
 function openDirect(url,auto=true,valid=()=>true){
  const l=externalLinks(url);if(!l||l.mobile==='desktop'||!valid())return false;
  closePanel();
- const d=root.document,box=d.createElement('aside');panel=box;box.setAttribute('role','region');box.setAttribute('aria-label','Apertura de aplicación');box.style.cssText='position:fixed;z-index:2147483647;bottom:calc(76px + env(safe-area-inset-bottom, 0px));left:12px;right:12px;max-width:420px;margin:auto;padding:12px;background:#f4faf6;color:#164634;border:1px solid #c5ddd0;border-radius:14px;box-shadow:0 4px 18px #0002;font:14px system-ui,sans-serif;display:grid;gap:7px';
+ const d=topDocument(),box=d.createElement('aside');panel=box;box.setAttribute('role','region');box.setAttribute('aria-label','Apertura de aplicación');box.style.cssText='position:fixed;z-index:2147483647;bottom:calc(88px + env(safe-area-inset-bottom, 0px));left:12px;right:12px;max-width:420px;margin:auto;padding:12px;background:#f4faf6;color:#164634;border:1px solid #c5ddd0;border-radius:14px;box-shadow:0 4px 18px #0002;font:14px system-ui,sans-serif;display:grid;gap:7px';
  const title=d.createElement('strong');title.textContent=l.kind==='outlook'?'Correo preparado':'WhatsApp Business preparado';box.append(title);
- const note=d.createElement('span');note.textContent='Verifica la cuenta y el destinatario antes de enviar. Si no se abrió, pulsa la opción correspondiente.';box.append(note);
+ const note=d.createElement('span');note.textContent='Si no se abrió la aplicación, toca Abrir. Verifica el destinatario antes de enviar.';box.append(note);
  const expires=Date.now()+60000;
- const add=(href,label)=>{const a=d.createElement('a');a.href=href;a.textContent=label;a.style.cssText='color:#12674a;font-weight:700;padding:7px 0';if(href.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer';}a.addEventListener('click',e=>{if(Date.now()>expires||!valid()){e.preventDefault();closePanel();}});box.append(a);};
+ const add=(href,label)=>{const a=d.createElement('a');a.href=href;a.textContent=label;a.style.cssText='color:#12674a;font-weight:700;padding:7px 0';if(href.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer';}else a.target='_top';a.addEventListener('click',e=>{if(Date.now()>expires||!valid()){e.preventDefault();closePanel();}});box.append(a);};
  add(l.primary,l.kind==='outlook'?'Abrir Outlook':'Abrir WhatsApp Business');
- if(l.alternate)add(l.alternate,l.kind==='outlook'?'Abrir aplicación de correo predeterminada':'Otra apertura de Business');
+ if(l.alternate)add(l.alternate,l.kind==='outlook'?'Abrir aplicación de correo predeterminada':'Abrir WhatsApp predeterminado (puede ser personal)');
  add(l.standard,l.kind==='outlook'?'Abrir Outlook Web':'Enlace tradicional (puede abrir WhatsApp personal)');
  const close=d.createElement('button');close.type='button';close.textContent='Cerrar';close.style.cssText='justify-self:end;padding:6px 10px;color:#164634;background:white;border:1px solid #c5ddd0;border-radius:8px';close.addEventListener('click',closePanel);box.append(close);d.body.append(box);
  root.setTimeout(()=>{if(panel===box)closePanel();},61000);
- if(auto){try{root.location.href=l.primary;return true;}catch{return false;}}
+ if(auto){
+  box.style.display='none';
+  const onHide=()=>{if(d.visibilityState==='hidden'){d.removeEventListener('visibilitychange',onHide);if(panel===box)closePanel();}};
+  d.addEventListener('visibilitychange',onHide);
+  root.setTimeout(()=>{d.removeEventListener('visibilitychange',onHide);if(panel===box&&d.visibilityState!=='hidden')box.style.display='grid';},1200);
+  if(!requestNative(l.primary))box.style.display='grid';
+ }
  return true;
 }
 function reserve(message='Preparando mensaje…'){let tab=null;try{tab=root.open('about:blank','_blank');if(tab){tab.opener=null;tab.document.title='Gestark';tab.document.body.textContent=message;}}catch{}return tab;}
