@@ -208,7 +208,7 @@ function confirmNewOf(c){if(c.newOfConfirmed||c.state===3)return;const v=$('td-n
 function confirmReceivedTicket(c){if(!c.newOfConfirmed||c.ticketClosed||c.state===3)return;if(!$('td-v5-closed').checked){toast('Confirma el cierre manual del ticket.');return}if(!c.result.trim()){toast('La respuesta Topdesk no puede estar vacía.');return}c.ticketClosed=true;refreshReceivedStep(c,'mail');toast('Cierre confirmado. Falta enviar el correo.');}
 function confirmReceivedMail(c){if(!c.newOfConfirmed||!c.ticketClosed||c.state===3)return;if(!$('td-v5-mail').checked){toast('Confirma que el correo fue enviado.');return}c.mail=true;c.managed=true;saveReplacementWaiting(c);}
 function saveReplacementWaiting(c){if(!c.newOfConfirmed||!c.ticketClosed||!c.mail)return;c.managed=true;c.state=2;closePanel();toast('Correo confirmado · esperando reemplazo.');}
-function openReceivedOutlook(c){if(!c.ticketClosed||c.state===3)return;if(!confirm('Se abrirá Outlook Web real con un borrador. No se enviará automáticamente. ¿Continuar?'))return;const enc=v=>encodeURIComponent(v.replace(/ /g,'\u00a0'));newExternal('https://outlook.office.com/mail/0/deeplink/compose?subject='+enc(mailSubject(c))+'&body='+enc(mailBody(c)));}
+function openReceivedOutlook(c){if(!c.ticketClosed||c.state===3)return;if(!confirm('Se abrirá Outlook con un borrador. No se enviará automáticamente. ¿Continuar?'))return;const enc=v=>encodeURIComponent(v.replace(/ /g,'\u00a0'));newExternal('https://outlook.office.com/mail/0/deeplink/compose?subject='+enc(mailSubject(c))+'&body='+enc(mailBody(c)));}
 $('stage-root').addEventListener('input',e=>{const c=getCase();if(!c||!received(c)||!replacement(c)||c.state===3)return;if(e.target.id==='td-v5-response'&&!c.ticketClosed)c.result=e.target.value;});
 
 
@@ -242,4 +242,4 @@ renderList();
  window.addEventListener('pagehide',close);document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open&&running){void stop().then(()=>{if(dialog.open&&!picked){start.disabled=false;say('Cámara pausada. Puedes activarla nuevamente o leer una foto.');}});}});
 })();
 
-</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=2026120353"></script><script src="./sync-v16-noah.js?v=2026120758"></script></body></html>
+</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps1"></script><script src="./sync-v16-noah.js?v=20261210apps1"></script></body></html>

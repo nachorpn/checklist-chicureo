@@ -83,7 +83,7 @@ body.cobro-modal-open{overflow:hidden}
     </div>
   </div>
 </section>
-<script src="./gestark-whatsapp-business.js?v=2026120353"></script>
+<script src="./gestark-whatsapp-business.js?v=20261210apps1"></script>
 <script>
 (() => {
  'use strict';
@@ -96,7 +96,7 @@ body.cobro-modal-open{overflow:hidden}
  const openWhatsApp=document.getElementById('cobro-wa-fallback');
  const copyButton=document.getElementById('cobro-copy');
  copyButton.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(cobroMessage);copyButton.textContent='¡Mensaje copiado!';setTimeout(()=>{copyButton.textContent='Copiar mensaje de cobranza'},2500)}catch(e){prompt('Copia el mensaje para WhatsApp:',cobroMessage)}});
- openWhatsApp.href='https://web.whatsapp.com/';openWhatsApp.addEventListener('click',e=>{const wa=window.GestarkWhatsApp;if(!wa)return;e.preventDefault();const tab=wa.reserve('Abriendo WhatsApp Business…');if(!wa.launch(tab,openWhatsApp.href)){try{tab?.close()}catch{}const l=wa.links(openWhatsApp.href);const box=document.createElement('div');box.className='cobro-buttons';wa.appendLinks(document,box,l);openWhatsApp.after(box);}});
+ openWhatsApp.href='https://web.whatsapp.com/';openWhatsApp.addEventListener('click',e=>{const wa=window.GestarkWhatsApp;if(!wa)return;e.preventDefault();if(wa.device()!=='desktop'){wa.openDirect(openWhatsApp.href,true,()=>!modal.hidden);return;}const tab=wa.reserve('Abriendo WhatsApp Business…');if(!wa.launch(tab,openWhatsApp.href)){try{tab?.close()}catch{}const l=wa.links(openWhatsApp.href);const box=document.createElement('div');box.className='cobro-buttons';wa.appendLinks(document,box,l);openWhatsApp.after(box);}});
  let imageFile=null;
  // La imagen se carga antes del clic, para que Safari pueda compartirla desde el gesto del usuario.
  fetch(uri).then(res=>{if(!res.ok)throw new Error('No se pudo abrir el aviso');return res.blob()})
