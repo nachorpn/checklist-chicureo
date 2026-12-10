@@ -28,6 +28,8 @@ jobs:
         run: node scripts/test-gestark-roster-sharing.mjs
       - name: Caché y notificaciones
         run: node scripts/test-gestark-service-worker.mjs
+      - name: Enlaces nativos de comunicación
+        run: node scripts/test-gestark-app-links.mjs
       - name: Seguridad y operaciones
         run: node scripts/test-gestark-safety.mjs
       - name: Cobranza V59.1

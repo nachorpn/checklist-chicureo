@@ -123,7 +123,7 @@ async function copyText(s){
 function exportRows(){return documents.map(x=>x.client.replace(/[\t\n\r]/g,' ').replace(/^([=+\-@])/,'\'$1')+'\t'+x.amount+'\t'+(x.status==='si'?'si':'no')).join('\n')}
 function exportMessage(){return ['*Transferencias Gestark (Firebase)*','',...documents.map(x=>'• '+x.client+' — '+money.format(x.amount)+' — '+(x.status==='si'?'Sí':'No'))].join('\n')}
 $('copy-excel').addEventListener('click',async()=>{notify(await copyText(exportRows())?'Lista copiada para Excel.':'No se pudo copiar.',false)});
-$('share-wa').addEventListener('click',async()=>{const message=exportMessage();const url='https://wa.me/?text='+encodeURIComponent(message);if(url.length>6000){notify(await copyText(message)?'Lista copiada para WhatsApp.':'No se pudo copiar.',false)}else window.location.href=url});
+$('share-wa').addEventListener('click',async()=>{const message=exportMessage();const url='https://wa.me/?text='+encodeURIComponent(message);if(url.length>6000){notify(await copyText(message)?'Lista copiada para WhatsApp.':'No se pudo copiar.',false)}else{const helper=window.GestarkWhatsApp;if(helper?.device()!=='desktop'&&helper?.openDirect)helper.openDirect(url,true);else window.location.href=url;}});
 $('new-transfer').addEventListener('submit',async event=>{event.preventDefault();if(busy||!db||!user||!profile)return;
  const client=clean($('client').value),amount=amountParse($('amount').value);
  if(!client||client.length>80||amount===null){notify('Ingresa un cliente y monto válidos.',true);return}

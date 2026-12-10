@@ -95,7 +95,7 @@ async function openPrepared(draft){
  // Un gesto real del usuario, sin espera asíncrona previa. Si falla, no marcar.
  const helper=window.GestarkWhatsApp;
  let tab=null,opened=false;
- try{tab=helper?.reserve('Abriendo WhatsApp…');opened=!!tab&&helper.launch(tab,draft.url);}catch{}
+ try{if(helper?.device()!=='desktop'&&helper?.openDirect){opened=helper.openDirect(draft.url,true,()=>active()&&identity.uid===draft.uid&&Date.now()<=draft.expires);}else{tab=helper?.reserve('Abriendo WhatsApp…');opened=!!tab&&helper.launch(tab,draft.url);}}catch{}
  if(!opened){try{tab?.close()}catch{}feedback(draft.key,'El navegador bloqueó WhatsApp. Permite ventanas emergentes para Gestark y vuelve a pulsar Abrir WhatsApp ahora.',true);void render();return;}
  pendingDraft=null;busy=true;feedback(draft.key,'WhatsApp preparado. Guardando marca…');void render();
  try{await persistMark(draft);feedback(draft.key,'Cobrado: solicitud iniciada. No confirma envío ni pago.');}
@@ -108,7 +108,7 @@ async function collect(original,copyOnly){
  // Reservar pestaña para destino directo, sin diálogos confirm() tras la consulta.
  let tab=null,launched=false;
  pendingDraft=null;localFeedback=null;
- if(!copyOnly)try{tab=helper?.reserve('Verificando saldo vigente…')||null;}catch{}
+ if(!copyOnly&&helper?.device()==='desktop')try{tab=helper?.reserve('Verificando saldo vigente…')||null;}catch{}
  busy=true;feedback(original.key,'Verificando saldo vigente…');void render();
  try{
   const fresh=await readServer(),q=core.summarize(fresh,eligibleMonths(fresh)).groups.find(x=>x.key===original.key);
