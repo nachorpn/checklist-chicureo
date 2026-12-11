@@ -131,6 +131,7 @@ async function authorizedIdentity(client, firebaseUser) {
     username:profile.username,
     name:(profile.role === 'admin' && String(profile.username).toUpperCase() === 'CIBC') ? 'Ignacio Burgos' : (cleanName(profile.name) || profile.username),
     role:profile.role,
+    accessProfile:profile.accessProfile==='practicante'?'practicante':'',
     provider:'firebase',
     uid:firebaseUser.uid
   };
@@ -141,6 +142,7 @@ function css() {
   if(EMBEDDED) document.documentElement.classList.add('gestark-native-embedded');
   const style = document.createElement('style');
   style.textContent = `
+html.gestark-practicante :is([data-open="repositorio"],[data-home-action="repositorio"],#go-home-cancel,#gestark-new-case-fab,a[href*="repositorio.html"],a[href*="gestark-gestiones/"],a[aria-label*="Gestiones"],a[href*="Wgv9cmqK_0yJ9r3pYffiUD06FKRYXJZIncdeqhvYNd9URTFXTFpDNVZROE80UkZCMk5ZV1dEWkMzNS4u"]){display:none!important}
 html.gestark-native-embedded .bottom-nav,html.gestark-native-embedded .gestark-account-bar{display:none!important;visibility:hidden!important}
 html:not(.gestark-unlocked) body>*:not(#gestark-login):not(#gestark-native-retry):not(#gestark-native-error):not(noscript){display:none!important}
 /* No se muestra el modal de verificación al entrar a cada sección. */
@@ -271,11 +273,14 @@ function showAuthenticated(user) {
   // Al restablecer una sesión, no duplicar la barra ni el saludo anterior.
   document.querySelectorAll('.gestark-account-bar,.gestark-greeting').forEach(node=>node.remove());
   if (screen) {screen.remove();screen=null;}
-  if (location.pathname.endsWith('/admin.html') && user.role!=='admin') {
+  const restricted=user.accessProfile==='practicante';
+  document.documentElement.classList.toggle('gestark-practicante',restricted);
+  if ((location.pathname.endsWith('/admin.html') && user.role!=='admin') ||
+      (restricted && /\/(?:repositorio|laboratorio|gestark-analytics)\.html$/.test(location.pathname))) {
     document.body.replaceChildren();
     const note = document.createElement('main');
     note.style.cssText='padding:40px;font-family:system-ui';
-    note.textContent='No tienes permiso para administrar usuarios. ';
+    note.textContent='No tienes permiso para esta sección. ';
     const link=document.createElement('a');link.href='./';link.textContent='Volver a Gestark';note.append(link);
     document.body.append(note);
     document.documentElement.classList.add('gestark-unlocked');
@@ -287,7 +292,7 @@ function showAuthenticated(user) {
   bar.setAttribute('aria-label','Sesión de Gestark');
   const name=document.createElement('span');
   name.append(document.createTextNode('Sesión: '));
-  const strong=document.createElement('strong');strong.textContent=user.name;name.append(strong,document.createTextNode(' · Firebase'));
+  const strong=document.createElement('strong');strong.textContent=user.name+(restricted?' · Practicante':'');name.append(strong,document.createTextNode(' · Firebase'));
   bar.append(name);
   const buttons=document.createElement('div');buttons.className='gestark-account-buttons';
   if(user.role==='admin') {
@@ -298,7 +303,7 @@ function showAuthenticated(user) {
   const brand=document.querySelector('.header-inner .brand')||document.querySelector('header.hero .brand');
   if (brand) {
     const greet=document.createElement('div');greet.className='gestark-greeting';
-    greet.textContent='Bienvenido/a, '+user.name;
+    greet.textContent='Bienvenido/a, '+user.name+(restricted?' · Practicante':'');
     brand.insertAdjacentElement('afterend',greet);
   }
   document.dispatchEvent(new CustomEvent('gestark:ready',{detail:user}));
@@ -358,7 +363,7 @@ async function waitForNativeSession(client) {
     try {
       const profile=await authorizedIdentity(client,firebaseUser);
       if(current!==change)return;
-      if(activeUser&&(profile.uid!==activeUser.uid||profile.role!==activeUser.role||profile.username!==activeUser.username)){sessionLost();return;}
+      if(activeUser&&(profile.uid!==activeUser.uid||profile.role!==activeUser.role||profile.username!==activeUser.username||profile.accessProfile!==activeUser.accessProfile)){sessionLost();return;}
       rememberAlias(profile,firebaseUser);
       showAuthenticated(profile);
       document.documentElement.classList.remove('gestark-checking');
