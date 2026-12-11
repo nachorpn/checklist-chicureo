@@ -132,6 +132,7 @@ async function authorizedIdentity(client, firebaseUser) {
     name:(profile.role === 'admin' && String(profile.username).toUpperCase() === 'CIBC') ? 'Ignacio Burgos' : (cleanName(profile.name) || profile.username),
     role:profile.role,
     accessProfile:profile.accessProfile==='practicante'?'practicante':'',
+    deniedPermissions:Array.isArray(profile.deniedPermissions)?profile.deniedPermissions.filter(x=>typeof x==='string').sort():[],
     provider:'firebase',
     uid:firebaseUser.uid
   };
@@ -143,6 +144,19 @@ function css() {
   const style = document.createElement('style');
   style.textContent = `
 html.gestark-practicante :is([data-open="repositorio"],[data-home-action="repositorio"],#go-home-cancel,#gestark-new-case-fab,a[href*="repositorio.html"],a[href*="gestark-gestiones/"],a[aria-label*="Gestiones"],a[href*="Wgv9cmqK_0yJ9r3pYffiUD06FKRYXJZIncdeqhvYNd9URTFXTFpDNVZROE80UkZCMk5ZV1dEWkMzNS4u"]){display:none!important}
+html.gs-deny-checklist :is([data-tab="checklist"],a[href*="checklist.html"]){display:none!important}
+html.gs-deny-entregas :is([data-tab="clients"],[data-home-action="pending-roster"],a[href*="entregas-clientes.html"]){display:none!important}
+html.gs-deny-contingencias :is([data-open="contingencias"],[data-home-action="contingencias"],a[href*="entregas-contingentes.html"]){display:none!important}
+html.gs-deny-pagos :is([data-tab="transfers"],a[href*="notas-transferencias.html"]){display:none!important}
+html.gs-deny-cobranza :is([data-open="cobranza"],[data-home-action="cobranza"],a[href*="cobranza.html"]){display:none!important}
+html.gs-deny-directorio :is([data-home-action="directorio"],#gestark-directory-fab,a[href*="directorio-clientes.html"]){display:none!important}
+html.gs-deny-calendario :is([data-open="calendario"],[data-home-action="calendario"],a[href*="calendario.html"]){display:none!important}
+html.gs-deny-ventas :is(#go-home-sale,#go-sales-banner){display:none!important}
+html.gs-deny-gestiones :is(#go-home-cancel,#gestark-new-case-fab,a[href*="gestark-gestiones/"],a[aria-label*="Gestiones"],a[href*="Wgv9cmqK_0yJr3pYffiUD06FKRYXJZIncdeqhvYNd9URTFXTFpDNVZROE80UkZCMk5ZV1dEWkMzNS4u"]){display:none!important}
+html.gs-deny-repositorio :is([data-open="repositorio"],[data-home-action="repositorio"],a[href*="repositorio.html"]){display:none!important}
+html.gs-deny-pagosEliminar :is(#clear-bank){display:none!important}
+html.gs-deny-pagosCrear :is(#gs-perm-none){display:none!important}
+html.gs-deny-pagosEditar :is(#gs-perm-none){display:none!important}
 html.gestark-native-embedded .bottom-nav,html.gestark-native-embedded .gestark-account-bar{display:none!important;visibility:hidden!important}
 html:not(.gestark-unlocked) body>*:not(#gestark-login):not(#gestark-native-retry):not(#gestark-native-error):not(noscript){display:none!important}
 /* No se muestra el modal de verificación al entrar a cada sección. */
@@ -274,8 +288,23 @@ function showAuthenticated(user) {
   document.querySelectorAll('.gestark-account-bar,.gestark-greeting').forEach(node=>node.remove());
   if (screen) {screen.remove();screen=null;}
   const restricted=user.accessProfile==='practicante';
+  for(const k of user.deniedPermissions||[])if(/^[A-Za-z]+$/.test(k))document.documentElement.classList.add('gs-deny-'+k);
+  const routes={'checklist.html':'checklist','entregas-clientes.html':'entregas','entregas-contingentes.html':'contingencias','notas-transferencias.html':'pagos','cobranza.html':'cobranza','directorio-clientes.html':'directorio','calendario.html':'calendario','repositorio.html':'repositorio'};
+  const module=routes[location.pathname.split('/').pop()];
+  const denied=module&&(user.deniedPermissions||[]).includes(module);
+  if((!EMBEDDED||HOME_LOGIN)&&user.role==='user'&&user.username!=='AGCH'){
+    void firebaseClient().then(client=>{
+      if(activeUser!==user)return;
+      const off=client.dbSDK.onSnapshot(client.dbSDK.doc(client.db,'authorized_users',user.uid),{includeMetadataChanges:true},snap=>{
+        if(activeUser!==user){off();return;}if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+        const p=snap.data(),d=Array.isArray(p?.deniedPermissions)?p.deniedPermissions.filter(x=>typeof x==='string').sort():[];
+        if(!p?.active||p.role!==user.role||p.username!==user.username||(p.accessProfile==='practicante'?'practicante':'')!==user.accessProfile||JSON.stringify(d)!==JSON.stringify(user.deniedPermissions)){off();sessionLost();}
+      },()=>{/* Las reglas siguen aplicándose aunque se pierda el observador. */});
+      window.addEventListener('pagehide',()=>off(),{once:true});
+    }).catch(()=>{});
+  }
   document.documentElement.classList.toggle('gestark-practicante',restricted);
-  if ((location.pathname.endsWith('/admin.html') && user.role!=='admin') ||
+  if (denied || (location.pathname.endsWith('/admin.html') && (user.role!=='admin'||user.username!=='CIBC')) ||
       (restricted && /\/(?:repositorio|laboratorio|gestark-analytics)\.html$/.test(location.pathname))) {
     document.body.replaceChildren();
     const note = document.createElement('main');
@@ -295,7 +324,7 @@ function showAuthenticated(user) {
   const strong=document.createElement('strong');strong.textContent=user.name+(restricted?' · Practicante':'');name.append(strong,document.createTextNode(' · Firebase'));
   bar.append(name);
   const buttons=document.createElement('div');buttons.className='gestark-account-buttons';
-  if(user.role==='admin') {
+  if(user.role==='admin'&&user.username==='CIBC') {
     const adminLink=document.createElement('a');adminLink.href='./admin.html';adminLink.textContent='Administración Firebase';buttons.append(adminLink);
   }
   const exit=document.createElement('button');exit.type='button';exit.textContent='Salir';exit.addEventListener('click',()=>{void logOut().catch(error=>alert('No se pudo cerrar la sesión Firebase: '+errorMessage(error)));});buttons.append(exit);

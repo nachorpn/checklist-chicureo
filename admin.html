@@ -1,37 +1,6 @@
-<!doctype html>
-<html lang="es-CL"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#103e38">
-<title>Gestark | Administración Firebase</title>
-<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<style>
-html:not(.gestark-unlocked) body>*:not(#gestark-login):not(noscript){display:none!important}
-*{box-sizing:border-box}body{margin:0;background:#f3f7f5;color:#173c30;font-family:system-ui,-apple-system,sans-serif}
-header{background:#10463d;color:#fff;padding:24px 18px;border-radius:0 0 22px 22px}header .wrap{max-width:710px;margin:auto}header a{color:#e8fff3}h1{font-size:25px;margin:10px 0 3px}header p{color:#c9e7dc;font-size:13px;margin:0}
-main{max-width:745px;margin:auto;padding:18px 16px 80px}.panel{border:1px solid #d6e6dd;background:#fff;padding:20px;border-radius:17px;margin:14px 0;box-shadow:0 7px 20px #1f484010}h2{font-size:18px;margin:0 0 10px}p,li{font-size:14px;line-height:1.55;color:#456d5d}a.action{display:inline-block;padding:11px 14px;background:#167456;color:#fff;font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;margin:5px 6px 5px 0}.alert{padding:11px;border:1px solid #efdcb0;background:#fff9e9;border-radius:10px}code{font-size:12px;background:#edf5f0;padding:2px 5px;border-radius:4px}#who{font-size:13px;font-weight:650;color:#2d6d55}
-</style></head><body>
-<header><div class="wrap"><a href="./">← Inicio de Gestark</a><h1>Administración Firebase</h1><p>Cuentas y permisos centralizados</p></div></header>
-<main>
-<section class="panel"><h2>Acceso del administrador</h2><p id="who">Verificando perfil…</p><p>Gestark ya no utiliza las cuentas locales de <code>usuarios.js</code>.</p></section>
-<section class="panel"><h2>Gestión de usuarios</h2>
-<p>Durante esta transición, la creación de cuentas, los restablecimientos y las bajas se hacen desde las consolas oficiales. No se pueden crear usuarios seguros de Authentication directamente desde una página pública de GitHub Pages sin un servicio administrativo protegido.</p>
-<a class="action" href="https://console.firebase.google.com/project/gestark-213f7/authentication/users" target="_blank" rel="noopener noreferrer">Cuentas · Authentication</a>
-<a class="action" href="https://console.firebase.google.com/project/gestark-213f7/firestore/data" target="_blank" rel="noopener noreferrer">Perfiles · Firestore</a>
-<p>Para suspender el acceso a los datos de Gestark, cambia <code>active</code> a <code>false</code> en el documento <code>authorized_users/{uid}</code>. Para una revocación más completa, deshabilita también la cuenta en Firebase Authentication.</p>
-</section>
-<section class="panel"><h2>Seguridad después de la migración</h2><p class="alert">Los hashes antiguos pueden seguir accesibles en el historial público de GitHub, aunque el archivo actual haya sido limpiado. Cambia las contraseñas migradas por contraseñas fuertes y exclusivas.</p>
-<p>Esta pantalla es transitoria. La futura administración dentro de Gestark necesitará un servicio confiable que compruebe el rol de administrador antes de crear, modificar o desactivar cuentas.</p></section>
-</main>
-<script>
-(()=>{
-  const auth=document.createElement('script');auth.src='./gestark-auth.js?v=2026112946';document.body.append(auth);
-})();
-document.addEventListener('gestark:ready', event=>{
-  const user=event.detail;
-  const who=document.getElementById('who');
-  if(who)who.textContent=user?.name+' · '+user?.username+' · Administrador Firebase';
-});
-</script>
-<noscript>Gestark necesita JavaScript para iniciar sesión.</noscript>
-<script src="./gestark-pwa.js?v=2026112946"></script>
-</body></html>
+<!doctype html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Gestark · Administración de usuarios</title><style>
+html:not(.gestark-unlocked) body>*:not(#gestark-login):not(#gestark-native-error):not(noscript){display:none!important}*{box-sizing:border-box}body{margin:0;background:#f3f7f5;color:#244638;font:15px system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:18px 15px 70px}header{padding:20px;background:#e1eee5;border-radius:0 0 22px 22px}header h1{margin:8px 0;font-size:24px}header a{color:#315d48}p,small{color:#527060}button,input,select{font:inherit}button{border:1px solid #c8dbce;border-radius:12px;background:#e0eee5;color:#24543c;padding:11px 15px;cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}button.primary{background:#2e694d;color:white}button.danger{background:#f8e7e7;color:#8d3333;border-color:#ead1d1}.panel{background:white;border:1px solid #dce8df;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #1f48400b}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.user{width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #e5ebe7;border-radius:0;display:block;padding:14px 6px}.user strong,.user small{display:block}label.field{display:grid;gap:6px;margin:12px 0;font-weight:600}input:not([type=checkbox]),select{width:100%;padding:12px;border:1px solid #c8dbce;border-radius:11px;background:#fff;color:#244638}label.permission{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-bottom:1px solid #eef2ee}input[type=checkbox]{width:22px;height:22px;accent-color:#367b53}h2{font-size:18px}#msg{min-height:1.5em;white-space:pre-wrap}#editor[hidden],#users[hidden],#history[hidden]{display:none!important}.warning{color:#8d4e25;background:#fff4df;border-radius:10px;padding:12px}
+</style></head><body><header><a href="./gestark-app.html#home">← Inicio</a><h1>Administración de usuarios</h1><small>Acceso exclusivo CIBC · V61</small></header><main>
+<p id="msg" role="status" aria-live="polite">Verificando autorización…</p><section id="users" class="panel" hidden><div class="row"><h2>Perfiles de Gestark</h2><button id="new" class="primary">+ Nuevo usuario</button><button id="refresh">Actualizar</button></div><div id="list"></div><button id="historyBtn">Historial de cambios</button></section>
+<section id="editor" class="panel" hidden><div class="row"><h2 id="title">Perfil</h2><button id="back">Volver</button></div><p id="meta"></p><form id="form"><label class="field">Nombre completo<input id="name" maxlength="80" required></label><label class="field">Usuario<input id="username" maxlength="30" required pattern="[A-Z0-9_\-]{2,30}"></label><label class="field">Correo<input id="email" type="email" required maxlength="254"></label><label class="field">Perfil<select id="profile"><option value="trabajador">Trabajador</option><option value="practicante">Practicante</option></select></label><h2>Permisos individuales</h2><small>Desactivar un módulo también restringe sus operaciones. Practicante conserva sus límites base. Analytics, Laboratorio, Administración y Noah no se asignan aquí.</small><div id="permissions"></div><p class="warning">Checklist, Calendario, Contingencias y Repositorio: control de acceso en la interfaz; los archivos y enlaces públicos no se vuelven privados. Directorio deshabilitado también limita el predictor en otros módulos.</p><div class="row"><button type="submit" class="primary" id="save">Guardar</button><button type="button" id="reset">Enviar correo de contraseña</button><button type="button" id="status" class="danger">Suspender</button></div></form></section>
+<section id="history" class="panel" hidden><div class="row"><h2>Historial reciente</h2><button id="closeHistory">Cerrar</button></div><div id="events"></div></section></main><script src="./gestark-admin-v61.js"></script><script src="./gestark-auth.js?v=2026113050"></script><noscript>Gestark requiere JavaScript.</noscript></body></html>

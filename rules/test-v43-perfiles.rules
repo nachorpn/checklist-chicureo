@@ -1,0 +1,1231 @@
+/*
+ GESTARK v39 - REGLAS FIRESTORE
+
+ Incluye:
+ - Usuarios autorizados
+ - Laboratorio de pruebas
+ - Transferencias reales
+ - Nómina operativa
+ - Notificaciones push
+ - Directorio de clientes
+ - Nombre alternativo opcional
+ - Validación de teléfono y facturación
+ - Facturación flexible v26
+ - Respaldo de borradores escaneados
+ - v29: identidad opcional del cliente
+ - v29: RUT histórico en retiros
+ - v29: compatibilidad con clientes sin RUT
+ - v30: Gestark Gestiones
+ - Directorio: eliminacion exclusiva del administrador CIBC
+ - v31: papelera de Gestiones, restauracion y auditoria
+ - v32: Mis viajes - marcajes, cierre mensual, pagos y suscripciones Web Push
+ - v33: inicio oficial de Mis viajes el 01-12-2026
+ - v34: anulaciones, ventas diarias y metas mensuales
+ - v35: acumulado inicial de noviembre
+ - v36: reapertura controlada de gestiones finalizadas
+ - v37: optimizacion de validacion del calendario de Mis viajes
+ - v38: Gestion Noah AGCH; omision explicita de comunicacion y anulaciones humanas; conservar auditoria
+*/
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // FUNCIONES GENERALES DE SEGURIDAD
+    // ==========================================
+
+    function membershipPath() {
+      return /databases/$(database)/documents/authorized_users/$(request.auth.uid);
+    }
+
+    function member() {
+      return request.auth != null
+        && exists(membershipPath())
+        && get(membershipPath()).data.active == true;
+    }
+
+    function admin() {
+      return member()
+        && get(membershipPath()).data.role == 'admin';
+    }
+
+    function shortText(value, maxChars) {
+      return value is string
+        && value.size() >= 1
+        && value.size() <= maxChars;
+    }
+
+    function statusValue(value) {
+      return value in ['si', 'no'];
+    }
+
+    function orderStatus(value) {
+      return value in ['pendiente', 'cerrada'];
+    }
+
+    // Perfil restringido, asignado exclusivamente por un administrador de Firebase.
+    // Ausencia del campo conserva permisos V42. Solo el servicio administrativo lo modifica.
+    function moduleAccess(key) {
+      let p = get(membershipPath()).data;
+      return p.active == true && p.role in ['admin', 'user']
+        && !(key in p.get('deniedPermissions', []));
+    }
+    function actionAccess(key, action) {
+      let p = get(membershipPath()).data;
+      return p.active == true && p.role in ['admin', 'user']
+        && !(key in p.get('deniedPermissions', []))
+        && !(action in p.get('deniedPermissions', []));
+    }
+    function operationalGestionesProfile() {
+      let p = get(membershipPath()).data;
+      return p.active == true && p.role in ['admin', 'user']
+        && p.get('accessProfile', '') != 'practicante'
+        && !('gestiones' in p.get('deniedPermissions', []));
+    }
+
+    function noahAccount() {
+      return member() && get(membershipPath()).data.username == 'AGCH';
+    }
+
+    function gestarkClienteAutorizado() {
+      return member()
+        && get(membershipPath()).data.role in [
+          'admin', 'user'
+        ];
+    }
+
+    // ==========================================
+    // NOTIFICACIONES PUSH - CUENTA TÉCNICA
+    // ==========================================
+
+    function pushNotifier() {
+      return member()
+        && get(membershipPath()).data.role == 'notifier';
+    }
+
+    // ==========================================
+    // USUARIOS AUTORIZADOS
+    // ==========================================
+
+    match /authorized_users/{uid} {
+
+      allow get: if request.auth != null
+        && request.auth.uid == uid;
+
+      allow list, create, update, delete: if false;
+    }
+
+    // ==========================================
+    // LABORATORIO - TRANSFERENCIAS
+    // ==========================================
+
+    match /pilot_transfers/{id} {
+
+      allow read: if (request.auth != null && operationalGestionesProfile());
+
+      allow create: if (request.auth != null && operationalGestionesProfile())
+        && request.resource.data.keys().hasAll([
+          'name', 'amount', 'status',
+          'createdBy', 'operator',
+          'createdAt', 'schemaVersion'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'name', 'amount', 'status',
+          'createdBy', 'operator',
+          'createdAt', 'schemaVersion'
+        ])
+        && shortText(request.resource.data.name, 80)
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 999999999
+        && request.resource.data.status == 'no'
+        && request.resource.data.createdBy == request.auth.uid
+        && shortText(request.resource.data.operator, 30)
+        && request.resource.data.operator ==
+          get(membershipPath()).data.username
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.schemaVersion == 1;
+
+      allow update: if (request.auth != null && operationalGestionesProfile())
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'status', 'updatedAt', 'updatedBy'
+          ])
+        && statusValue(request.resource.data.status)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+
+      allow delete: if admin();
+    }
+
+    // ==========================================
+    // LABORATORIO - ENTREGAS CLIENTES
+    // ==========================================
+
+    match /pilot_orders/{of} {
+
+      allow read: if (request.auth != null && operationalGestionesProfile());
+
+      allow create: if (request.auth != null && operationalGestionesProfile())
+        && of.matches('^[0-9]{9}$')
+        && request.resource.data.keys().hasAll([
+          'of', 'client', 'status',
+          'createdBy', 'operator',
+          'createdAt', 'schemaVersion'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'of', 'client', 'status',
+          'createdBy', 'operator',
+          'createdAt', 'schemaVersion'
+        ])
+        && request.resource.data.of == of
+        && shortText(request.resource.data.client, 80)
+        && request.resource.data.status == 'pendiente'
+        && request.resource.data.createdBy == request.auth.uid
+        && shortText(request.resource.data.operator, 30)
+        && request.resource.data.operator ==
+          get(membershipPath()).data.username
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.schemaVersion == 1;
+
+      allow update: if (request.auth != null && operationalGestionesProfile())
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'status', 'updatedAt', 'updatedBy'
+          ])
+        && orderStatus(request.resource.data.status)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+
+      allow delete: if admin();
+    }
+
+    // ==========================================
+    // TRANSFERENCIAS REALES GESTARK
+    // ==========================================
+
+    match /gestark_transfers_v1/{transferId} {
+
+      function authorizedTransferUser() {
+        return member()
+          && get(membershipPath()).data.role in [
+            'admin', 'user'
+          ];
+      }
+
+      function validTransferDocument() {
+        return request.resource.data.keys().hasAll([
+          'client', 'amount', 'status',
+          'source', 'sourceKey', 'of', 'date',
+          'createdBy', 'createdByUsername',
+          'createdAt', 'updatedBy', 'updatedAt',
+          'schemaVersion'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'client', 'amount', 'status',
+          'source', 'sourceKey', 'of', 'date',
+          'createdBy', 'createdByUsername',
+          'createdAt', 'updatedBy', 'updatedAt',
+          'schemaVersion'
+        ])
+        && shortText(request.resource.data.client, 80)
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 999999999
+        && statusValue(request.resource.data.status)
+        && request.resource.data.source in [
+          'manual',
+          'import_manual',
+          'import_contingency'
+        ]
+        && request.resource.data.sourceKey is string
+        && request.resource.data.sourceKey.size() <= 80
+        && request.resource.data.of is string
+        && (
+          request.resource.data.of == ''
+          || request.resource.data.of.matches('^[0-9]{9}$')
+        )
+        && request.resource.data.date is string
+        && request.resource.data.date.matches(
+          '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+        )
+        && request.resource.data.createdBy is string
+        && request.resource.data.createdByUsername is string
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedBy is string
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.schemaVersion == 1;
+      }
+
+      // CONSULTAR TRANSFERENCIAS
+      allow read: if request.auth != null && moduleAccess('pagos');
+
+      // CREAR TRANSFERENCIAS
+      allow create: if request.auth != null && actionAccess('pagos','pagosCrear')
+        && validTransferDocument()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdByUsername ==
+          get(membershipPath()).data.username
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // MODIFICAR TRANSFERENCIAS
+      allow update: if request.auth != null && actionAccess('pagos','pagosEditar')
+        && validTransferDocument()
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'client',
+            'amount',
+            'date',
+            'status',
+            'updatedBy',
+            'updatedAt'
+          ]);
+
+      // ELIMINAR TRANSFERENCIAS
+      allow delete: if request.auth != null && actionAccess('pagos','pagosEliminar');
+    }
+
+    // ==========================================
+    // NUEVO v29: IDENTIDAD OPCIONAL DEL CLIENTE
+    // ==========================================
+
+    // Los clientes seleccionados mediante el predictor
+    // conservan su identificador, RUT y alias.
+    //
+    // Los clientes ingresados manualmente pueden
+    // omitir completamente el campo clientRef.
+    //
+    // Compatible con retiros y borradores históricos.
+
+    function validOptionalClientRef(data) {
+      return !('clientRef' in data) || (
+        data.clientRef is map
+        && data.clientRef.keys().hasAll([
+          'id', 'rut'
+        ])
+        && data.clientRef.keys().hasOnly([
+          'id', 'rut', 'alias'
+        ])
+        && data.clientRef.id is string
+        && data.clientRef.id.matches(
+          '^[0-9]{1,8}-[0-9K]$'
+        )
+        && data.clientRef.rut is string
+        && data.clientRef.rut.size() <= 12
+        && data.clientRef.rut.matches(
+          '^[0-9]{1,3}([.][0-9]{3}){0,2}-[0-9K]$'
+        )
+        && data.clientRef.rut.replace('[.]', '')
+          == data.clientRef.id
+        && data.clientRef.get('alias', '') is string
+        && data.clientRef.get('alias', '').size() <= 100
+      );
+    }
+
+    // ==========================================
+    // NÓMINA OPERATIVA - FIREBASE
+    // ==========================================
+
+    match /gestark_client_deliveries_v1/{rosterId} {
+
+      // Los trabajadores consultan la nómina.
+      // La cuenta técnica consulta las O.F.
+      // pendientes para enviar notificaciones.
+
+      allow get, list: if (request.auth != null && moduleAccess('entregas'))
+        || pushNotifier();
+
+      // CREAR UN RETIRO
+      allow create: if (request.auth != null && moduleAccess('entregas'))
+        && rosterId.matches('^[a-zA-Z0-9_-]{5,100}$')
+        && request.resource.data.keys().hasAll([
+          'id', 'client', 'at', 'user', 'operator',
+          'orders', 'closures', 'deleted',
+          'schemaVersion', 'createdBy', 'createdAt',
+          'updatedBy', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'client', 'at', 'user', 'operator',
+          'orders', 'closures', 'deleted',
+          'schemaVersion', 'createdBy', 'createdAt',
+          'updatedBy', 'updatedAt', 'clientRef'
+        ])
+
+        // v29: Identidad opcional del Directorio.
+        && validOptionalClientRef(request.resource.data)
+
+        && request.resource.data.id == rosterId
+        && shortText(request.resource.data.client, 80)
+        && request.resource.data.at is number
+        && request.resource.data.user is string
+        && request.resource.data.operator is string
+        && request.resource.data.orders is list
+        && request.resource.data.orders.size() > 0
+        && request.resource.data.orders.size() <= 500
+        && request.resource.data.closures is map
+        && request.resource.data.deleted == false
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // MODIFICAR ESTADOS O ELIMINAR O.F.
+      // Se conserva la identidad histórica del cliente.
+
+      allow update: if (request.auth != null && moduleAccess('entregas'))
+        && resource.data.deleted == false
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'orders',
+            'closures',
+            'deleted',
+            'updatedBy',
+            'updatedAt'
+          ])
+        && request.resource.data.orders is list
+        && request.resource.data.orders.size() <= 500
+        && request.resource.data.closures is map
+        && request.resource.data.deleted is bool
+        && request.resource.data.deleted ==
+          (request.resource.data.orders.size() == 0)
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+
+      // Conserva las eliminaciones lógicas.
+      allow delete: if false;
+    }
+
+    // ==========================================
+    // NOTIFICACIONES PUSH - DISPOSITIVOS
+    // ==========================================
+
+    match /gestark_push_subscriptions_v1/{subscriptionId} {
+
+      function ownPushId() {
+        return request.auth != null
+          && subscriptionId.matches(
+            '^push_' + request.auth.uid + '_[a-f0-9]{40}$'
+          );
+      }
+
+      function validPushRecord() {
+        return request.resource.data.keys().hasAll([
+          'uid', 'endpoint', 'p256dh', 'auth',
+          'checklistEnabled', 'ordersEnabled',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'endpoint', 'p256dh', 'auth',
+          'checklistEnabled', 'ordersEnabled',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.endpoint is string
+        && request.resource.data.endpoint.size() >= 20
+        && request.resource.data.endpoint.size() <= 2048
+        && request.resource.data.endpoint.matches('^https://.+')
+        && request.resource.data.p256dh is string
+        && request.resource.data.p256dh.size() >= 20
+        && request.resource.data.p256dh.size() <= 256
+        && request.resource.data.auth is string
+        && request.resource.data.auth.size() >= 12
+        && request.resource.data.auth.size() <= 256
+        && request.resource.data.checklistEnabled is bool
+        && request.resource.data.ordersEnabled is bool
+        && request.resource.data.updatedAt == request.time;
+      }
+
+      // La cuenta técnica lee las suscripciones.
+      // Cada usuario consulta únicamente la propia.
+
+      allow get: if pushNotifier()
+        || (member() && ownPushId());
+
+      allow list: if pushNotifier();
+
+      // REGISTRAR DISPOSITIVO
+      allow create: if member()
+        && get(membershipPath()).data.role in [
+          'admin', 'user'
+        ]
+        && ownPushId()
+        && validPushRecord()
+        && request.resource.data.createdAt == request.time;
+
+      // MODIFICAR PREFERENCIAS PUSH
+      allow update: if member()
+        && ownPushId()
+        && get(membershipPath()).data.role in [
+          'admin', 'user'
+        ]
+        && resource.data.uid == request.auth.uid
+        && validPushRecord()
+        && request.resource.data.createdAt ==
+          resource.data.createdAt
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'endpoint',
+            'p256dh',
+            'auth',
+            'checklistEnabled',
+            'ordersEnabled',
+            'updatedAt'
+          ]);
+
+      // ELIMINAR SUSCRIPCIÓN PROPIA
+      allow delete: if member()
+        && ownPushId()
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // ==========================================
+    // DIRECTORIO DE CLIENTES - FIREBASE
+    // ==========================================
+
+    match /gestark_directorio_clientes_v1/{contactId} {
+
+      // Permite facturacion = null cuando
+      // el cliente no requiere factura.
+      // v26: Razón social y giro obligatorios.
+      // RUT, dirección, comuna y correo opcionales.
+
+      function validInvoice(invoice) {
+        return invoice == null || (
+          invoice is map
+          && invoice.keys().hasAll([
+            'razonSocial', 'giro'
+          ])
+          && invoice.keys().hasOnly([
+            'razonSocial', 'rut', 'giro',
+            'direccion', 'comuna', 'correo'
+          ])
+          && shortText(invoice.razonSocial, 120)
+          && shortText(invoice.giro, 120)
+
+          // RUT de facturación opcional.
+          && invoice.get('rut', '') is string
+          && invoice.get('rut', '').size() <= 12
+          && (
+            invoice.get('rut', '') == ''
+            || invoice.get('rut', '').matches(
+              '^[0-9]{1,3}([.][0-9]{3}){0,2}-[0-9K]$'
+            )
+          )
+
+          // Dirección y comuna opcionales.
+          && invoice.get('direccion', '') is string
+          && invoice.get('direccion', '').size() <= 180
+          && invoice.get('comuna', '') is string
+          && invoice.get('comuna', '').size() <= 100
+
+          // Correo de facturación opcional.
+          && invoice.get('correo', '') is string
+          && invoice.get('correo', '').size() <= 180
+          && (
+            invoice.get('correo', '') == ''
+            || invoice.get('correo', '').matches(
+              '^[^@ ]+@[^@ ]+[.][^@ ]+$'
+            )
+          )
+        );
+      }
+
+      function validContact() {
+        return request.resource.data.keys().hasAll([
+          'nombre',
+          'rut',
+          'telefono',
+          'facturacion',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'nombre',
+          'nombreAlternativo',
+          'rut',
+          'telefono',
+          'facturacion',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && shortText(
+          request.resource.data.nombre, 100
+        )
+
+        // Nombre alternativo opcional.
+        // Compatible con contactos anteriores.
+        && (
+          !request.resource.data.keys().hasAny([
+            'nombreAlternativo'
+          ])
+          || (
+            request.resource.data.nombreAlternativo is string
+            && request.resource.data.nombreAlternativo.size() <= 100
+          )
+        )
+
+        // RUT del cliente.
+        && request.resource.data.rut is string
+        && request.resource.data.rut.size() <= 12
+        && request.resource.data.rut.matches(
+          '^[0-9]{1,3}([.][0-9]{3}){0,2}-[0-9K]$'
+        )
+
+        // Teléfono normalizado por la aplicación.
+        && request.resource.data.telefono is string
+        && request.resource.data.telefono.matches(
+          '^[+]56 9 [0-9]{8}$'
+        )
+
+        && validInvoice(
+          request.resource.data.facturacion
+        )
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      }
+
+      // CONSULTAR DIRECTORIO
+      allow get, list: if (request.auth != null && moduleAccess('directorio'));
+
+      // CREAR CONTACTO
+      allow create: if (request.auth != null && moduleAccess('directorio'))
+        && contactId.matches('^[0-9]{1,8}-[0-9K]$')
+        && validContact();
+
+      // EDITAR CONTACTO
+      allow update: if (request.auth != null && moduleAccess('directorio'))
+        && contactId.matches('^[0-9]{1,8}-[0-9K]$')
+        && validContact()
+        && request.resource.data.createdAt ==
+          resource.data.createdAt;
+
+      // ELIMINAR CONTACTO: exclusivamente administrador CIBC
+      allow delete: if admin()
+        && get(membershipPath()).data.username == 'CIBC';
+    }
+
+    // ==========================================
+    // BORRADORES DE ESCANEOS
+    // v24 + COMPATIBILIDAD v29
+    // ==========================================
+
+    match /gestark_client_scan_drafts_v1/{draftId} {
+
+      // Valida los borradores antes de guardarlos.
+      function validDraft() {
+        return request.resource.data.keys().hasAll([
+          'ownerUid', 'username', 'operator', 'client',
+          'orders', 'state', 'entryId', 'deviceId',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'username', 'operator', 'client',
+          'orders', 'state', 'entryId', 'deviceId',
+          'updatedAt', 'clientRef'
+        ])
+
+        // v29: Respalda la identidad del cliente.
+        // No es obligatoria para retiros manuales.
+        && validOptionalClientRef(request.resource.data)
+
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.username is string
+        && request.resource.data.username.size() > 0
+        && request.resource.data.username.size() <= 32
+        && request.resource.data.operator is string
+        && request.resource.data.operator.size() > 0
+        && request.resource.data.operator.size() <= 70
+        && request.resource.data.client is string
+        && request.resource.data.client.size() > 0
+        && request.resource.data.client.size() <= 80
+        && request.resource.data.orders is list
+        && request.resource.data.orders.size() > 0
+        && request.resource.data.orders.size() <= 500
+        && request.resource.data.state in [
+          'active', 'awaiting-cloud'
+        ]
+        && request.resource.data.entryId is string
+        && request.resource.data.entryId.size() <= 100
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.size() >= 8
+        && request.resource.data.deviceId.size() <= 100
+        && request.resource.data.updatedAt == request.time;
+      }
+
+      // El administrador puede consultar todos
+      // los borradores sin finalizar.
+      // Los trabajadores solo consultan los propios.
+
+      allow get, list: if (request.auth != null && moduleAccess('entregas'))
+        && (
+          admin()
+          || resource.data.ownerUid == request.auth.uid
+        );
+
+      // Cada trabajador crea sus propios borradores.
+      allow create: if (request.auth != null && moduleAccess('entregas'))
+        && draftId.matches(
+          '^' + request.auth.uid + '_[A-Za-z0-9_-]{8,100}$'
+        )
+        && validDraft();
+
+      // Solo el propietario puede modificarlos.
+      allow update: if (request.auth != null && moduleAccess('entregas'))
+        && resource.data.ownerUid == request.auth.uid
+        && draftId.matches(
+          '^' + request.auth.uid + '_[A-Za-z0-9_-]{8,100}$'
+        )
+        && validDraft();
+
+      // Solo el propietario puede eliminarlos.
+      // Gestark debe comprobar primero que el
+      // retiro finalizado existe en el historial.
+
+      allow delete: if (request.auth != null && moduleAccess('entregas'))
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // GESTARK GESTIONES V1 — insertar dentro de match /databases/{database}/documents.
+    // Reutiliza la función (request.auth != null && moduleAccess('entregas')) de las reglas v29.
+    match /gestark_gestiones_v1/{caseId} {
+      function bounded(v, n) { return v is string && v.size() <= n; }
+      function flags(d) {
+        return d.dls is bool && d.mail is bool && d.managed is bool
+          && d.notified is bool && d.verified is bool && d.cancelled is bool
+          && d.contingency is bool && d.ticketSaved is bool && d.dataRequested is bool
+          && d.ticketClosed is bool && d.newOfConfirmed is bool
+          && d.responseInitialized is bool && d.initialSent is bool;
+      }
+      function cancellationPath(d) {
+        return /databases/$(database)/documents/gestark_anulaciones_v1/$(d.of);
+      }
+      function cancellationQueued(d) {
+        return d.cancelled || (existsAfter(cancellationPath(d)) && getAfter(cancellationPath(d)).data.of == d.of && getAfter(cancellationPath(d)).data.replacement == d.replacement);
+      }
+      // La omision no es una confirmacion de envio. Solo aplica a dos flujos.
+      function validNoahOmission(d) {
+        return !('noahOmitted' in d) || (d.noahOmitted == true
+          && d.source == 'normal' && d.type in ['Sacar a reparto','Modificación de datos']
+          && d.state >= 2 && d.managed && d.dls && d.ticketSaved
+          && d.ticket.size() > 0 && d.notified == false
+          && (d.state != 3 || (d.verified && d.result.size() > 0)));
+      }
+      function noahAudit(old, n) {
+        let event = n.history[n.history.size() - 1];
+        return n.history.size() == old.history.size() + 1
+          && n.history == old.history.concat([event])
+          && event is map && event.keys().hasOnly(['from','to','at','actions','actor'])
+          && event.keys().hasAll(['from','to','at','actions','actor'])
+          && event.from == old.type && event.to == old.type
+          && event.actor == 'AGCH' && event.at is int && event.at > 0
+          && event.actions == 'Gestión Noah: comunicación omitida; cliente no notificado.';
+      }
+      function noahChange(old, n) {
+        let before = old.get('noahOmitted', false);
+        let after = n.get('noahOmitted', false);
+        return (!noahAccount() || n.cancelled == old.cancelled)
+          && (!before || n.history == old.history
+            || (n.state == 0 && n.history.size() == old.history.size() + 1
+              && n.history == old.history.concat([n.history[n.history.size() - 1]])))
+          && (before == after
+            || (after == true && noahAccount() && old.state == 1 && n.state == 2
+              && old.notified == false && n.verified == false
+              && n.diff(old).affectedKeys().hasOnly(['state','verified','history','noahOmitted'])
+              && noahAudit(old, n))
+            || (before == true && after == false
+              && (n.notified == true || (n.state == 0 && n.managed == false))));
+      }
+      function validCase(d) {
+        return d is map && d.keys().hasAll(['id','of','name','type','source','note','phone','rut','ticket','replacement','destination','destinationPhone','result','state','createdAt','dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent','history'])
+          && d.keys().hasOnly(['id','of','name','type','source','note','phone','rut','ticket','replacement','destination','destinationPhone','result','state','createdAt','dls','mail','managed','notified','verified','cancelled','contingency','ticketSaved','dataRequested','ticketClosed','newOfConfirmed','responseInitialized','initialSent','history','noahOmitted'])
+          && d.id is int && d.id > 0 && d.id <= 281474976710656
+          && d.of is string && d.of.matches('^[0-9]{9}$')
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+          && d.source in ['normal','topdesk']
+          && ((d.source == 'normal' && d.type in ['Reemplazo de orden','Redestinación','Corregir comuna dentro de Santiago','Traer de Colina','Sacar a reparto','Recuperación de rezago','Modificación de datos','Devolución a origen','Seguimiento de encomienda','Otro requerimiento'])
+            || (d.source == 'topdesk' && d.type in ['Reemplazo de orden','Cambio de datos destinatario / Sacar a reparto'] && d.ticket.size() > 0))
+          && bounded(d.note, 1000) && bounded(d.phone, 20) && bounded(d.rut, 16)
+          && bounded(d.ticket, 80) && bounded(d.replacement, 9)
+          && bounded(d.destination, 100) && bounded(d.destinationPhone, 20)
+          && bounded(d.result, 1000) && d.state is int && d.state >= 0 && d.state <= 3
+          && d.createdAt is int && d.createdAt > 0 && d.history is list && d.history.size() <= 100
+          && flags(d) && validNoahOmission(d)
+          && (d.state != 3 || (d.source == 'topdesk'
+              ? (d.managed && d.ticketClosed && (d.type != 'Reemplazo de orden' || (d.newOfConfirmed && d.mail && d.verified && cancellationQueued(d))))
+              : (d.managed && (d.notified || d.get('noahOmitted', false)) && (d.type in ['Traer de Colina','Recuperación de rezago'] || d.verified) && (d.type != 'Reemplazo de orden' || (d.mail && cancellationQueued(d))))))
+          && (d.state != 3 || d.type != 'Reemplazo de orden' || (d.replacement.matches('^[0-9]{9}$') && d.replacement != d.of));
+      }
+      function envelope() {
+        let v = request.resource.data;
+        return v.keys().hasOnly(['data','revision','createdBy','updatedBy','updatedAt'])
+          && v.keys().hasAll(['data','revision','createdBy','updatedBy','updatedAt'])
+          && v.revision is int && v.createdBy is string
+          && v.updatedBy == request.auth.uid && v.updatedAt == request.time && validCase(v.data);
+      }
+      allow read: if (request.auth != null && operationalGestionesProfile());
+      function trashPath() {
+        return /databases/$(database)/documents/gestark_gestiones_papelera_v1/$(caseId);
+      }
+      function restoring() {
+        let t = get(trashPath()).data;
+        return t.deleted == true && getAfter(trashPath()).data.deleted == false
+          && request.resource.data == {
+            'data': t.original.data,
+            'revision': t.original.revision + 1,
+            'createdBy': t.original.createdBy,
+            'updatedBy': request.auth.uid,
+            'updatedAt': request.time
+          };
+      }
+      allow create: if ((request.auth != null && operationalGestionesProfile()) && envelope()
+        && !exists(trashPath())
+        && request.resource.data.revision == 1 && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.data.state == 0
+        && !request.resource.data.data.get('noahOmitted', false)
+        && (!noahAccount() || request.resource.data.data.cancelled == false))
+        || (admin() && exists(trashPath()) && restoring());
+      allow update: if (request.auth != null && operationalGestionesProfile()) && envelope()
+        && resource.data.data.state < 3
+        && noahChange(resource.data.data, request.resource.data.data)
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.data.id == resource.data.data.id
+        && request.resource.data.data.of == resource.data.data.of
+        && request.resource.data.data.source == resource.data.data.source
+        && request.resource.data.data.createdAt == resource.data.data.createdAt;
+      // V36: reapertura controlada de expedientes finalizados.
+      // Se conserva la regla de actualizacion normal y el historial anterior.
+      function reopenAudit(old, n) {
+        let event = n.history[n.history.size() - 1];
+        return n.history.size() == old.history.size() + 1
+          && n.history.size() <= 100
+          && n.history == old.history.concat([event])
+          && event is map
+          && event.keys().hasAll(['from','to','at','actions','actor'])
+          && event.keys().hasOnly(['from','to','at','actions','actor'])
+          && event.from == old.type && event.to == old.type
+          && event.actor == get(membershipPath()).data.username
+          && event.at is int && event.at > 0
+          && event.actions is string
+          && event.actions.size() <= 6000
+          && event.actions.matches('(?s)Reapertura: .+');
+      }
+      function allowedReopen() {
+        let old = resource.data.data;
+        let n = request.resource.data.data;
+        return old.state == 3
+          && reopenAudit(old, n)
+          && (old.type == 'Reemplazo de orden'
+            ? (n.state == 2 && n.verified == false
+              && n.diff(old).affectedKeys().hasOnly(['state','verified','history']))
+            : (n.state == 0 && n.managed == false
+              && n.notified == false && n.verified == false
+              && (old.source == 'topdesk' ? n.ticketClosed == false : n.ticketClosed == old.ticketClosed)
+              && n.diff(old).affectedKeys().hasOnly(['state','managed','notified','verified','ticketClosed','history','noahOmitted'])));
+      }
+      // La fecha de auditoria del cliente se conserva en history;
+      // updatedAt y updatedBy se verifican mediante envelope().
+      allow update: if (request.auth != null && operationalGestionesProfile()) && envelope()
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.createdBy == resource.data.createdBy
+        && noahChange(resource.data.data, request.resource.data.data)
+        && allowedReopen();
+
+      allow delete: if admin() && existsAfter(trashPath())
+        && getAfter(trashPath()).data.deleted == true
+        && getAfter(trashPath()).data.original == resource.data
+        && getAfter(trashPath()).data.actionBy == request.auth.uid
+        && getAfter(trashPath()).data.actionAt == request.time;
+    }
+
+    // GESTARK GESTIONES · PAPELERA Y AUDITORIA. Traslado/restauracion atomicos.
+    // El historial conserva los eventos anteriores y no puede borrarse por el cliente.
+    match /gestark_gestiones_papelera_v1/{caseId} {
+      function livePath() {
+        return /databases/$(database)/documents/gestark_gestiones_v1/$(caseId);
+      }
+      function validEvent() {
+        let n = request.resource.data;
+        return n.keys().hasAll(['original','deleted','actionBy','actionAt','history'])
+          && n.keys().hasOnly(['original','deleted','actionBy','actionAt','history'])
+          && n.original is map && n.deleted is bool
+          && n.actionBy == request.auth.uid && n.actionAt == request.time
+          && n.history is list;
+      }
+      function movesToTrash() {
+        return request.resource.data.deleted == true
+          && exists(livePath()) && !existsAfter(livePath())
+          && request.resource.data.original == get(livePath()).data;
+      }
+      function movesToLive() {
+        let old = resource.data;
+        return old.deleted == true && request.resource.data.deleted == false
+          && request.resource.data.original == old.original
+          && !exists(livePath()) && existsAfter(livePath())
+          && getAfter(livePath()).data == {
+            'data': old.original.data,
+            'revision': old.original.revision + 1,
+            'createdBy': old.original.createdBy,
+            'updatedBy': request.auth.uid,
+            'updatedAt': request.time
+          };
+      }
+      function appendsEvent() {
+        let old = resource.data;
+        return request.resource.data.history == old.history.concat([{
+          'deleted': old.deleted, 'by': old.actionBy, 'at': old.actionAt
+        }]);
+      }
+      allow get, list: if admin();
+      allow create: if admin() && validEvent()
+        && request.resource.data.history == [] && movesToTrash();
+      allow update: if admin() && validEvent() && appendsEvent()
+        && ((resource.data.deleted == false && movesToTrash()) || movesToLive());
+      allow delete: if false;
+    }
+
+    // ==========================================
+    // MIS VIAJES V1 - marcajes, cierre y pagos
+    // Periodo inicial: 01-12-2026 hasta 31-12-2027.
+    // Calendario nacional RM; no incluye feriados bancarios ni regionales ajenos.
+    // ==========================================
+    function viajesAdmin() {
+      return admin() && get(membershipPath()).data.username == 'CIBC';
+    }
+    function viajesActor() {
+      return viajesAdmin() || (gestarkClienteAutorizado()
+        && get(membershipPath()).data.username == 'SCMN');
+    }
+    match /gestark_viajes_meses_v1/{monthId} {
+      function eligibleTripDays() {
+        // Evalua solo el mes solicitado, sin construir el calendario completo.
+        return monthId == '2026-12' ? ['1', '2', '3', '4', '5', '7', '9', '10', '11', '12', '14', '15', '16', '17', '18', '19', '21', '22', '23', '24', '26', '28', '29', '30', '31']
+          : monthId == '2027-01' ? ['2', '4', '5', '6', '7', '8', '9', '11', '12', '13', '14', '15', '16', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '29', '30']
+          : monthId == '2027-02' ? ['1', '2', '3', '4', '5', '6', '8', '9', '10', '11', '12', '13', '15', '16', '17', '18', '19', '20', '22', '23', '24', '25', '26', '27']
+          : monthId == '2027-03' ? ['1', '2', '3', '4', '5', '6', '8', '9', '10', '11', '12', '13', '15', '16', '17', '18', '19', '20', '22', '23', '24', '25', '29', '30', '31']
+          : monthId == '2027-04' ? ['1', '2', '3', '5', '6', '7', '8', '9', '10', '12', '13', '14', '15', '16', '17', '19', '20', '21', '22', '23', '24', '26', '27', '28', '29', '30']
+          : monthId == '2027-05' ? ['3', '4', '5', '6', '7', '8', '10', '11', '12', '13', '14', '15', '17', '18', '19', '20', '22', '24', '25', '26', '27', '28', '29', '31']
+          : monthId == '2027-06' ? ['1', '2', '3', '4', '5', '7', '8', '9', '10', '11', '12', '14', '15', '16', '17', '18', '19', '22', '23', '24', '25', '26', '29', '30']
+          : monthId == '2027-07' ? ['1', '2', '3', '5', '6', '7', '8', '9', '10', '12', '13', '14', '15', '17', '19', '20', '21', '22', '23', '24', '26', '27', '28', '29', '30', '31']
+          : monthId == '2027-08' ? ['2', '3', '4', '5', '6', '7', '9', '10', '11', '12', '13', '14', '16', '17', '18', '19', '20', '21', '23', '24', '25', '26', '27', '28', '30', '31']
+          : monthId == '2027-09' ? ['1', '2', '3', '4', '6', '7', '8', '9', '10', '11', '13', '14', '15', '16', '20', '21', '22', '23', '24', '25', '27', '28', '29', '30']
+          : monthId == '2027-10' ? ['1', '2', '4', '5', '6', '7', '8', '9', '12', '13', '14', '15', '16', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '29', '30']
+          : monthId == '2027-11' ? ['2', '3', '4', '5', '6', '8', '9', '10', '11', '12', '13', '15', '16', '17', '18', '19', '20', '22', '23', '24', '25', '26', '27', '29', '30']
+          : monthId == '2027-12' ? ['1', '2', '3', '4', '6', '7', '9', '10', '11', '13', '14', '15', '16', '17', '18', '20', '21', '22', '23', '24', '27', '28', '29', '30', '31']
+          : [];
+      }
+      function ida(v) { return v in [1,3] ? 1 : 0; }
+      function vuelta(v) { return v in [2,3] ? 1 : 0; }
+      function validDate(n, eligible) {
+        return n.year is int && n.month is int && n.day is int
+          && n.month >= 1 && n.month <= 12 && n.day >= 1 && n.day <= 31
+          && monthId == string(n.year) + '-' + (n.month < 10 ? '0' : '') + string(n.month)
+          && eligible.hasAny([string(n.day)])
+          // Hora de medianoche de Santiago para el calendario inicial 2026-2027.
+          && request.time >= timestamp.date(n.year,n.month,n.day) + duration.value(
+            (n.year == 2026 || n.month <= 3 || (n.month == 4 && n.day <= 3)
+              || n.month >= 10 || (n.month == 9 && n.day >= 5)) ? 3 : 4, 'h');
+      }
+      function validEnvelope(n) {
+        let eligible = eligibleTripDays();
+        return n.keys().hasAll(['year','month','day','marks','ida','vuelta','total','closed','closedAt','paidAt','paidBy','revision','updatedAt','updatedBy'])
+          && n.keys().hasOnly(['year','month','day','marks','ida','vuelta','total','closed','closedAt','paidAt','paidBy','revision','updatedAt','updatedBy'])
+          && validDate(n, eligible) && n.marks is map
+          && n.marks.keys().hasOnly(eligible)
+          && n.ida is int && n.ida >= 0 && n.ida <= n.marks.size()
+          && n.vuelta is int && n.vuelta >= 0 && n.vuelta <= n.marks.size()
+          && n.total == 1300 * (n.ida + n.vuelta)
+          && n.closed == n.marks.keys().hasAll(eligible)
+          && (n.closed ? n.closedAt == request.time : n.closedAt == null)
+          && n.paidAt == null && n.paidBy == null
+          && n.revision is int && n.updatedAt == request.time
+          && n.updatedBy == request.auth.uid;
+      }
+      function validEntry(n, old) {
+        let key = string(n.day);
+        let oldMarks = old.get('marks', {});
+        let previous = oldMarks.get(key, {'trip': 0, 'history': []});
+        let entry = n.marks[key];
+        return n.marks.keys().hasAll(oldMarks.keys())
+          && n.marks.diff(oldMarks).affectedKeys().hasOnly([key])
+          && entry is map && entry.keys().hasAll(['trip','by','at','history'])
+          && entry.keys().hasOnly(['trip','by','at','history'])
+          && entry.trip is int && entry.trip in [0,1,2,3]
+          && entry.by == request.auth.uid && entry.at == request.time
+          && entry.history is list && entry.history.size() <= 50
+          && (key in oldMarks
+            ? (entry.trip != previous.trip && entry.history == previous.history.concat([
+                {'trip':previous.trip,'by':previous.by,'at':previous.at}]))
+            : entry.history == [])
+          && n.ida == old.get('ida',0) - ida(previous.trip) + ida(entry.trip)
+          && n.vuelta == old.get('vuelta',0) - vuelta(previous.trip) + vuelta(entry.trip)
+          && n.revision == old.get('revision',0) + 1;
+      }
+      // La cuenta tecnica solo puede consultar meses por ID para recordatorios.
+      allow get: if viajesActor() || pushNotifier();
+      allow list: if viajesActor();
+      allow create: if viajesActor() && validEnvelope(request.resource.data)
+        && validEntry(request.resource.data, {});
+      allow update: if (viajesActor() && resource.data.closed == false
+        && validEnvelope(request.resource.data)
+        && validEntry(request.resource.data, resource.data))
+        || (viajesAdmin() && resource.data.closed == true && resource.data.paidAt == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidAt','paidBy'])
+          && request.resource.data.paidAt == request.time
+          && request.resource.data.paidBy == request.auth.uid);
+      allow delete: if false;
+    }
+
+    // Mis viajes - suscripciones Web Push separadas de Gestark.
+    match /gestark_viajes_push_v1/{subId} {
+      function ownSub() {
+        return viajesActor() && subId.matches('^trip_' + request.auth.uid + '_[a-f0-9]{64}$');
+      }
+      function validSub() {
+        let n = request.resource.data;
+        return n.keys().hasAll(['uid','username','endpoint','p256dh','auth','updatedAt'])
+          && n.keys().hasOnly(['uid','username','endpoint','p256dh','auth','updatedAt'])
+          && n.uid == request.auth.uid && n.username == get(membershipPath()).data.username
+          && n.endpoint is string && n.endpoint.size() >= 20 && n.endpoint.size() <= 2048
+          && n.endpoint.matches('^https://.+')
+          && n.p256dh is string && n.p256dh.size() >= 20 && n.p256dh.size() <= 256
+          && n.auth is string && n.auth.size() >= 12 && n.auth.size() <= 256
+          && n.updatedAt == request.time;
+      }
+      allow get: if ownSub() || pushNotifier();
+      allow list: if pushNotifier();
+      allow create, update: if ownSub() && validSub();
+      allow delete: if ownSub() && resource.data.uid == request.auth.uid;
+    }
+
+    // ==========================================
+    // BLOQUEAR ACCESOS NO AUTORIZADOS
+    // ==========================================
+
+    // V34: cola única por OF original, conservada aunque se archive la gestión.
+    match /gestark_anulaciones_v1/{of} {
+      function sourcePath(c) {
+        return /databases/$(database)/documents/gestark_gestiones_v1/$(c.caseId);
+      }
+      function validNew(c) {
+        let p = sourcePath(c);
+        let old = get(p).data.data;
+        let n = getAfter(p).data.data;
+        return c.keys().hasOnly(['of','replacement','caseId','name','status','createdAt','createdBy','cancelledAt','cancelledBy','cancelledUsername'])
+          && of.matches('^[0-9]{9}$') && c.of == of
+          && c.caseId is string && c.caseId.matches('^[0-9]{1,15}$')
+          && old.state < 3 && old.of == of && n.state == 3 && n.type == 'Reemplazo de orden'
+          && string(n.id) == c.caseId
+          && n.verified == true && n.cancelled == false
+          && n.of == of && c.replacement == n.replacement && c.name == n.name
+          && c.status == 'pendiente' && c.createdAt == request.time
+          && c.createdBy == request.auth.uid && c.cancelledAt == null
+          && c.cancelledBy == '' && c.cancelledUsername == '';
+      }
+      allow read: if (request.auth != null && operationalGestionesProfile());
+      allow create: if (request.auth != null && operationalGestionesProfile()) && validNew(request.resource.data);
+      allow update: if (request.auth != null && operationalGestionesProfile()) && !noahAccount()
+        && resource.data.status == 'pendiente'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelledAt','cancelledBy','cancelledUsername'])
+        && request.resource.data.status == 'anulada'
+        && request.resource.data.cancelledAt == request.time
+        && request.resource.data.cancelledBy == request.auth.uid
+        && request.resource.data.cancelledUsername == get(membershipPath()).data.username;
+      allow delete: if false;
+    }
+
+    // V34: una venta por día, historial inmutable de correcciones.
+    match /gestark_ventas_diarias_v1/{day} {
+      // Chile continental: tolerar los dos desfases UTC posibles (3 y 4 horas).
+      // La aplicación usa la zona America/Santiago exacta. El servidor limita
+      // altas al día actual o días anteriores del mes vigente; conserva el margen horario previo.
+      function twoDigits(n) { return (n < 10 ? '0' : '') + string(n); }
+      function monthAt(t) { return string(t.year()) + '-' + twoDigits(t.month()); }
+      function dayAt(t) { return monthAt(t) + '-' + twoDigits(t.day()); }
+      function localDay() {
+        return day == dayAt(request.time - duration.value(3, 'h'))
+          || day == dayAt(request.time - duration.value(4, 'h'));
+      }
+      function localMonth(m) {
+        return m == monthAt(request.time - duration.value(3, 'h'))
+          || m == monthAt(request.time - duration.value(4, 'h'));
+      }
+      // V40: ampliar solo las altas retroactivas. Ambos desfases deben
+      // coincidir en mes y considerar la fecha estrictamente anterior.
+      // localDay conserva la tolerancia histórica de cambio de día.
+      function priorSaleDay(n) {
+        let a = request.time - duration.value(3, 'h');
+        let b = request.time - duration.value(4, 'h');
+        let d = int(day.split('-')[2]);
+        return n.month == monthAt(a) && n.month == monthAt(b)
+          && d < a.day() && d < b.day();
+      }
+      function validSale(n) {
+        return n.keys().hasOnly(['day','month','sale','orders','revision','createdAt','createdBy','updatedAt','updatedBy','username','history'])
+          && n.day == day && day.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+          && n.month is string && n.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+          && day.matches('^' + n.month + '-[0-9]{2}$')
+          && n.sale is int && n.sale >= 0 && n.sale <= 1000000000
+          && n.orders is int && n.orders >= 0 && n.orders <= 100000
+          && n.revision is int && n.history is list && n.history.size() <= 100
+          && n.updatedAt == request.time && n.updatedBy == request.auth.uid
+          && n.username == get(membershipPath()).data.username;
+      }
+      allow read: if request.auth != null && moduleAccess('ventas');
+      allow create: if request.auth != null && actionAccess('ventas','ventasCrear') && validSale(request.resource.data)
+        && (localDay() || priorSaleDay(request.resource.data))
+        && request.resource.data.revision == 1 && request.resource.data.history == []
+        && request.resource.data.createdAt == request.time && request.resource.data.createdBy == request.auth.uid;
+      allow update: if request.auth != null && actionAccess('ventas','ventasEditar') && validSale(request.resource.data)
+        && localMonth(request.resource.data.month)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.revision == resource.data.revision + 1
+        && (request.resource.data.sale != resource.data.sale || request.resource.data.orders != resource.data.orders)
+        && request.resource.data.history == resource.data.history.concat([{
+          'sale': resource.data.sale, 'orders': resource.data.orders, 'updatedAt': resource.data.updatedAt,
+          'updatedBy': resource.data.updatedBy, 'username': resource.data.username
+        }]);
+      allow delete: if false;
+    }
+    match /gestark_metas_mensuales_v1/{month} {
+      allow read: if (request.auth != null && moduleAccess('ventas'));
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['month','target','updatedAt','updatedBy'])
+        && month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') && request.resource.data.month == month
+        && request.resource.data.target is int && request.resource.data.target > 0 && request.resource.data.target <= 100000000000
+        && request.resource.data.updatedAt == request.time && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // V35: acumulado excepcional de noviembre; independiente de registros diarios.
+    match /gestark_bases_mensuales_v1/{month} {
+      allow read: if (request.auth != null && moduleAccess('ventas')) && month == '2026-11';
+      allow create, update: if admin() && month == '2026-11'
+        && request.resource.data.keys().hasOnly(['month','through','sale','updatedAt','updatedBy'])
+        && request.resource.data.month == month
+        && request.resource.data.through == '2026-11-28'
+        && request.resource.data.sale is int && request.resource.data.sale >= 0 && request.resource.data.sale <= 100000000000
+        && request.resource.data.updatedAt == request.time && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+
+    // V59: Cobranza de Chicureo. Registro mensual independiente de Transferencias.
+    function cobranzaWriter() { return admin() || noahAccount(); }
+    function cobranzaResolution(n) { return !('resolution' in n) || (admin() && n.resolution is string && n.resolution.size() >= 12 && n.resolution.size() <= 500); }
+    function cobranzaMonth(m) { return m is string && m.matches('^[0-9]{4}-(0[1-9]|1[0-2])$'); }
+    function cobranzaActor(n) {
+      return n.uid == request.auth.uid && n.username == get(membershipPath()).data.username;
+    }
+    function cobranzaHash(s) { return s is string && s.matches('^[0-9a-f]{64}$'); }
+    function cobranzaEventId(s) { return s is string && s.matches('^[A-Za-z0-9]{20}$'); }
+    function cobranzaMonthPath(m) { return /databases/$(database)/documents/gestark_cobranza_meses_v1/$(m); }
+    function cobranzaAuditPath(a) { return /databases/$(database)/documents/gestark_cobranza_revision_v1/$(a); }
+    function cobranzaMarkPath(k) { return /databases/$(database)/documents/gestark_cobranza_marcas_v1/$(k); }
+    function cobranzaEventPath(e) { return /databases/$(database)/documents/gestark_cobranza_solicitudes_v1/$(e); }
+    function cobranzaMarkData(n) {
+      return n.keys().hasAll(['signature','at','uid','username','amount','mode','eventId'])
+        && cobranzaHash(n.signature) && n.at == request.time && cobranzaActor(n)
+        && n.amount is int && n.amount > 0 && n.amount <= 1000000000000
+        && n.mode in ['direct','manual'] && cobranzaEventId(n.eventId);
+    }
+    match /gestark_cobranza_meses_v1/{month} {
+      function valid(n) {
+        return n.keys().hasOnly(['month','revision','payload','updatedAt','uid','username','auditId','resolution']) && cobranzaResolution(n)
+          && cobranzaMonth(month) && n.month == month
+          && n.revision is int && n.revision > 0 && n.revision <= 100000000
+          && n.payload is string && n.payload.size() > 0 && n.payload.size() <= 450000
+          && n.updatedAt == request.time && cobranzaActor(n)
+          && n.auditId == month + '_' + string(n.revision);
+      }
+      function hasAudit(n, changed) {
+        let p = cobranzaAuditPath(n.auditId);
+        let a = getAfter(p).data;
+        return !exists(p) && existsAfter(p)
+          && a.month == month && a.revision == n.revision
+          && a.updatedAt == n.updatedAt && a.uid == n.uid && a.username == n.username
+          && a.get('resolution','') == n.get('resolution','')
+          && a.changed == changed && a.payload == (changed ? n.payload : '');
+      }
+      allow read: if (request.auth != null && moduleAccess('cobranza'));
+      allow create: if cobranzaWriter() && valid(request.resource.data)
+        && request.resource.data.revision == 1 && hasAudit(request.resource.data,true);
+      allow update: if cobranzaWriter() && valid(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1
+        && hasAudit(request.resource.data,request.resource.data.payload != resource.data.payload);
+      allow delete: if false;
+    }
+    match /gestark_cobranza_revision_v1/{auditId} {
+      function validAudit(n) {
+        let p = cobranzaMonthPath(n.month);
+        let after = getAfter(p).data;
+        return n.keys().hasOnly(['month','revision','payload','changed','updatedAt','uid','username','resolution']) && cobranzaResolution(n)
+          && cobranzaMonth(n.month) && n.revision is int && n.revision > 0
+          && auditId == n.month + '_' + string(n.revision)
+          && n.updatedAt == request.time && cobranzaActor(n) && n.changed is bool
+          && n.payload is string && n.payload.size() <= 450000
+          && after.auditId == auditId && after.revision == n.revision
+          && after.updatedAt == n.updatedAt && after.uid == n.uid && after.username == n.username
+          && after.get('resolution','') == n.get('resolution','')
+          && (n.changed ? n.payload == after.payload : n.payload == '')
+          && (!exists(p) ? n.revision == 1 && n.changed
+              : n.revision == get(p).data.revision + 1
+                && n.changed == (get(p).data.payload != after.payload));
+      }
+      allow read: if (request.auth != null && moduleAccess('cobranza'));
+      allow create: if cobranzaWriter() && validAudit(request.resource.data);
+      allow update, delete: if false;
+    }
+    match /gestark_cobranza_marcas_v1/{clientKey} {
+      function validMark(n) {
+        let p = cobranzaEventPath(n.eventId);
+        let e = getAfter(p).data;
+        return cobranzaHash(clientKey) && cobranzaMarkData(n)
+          && n.keys().hasOnly(['signature','at','uid','username','amount','mode','eventId'])
+          && !exists(p) && existsAfter(p) && e.clientKey == clientKey
+          && e.signature == n.signature && e.amount == n.amount && e.mode == n.mode
+          && e.at == n.at && e.uid == n.uid && e.username == n.username && e.eventId == n.eventId;
+      }
+      allow read: if (request.auth != null && moduleAccess('cobranza'));
+      allow create, update: if request.auth != null && actionAccess('cobranza','cobranzaMarcar') && validMark(request.resource.data);
+      allow delete: if false;
+    }
+    match /gestark_cobranza_solicitudes_v1/{eventId} {
+      function validEvent(n) {
+        let p = cobranzaMarkPath(n.clientKey);
+        let a = getAfter(p).data;
+        return n.keys().hasOnly(['signature','at','uid','username','amount','mode','eventId','clientKey'])
+          && cobranzaMarkData(n) && cobranzaHash(n.clientKey) && n.eventId == eventId
+          && a.signature == n.signature && a.amount == n.amount && a.mode == n.mode
+          && a.at == n.at && a.uid == n.uid && a.username == n.username && a.eventId == eventId
+          && (!exists(p) || get(p).data.eventId != eventId);
+      }
+      allow read: if (request.auth != null && moduleAccess('cobranza'));
+      allow create: if request.auth != null && actionAccess('cobranza','cobranzaMarcar') && validEvent(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // V41 candidata: histórico comercial privado, importación solo por IAM/Admin SDK.
+    match /gestark_analytics_historico_v1/{month} {
+      allow read: if admin() && get(membershipPath()).data.username == 'CIBC';
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+  }
+}

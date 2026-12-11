@@ -19,6 +19,19 @@
 if (/\bAndroid\b/i.test(navigator.userAgent)) document.documentElement.classList.add('gestark-android-render');
 </script>
 <style>
+html.gs-deny-checklist :is([data-tab="checklist"],a[href*="checklist.html"]){display:none!important}
+html.gs-deny-entregas :is([data-tab="clients"],[data-home-action="pending-roster"],a[href*="entregas-clientes.html"]){display:none!important}
+html.gs-deny-contingencias :is([data-open="contingencias"],[data-home-action="contingencias"],a[href*="entregas-contingentes.html"]){display:none!important}
+html.gs-deny-pagos :is([data-tab="transfers"],a[href*="notas-transferencias.html"]){display:none!important}
+html.gs-deny-cobranza :is([data-open="cobranza"],[data-home-action="cobranza"],a[href*="cobranza.html"]){display:none!important}
+html.gs-deny-directorio :is([data-home-action="directorio"],#gestark-directory-fab,a[href*="directorio-clientes.html"]){display:none!important}
+html.gs-deny-calendario :is([data-open="calendario"],[data-home-action="calendario"],a[href*="calendario.html"]){display:none!important}
+html.gs-deny-ventas :is(#go-home-sale,#go-sales-banner){display:none!important}
+html.gs-deny-gestiones :is(#go-home-cancel,#gestark-new-case-fab,a[href*="gestark-gestiones/"],a[aria-label*="Gestiones"],a[href*="Wgv9cmqK_0yJr3pYffiUD06FKRYXJZIncdeqhvYNd9URTFXTFpDNVZROE80UkZCMk5ZV1dEWkMzNS4u"]){display:none!important}
+html.gs-deny-repositorio :is([data-open="repositorio"],[data-home-action="repositorio"],a[href*="repositorio.html"]){display:none!important}
+html.gs-deny-pagosEliminar :is(#clear-bank){display:none!important}
+html.gs-deny-pagosCrear :is(#gs-perm-none){display:none!important}
+html.gs-deny-pagosEditar :is(#gs-perm-none){display:none!important}
 html.gestark-practicante :is([data-open="repositorio"],#gestark-new-case-fab,a[href*="gestark-gestiones/"],a[href*="Wgv9cmqK_0yJ9r3pYffiUD06FKRYXJZIncdeqhvYNd9URTFXTFpDNVZROE80UkZCMk5ZV1dEWkMzNS4u"]){display:none!important}
 :root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f3f7f5;color:#173f34;font-synthesis:none}
 *{box-sizing:border-box}
@@ -200,7 +213,7 @@ let toastTimeout=null;
   }catch(_){}return false;
  }
  function updateDirectoryFab(){
-   const blocked=!profile||signingOut||['directorio','contingencias','laboratorio'].includes(active)||activeInputOrCamera();
+   const blocked=!profile||signingOut||(profile.deniedPermissions||[]).includes('directorio')||['directorio','contingencias','laboratorio'].includes(active)||activeInputOrCamera();
    if(blocked){if(!directoryFab.hidden)directoryFab.hidden=true;return;}
    const b=fabBounds(),hidden=b.max<b.min;
    if(directoryFab.hidden!==hidden)directoryFab.hidden=hidden;
@@ -230,10 +243,11 @@ function stopCamera(key){if(key!=='clients')return;const f=frames[key];if(!f)ret
 function markTab(key){const selected=core.has(key)?key:key==='more'?'more':'more';for(const b of document.querySelectorAll('#native-tabs button')){const on=b.dataset.tab===selected;b.setAttribute('aria-selected',String(on));if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}}
 function frameFor(key){if(frames[key])return frames[key];const data=available[key];if(!data)return null;const frame=document.createElement('iframe');frame.id='frame-'+key;frame.title=data.title;frame.src=data.path;frame.loading='eager';frame.setAttribute('allow','camera; microphone; clipboard-write');frame.setAttribute('referrerpolicy','same-origin');frames[key]=frame;frame.addEventListener('load',()=>attach(key,frame));if(core.has(key)){panes[key].replaceChildren(frame)}else{$('extra-slot').append(frame);frame.hidden=true;}return frame;}
 function showExtra(key){const frame=frameFor(key);if(!frame)return;$('extra-title').textContent=available[key].title;for(const [k,f] of Object.entries(frames))if(!core.has(k))f.hidden=k!==key;}
+const permissionKey={checklist:'checklist',clients:'entregas',transfers:'pagos',cobranza:'cobranza',repositorio:'repositorio',contingencias:'contingencias',calendario:'calendario',directorio:'directorio'};
 function select(key,push=true){
  if(!profile||signingOut)return;
  if(!Object.hasOwn(available,key)&&key!=='more')return;
- if((profile.accessProfile==='practicante'&&key==='repositorio')||(available[key]?.admin&&profile.role!=='admin')||(key==='traslados'&&profile.username!=='SCMN')){showToast('No tienes permiso para esta sección.');return}
+ if((profile.deniedPermissions||[]).includes(permissionKey[key])||(key==='admin'&&profile.username!=='CIBC')||(profile.accessProfile==='practicante'&&key==='repositorio')||(available[key]?.admin&&profile.role!=='admin')||(key==='traslados'&&profile.username!=='SCMN')){showToast('No tienes permiso para esta sección.');return}
  if(key==='traslados'){location.assign('./mis-viajes/index.html');return;}
  if(key===active){if(key==='more')$('more-view').scrollTop=0;if(key==='home')recoverHome();return}
  stopCamera(active);
@@ -341,15 +355,15 @@ function hasPendingContingencyTransfer(raw){
  try{const items=JSON.parse(raw||'[]');return Array.isArray(items)&&items.some(x=>x&&x.method==='transfer'&&typeof x.id==='string'&&typeof x.of==='string'&&/^\d{9}$/.test(x.of)&&Number.isSafeInteger(x.amount)&&x.amount>0);}catch(_){return false;}
 }
 function ensureContingencySync(){
- if(!profile||signingOut||frames.transfers)return;
+ if(!profile||signingOut||frames.transfers||(profile.deniedPermissions||[]).includes('pagos'))return;
  try{if(hasPendingContingencyTransfer(localStorage.getItem(CONTINGENCY_QUEUE)))frameFor('transfers');}catch(_){}
 }
 function authorized(user){if(signingOut)return;
- if(!profile){profile=user;document.documentElement.classList.toggle('gestark-practicante',user.accessProfile==='practicante');
+ if(!profile){profile=user;for(const k of user.deniedPermissions||[])if(/^[A-Za-z]+$/.test(k))document.documentElement.classList.add('gs-deny-'+k);document.documentElement.classList.toggle('gestark-practicante',user.accessProfile==='practicante');
  $('native-header').classList.add('visible');$('native-tabs').classList.add('visible');$('person-label').textContent=(user.name||'')+(user.accessProfile==='practicante'?' · Practicante':'');
   updateDirectoryFab();
  $('menu-user').textContent=(user.name||user.username)+(user.accessProfile==='practicante'?' · Practicante':'');
- $('admin-action').hidden=user.role!=='admin';$('lab-action').hidden=user.role!=='admin';$('traslados-action').hidden=user.username!=='SCMN';$('viajes-admin-action').hidden=!(user.role==='admin'&&user.username==='CIBC');
+ $('admin-action').hidden=user.role!=='admin'||user.username!=='CIBC';$('lab-action').hidden=user.role!=='admin';$('traslados-action').hidden=user.username!=='SCMN';$('viajes-admin-action').hidden=!(user.role==='admin'&&user.username==='CIBC');
  window.__gestarkPendingPushUser=user;
  window.GestarkPush?.init?.(user);
  window.GestarkOperationalAlerts?.init?.(user);
