@@ -21,9 +21,33 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Preparación aislada del diseño Lab
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/src" "$tmp/public"
+          git archive HEAD | tar -x -C "$tmp/src"
+          python3 - "$tmp" <<'PY'
+          import pathlib,json,sys
+          p=pathlib.Path(sys.argv[1])
+          (p/'lab-config.json').write_text(json.dumps(dict(projectId='gestark-lab',authDomain='gestark-lab.firebaseapp.com',storageBucket='gestark-lab.firebasestorage.app',apiKey='fake-test',appId='fake-test')))
+          (p/'lab-push.json').write_text(json.dumps(dict(vapidPublicKey='B'*87)))
+          (p/'prod-push.json').write_text(json.dumps(dict(vapidPublicKey='A'*87)))
+          PY
+          python3 scripts/preparar-diseno-lab.py "$tmp"
+          test -f "$tmp/public/gestark-premium.css"
+          test -f "$tmp/public/gestark-gestiones/oficina.html"
+          test -f "$tmp/public/gestark-analytics.html"
+          grep -q 'gestark-premium.css?v=20261210design1' "$tmp/public/gestark-app.html"
+          grep -q 'gestark-premium.css?v=20261210design1' "$tmp/public/gestark-sw.js"
+          test ! -e "$tmp/public/scripts"
+          node --check "$tmp/public/gestark-sw.js"
       - name: Lecturas compartidas
         run: node scripts/test-gestark-roster-sharing.mjs
       - name: Caché y notificaciones
