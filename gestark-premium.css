@@ -1,0 +1,70 @@
+/* Gestark Premium · exclusivamente visual; sin recursos externos. */
+@media screen {
+html[data-gestark-design]{--gp-page:#f2f6f2;--gp-paper:#fff;--gp-soft:#e6efe7;--gp-ink:#203e33;--gp-muted:#587163;--gp-green:#17654c;--gp-line:#dbe6dc;--gp-shadow:0 3px 14px #1c4b3010;--gp-radius:21px}
+html[data-gestark-design] body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--gp-page);color:var(--gp-ink)}
+html[data-gestark-design] :is(h1,h2,h3){letter-spacing:-.035em}
+html[data-gestark-design] :is(button,a,input,select,textarea):focus-visible{outline:3px solid #348262;outline-offset:3px}
+html[data-gestark-design] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]),select,textarea){border-radius:12px}
+html[data-gestark-design] :is(.card,.panel,.group,.tool,.calendar-panel,.menu-group,.inbox,.detail,.cobro-panel,.dialog,.sheet,.ga-shell .ga-card){border-radius:var(--gp-radius);box-shadow:var(--gp-shadow)}
+html[data-gestark-design] :is(.card,.panel,.group,.tool,.calendar-panel,.menu-group,.inbox,.detail){border-color:var(--gp-line)}
+html[data-gestark-design] :is(.primary,.main-action,.btn.primary,button.primary){border-radius:14px}
+html[data-gestark-design] :is(.secondary,.soft,.outline,.ghost,.action,.micro,.iconbtn){border-radius:11px}
+html[data-gestark-design] :is(.entry,.case,.task,.menu-row,.ga-record){font-variant-numeric:tabular-nums}
+html[data-gestark-design] :is(.entry-amount,.total,.big-number,.gs37-metric strong,.ga-kpi strong){font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+/* Cabeceras de módulo. */
+html:is([data-gestark-design="notas-transferencias"],[data-gestark-design="checklist"],[data-gestark-design="repositorio"]) .hero,
+html:is([data-gestark-design="index"],[data-gestark-design="entregas-clientes"],[data-gestark-design="entregas-contingentes"],[data-gestark-design="escaner"],[data-gestark-design="laboratorio"],[data-gestark-design="admin"]) header{
+ background:linear-gradient(145deg,#194e3e,#2b7358)!important;border-radius:0 0 26px 26px!important;box-shadow:0 4px 15px #214b3520!important;
+}
+html[data-gestark-design="notas-transferencias"] :is(.panel,.list){border-color:var(--gp-line)}
+html[data-gestark-design="notas-transferencias"] .primary{background:#17684d}
+html[data-gestark-design="notas-transferencias"] .entry-amount{color:#135a43}
+html[data-gestark-design="notas-transferencias"] .micro:not(.danger){background:#e9f3eb;border-color:#d2e5d7;color:#225c46}
+html[data-gestark-design="notas-transferencias"] .section-tag{border-radius:999px;background:#e8f1e9;color:#285b45}
+html[data-gestark-design="cobranza"] #summary-card{background:linear-gradient(150deg,#fff,#eaf3ec);border-color:#d7e7da;box-shadow:0 4px 16px #244f3814}
+html[data-gestark-design="cobranza"] #summary-card .total{color:#154e3c}
+html[data-gestark-design="cobranza"] #customers article{border-radius:18px;border-color:var(--gp-line);box-shadow:0 2px 10px #234d3210}
+html[data-gestark-design="cobranza"] :is(section,article,details.panel){border-radius:18px}
+html[data-gestark-design="cobranza"] #search{border-radius:15px;background:#fff}
+html[data-gestark-design="gestark-inicio"] #gs37-home :is(.gs37-tile,.gs37-tool,.gs37-summary){border-radius:20px;border-color:var(--gp-line);box-shadow:0 3px 12px #1c4a3010}
+html[data-gestark-design="gestark-inicio"] #gs37-home .gs37-head h1{font-weight:740;letter-spacing:-.055em}
+html[data-gestark-design="gestark-inicio"] #gs37-home .gs37-summary{background:linear-gradient(140deg,#fff,#eaf3eb)}
+html[data-gestark-design="gestark-inicio"] #gs37-home :is(.gs37-toolicon,.gs37-tileicon){border-radius:15px}
+html[data-gestark-design="gestark-inicio"] #gs37-home .gs37-metric strong{letter-spacing:-.05em}
+/* Shell: transparencia limitada a una superficie; Android mantiene fondo opaco. */
+html[data-gestark-design="gestark-app"] :is(#app-body,.pane,.pane iframe,#more-view){background:var(--gp-page)}
+html[data-gestark-design="gestark-app"] #native-header{background:#f8fbf8;border-bottom:1px solid #e3ebe3}
+html[data-gestark-design="gestark-app"] .brand-title{font-weight:760;letter-spacing:-.045em;color:#203d30}
+html[data-gestark-design="gestark-app"] .brand-sub{color:#506a5b}
+html[data-gestark-design="gestark-app"] #native-tabs{background:#f9fcf9f5;border-top:1px solid #dce7de;box-shadow:0 -3px 15px #183d2710}
+html[data-gestark-design="gestark-app"] #native-tabs button{border-radius:18px;color:#607367}
+html[data-gestark-design="gestark-app"] #native-tabs button[aria-selected=true]:not([data-tab="clients"]){background:#e0eee4;color:#195b43}
+html[data-gestark-design="gestark-app"] #native-tabs [data-tab="clients"]:before{background:linear-gradient(145deg,#398265,#174b3b);box-shadow:0 4px 12px #14483133}
+html[data-gestark-design="gestark-app"] #gestark-directory-fab{background:#2e6954;border-color:#e1ebe2;box-shadow:0 3px 10px #183e2d24}
+html[data-gestark-design="gestark-app"] .menu-group{background:#fff}
+html[data-gestark-design="gestark-app"] .menu-glyph{border-radius:13px;background:#e6f0e8}
+html[data-gestark-design="gestark-app"] .menu-row:not(.account-danger){color:#264b3b;border-bottom-color:#e8eee8}
+html[data-gestark-design="gestark-app"] .sheet{border-radius:25px}
+html[data-gestark-design="gestark-app"] .gs-alert{border-radius:15px}
+@supports ((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))){
+ html[data-gestark-design="gestark-app"]:not(.gestark-android-render) #native-tabs{background:rgba(249,252,249,.90);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+}
+html[data-gestark-design="gestark-app"].gestark-android-render #native-tabs{background:#f9fcf9;backdrop-filter:none;-webkit-backdrop-filter:none}
+html:is([data-gestark-design="gestark-gestiones-oficina"],[data-gestark-design="gestark-gestiones-movil"]) :is(.inbox,.detail){border-radius:22px;border-color:#dce8df}
+html:is([data-gestark-design="gestark-gestiones-oficina"],[data-gestark-design="gestark-gestiones-movil"]) .top{border-bottom-color:#e3ebe3}
+html:is([data-gestark-design="gestark-gestiones-oficina"],[data-gestark-design="gestark-gestiones-movil"]) .case.selected{background:#e8f2eb}
+html:is([data-gestark-design="gestark-gestiones-oficina"],[data-gestark-design="gestark-gestiones-movil"]) :is(.white,.preview,.search){border-radius:15px}
+html:is([data-gestark-design="gestark-gestiones-oficina"],[data-gestark-design="gestark-gestiones-movil"]) .primary{background:#1b684e}
+html[data-gestark-design="gestark-analytics"] .ga-shell .ga-card{border-color:var(--gp-line)}
+html[data-gestark-design="gestark-analytics"] :is(.ga-tabs,.ga-kpi,.ga-period,.ga-workspace){border-radius:18px}
+html[data-gestark-design="gestark-analytics"] .ga-tabs button[aria-pressed=true]{background:#e2efe5;color:#195a43}
+html[data-gestark-design="directorio-clientes"] .list{border-color:var(--gp-line);border-radius:18px;box-shadow:var(--gp-shadow)}
+html[data-gestark-design="directorio-clientes"] #filter{background:#fff;border-radius:15px}
+html[data-gestark-design="calendario"] .calendar-panel{background:#fff;border-radius:24px}
+html[data-gestark-design="mis-viajes-index"] .panel{border-radius:21px;border-color:var(--gp-line)}
+html[data-gestark-design="mis-viajes-index"] .tabbar{border-radius:18px;background:#f9fcf9}
+html[data-gestark-design="rendicion-local-index"] :is(.card,.panel){border-color:var(--gp-line)}
+html[data-gestark-design].gestark-ui .bottom-nav.gestark-nav-modern{background:#f9fcf9!important;border-color:#dce7de!important;border-radius:22px 22px 0 0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-gestark-design].gestark-ui .bottom-nav.gestark-nav-modern>a:not(.gestark-nav-action).is-current{background:#e0eee4!important;color:#195b43!important}
+html[data-gestark-design].gestark-ui .gestark-nav-action-icon{background:linear-gradient(145deg,#398265,#174b3b);border-radius:20px}
+}
