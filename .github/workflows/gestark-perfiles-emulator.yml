@@ -1,5 +1,7 @@
 name: Gestark V61 - administración y permisos
 on:
+  push:
+    branches: ['v61-admin-perfiles-lab-20261211']
   pull_request:
     branches: [main]
     paths: ['rules/test-v43-perfiles.rules','rules/firebase.perfiles.emulator.json','functions/perfiles/**','scripts/test-gestark-perfiles-*','gestark-admin-v61.js','.github/workflows/gestark-perfiles-emulator.yml']
