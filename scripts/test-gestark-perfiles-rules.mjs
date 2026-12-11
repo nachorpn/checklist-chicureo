@@ -56,4 +56,8 @@ await assertFails(getDocs(collection(D('p'),'gestark_gestiones_v1')));await asse
  await env.withSecurityRulesDisabled(async c=>updateDoc(doc(c.firestore(),'authorized_users','w'),{active:false}));
  await assertFails(getDoc(saleRef(existing)));
  console.log('OK V43: seis acciones, controles positivos y cambios en sesión existente');
-}finally{await env.cleanup()}
+}finally{
+ // El siguiente conjunto usa el mismo proyecto demo y espera ventas sin registros previos.
+ // El guard inicial solo admite un emulador local, nunca Firestore real.
+ try{await env.clearFirestore()}finally{await env.cleanup()}
+}
