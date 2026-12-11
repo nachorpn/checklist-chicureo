@@ -35,9 +35,18 @@ sw=dst/'gestark-sw.js';s=sw.read_text()
 assert '-cob592a-apps2' in s
 s=s.replace('-cob592a-apps2','-cob592a-apps2-design1').replace('const CORE=[',"const CORE=[\n './gestark-premium.css?v=20261210design1',",1).replace('const ESSENTIAL=new Set([',"const ESSENTIAL=new Set(['./gestark-premium.css?v=20261210design1',",1)
 sw.write_text(s)
+# Only these known administrative links are retargeted; never globally replace project identifiers.
+admin=dst/'admin.html';a=admin.read_text()
+for route in ('authentication/users','firestore/data'):
+ old='https://console.firebase.google.com/project/gestark-213f7/'+route
+ assert old in a
+ a=a.replace(old,'https://console.firebase.google.com/project/gestark-lab/'+route)
+admin.write_text(a)
+violations=[]
 for p in dst.rglob('*'):
  if p.is_file() and p.suffix.lower() in {'.js','.json','.html','.webmanifest','.css'}:
   s=p.read_text()
-  assert 'gestark-213f7' not in s,'Referencia productiva: '+str(p.relative_to(dst))
+  if 'gestark-213f7' in s: violations.append(str(p.relative_to(dst)))
+assert not violations,'Referencias productivas: '+', '.join(violations)
 (w/'firebase-design-lab.json').write_text(json.dumps({'hosting':{'site':'gestark-lab','public':'public','ignore':['**/.*','**/node_modules/**']}}))
 print(f'Paquete Lab: {count} pantallas tematizadas; {sum(p.is_file() for p in dst.rglob("*"))} archivos web. Sin copia de datos.')
