@@ -19,6 +19,7 @@
 if (/\bAndroid\b/i.test(navigator.userAgent)) document.documentElement.classList.add('gestark-android-render');
 </script>
 <style>
+html.gestark-practicante :is([data-open="repositorio"],#gestark-new-case-fab,a[href*="gestark-gestiones/"],a[href*="Wgv9cmqK_0yJ9r3pYffiUD06FKRYXJZIncdeqhvYNd9URTFXTFpDNVZROE80UkZCMk5ZV1dEWkMzNS4u"]){display:none!important}
 :root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f3f7f5;color:#173f34;font-synthesis:none}
 *{box-sizing:border-box}
 html,body{height:100%;height:100dvh;margin:0;overflow:hidden}
@@ -216,7 +217,7 @@ let toastTimeout=null;
  function activatePendingRoster(){if(!pendingRosterRequested||active!=='clients')return;try{const f=frames.clients,d=f?.contentDocument;if(f?.dataset.ready==='1'&&d?.getElementById('tab-history')){pendingRosterRequested=false;d.getElementById('tab-history').click();}}catch(e){console.warn('Gestark nómina',e);}}
  function openNotifications(){select('more');const action=$('gs-push-action');if(action)action.click();else showToast('Notificaciones no disponibles. Actualiza e inténtalo nuevamente.');}
  function installHome(d,user){if(!user?.uid||user.provider!=='firebase')return false;const view=d?.getElementById('gs37-home');if(!view||view.dataset.gestarkHome!==BUILD)return false;
-   for(const b of view.querySelectorAll('[data-home-action]')){const k=b.dataset.homeAction;if(k==='laboratorio')b.hidden=user.role!=='admin';if(k==='traslados')b.hidden=user.username!=='SCMN';if(!b.dataset.gsBound){b.dataset.gsBound='1';b.addEventListener('click',()=>{if(!profile||signingOut||profile.uid!==user.uid)return;k==='notifications'?openNotifications():k==='pending-roster'?openPendingRoster():select(k);});}}
+   for(const b of view.querySelectorAll('[data-home-action]')){const k=b.dataset.homeAction;if(k==='repositorio')b.hidden=user.accessProfile==='practicante';if(k==='laboratorio')b.hidden=user.role!=='admin';if(k==='traslados')b.hidden=user.username!=='SCMN';if(!b.dataset.gsBound){b.dataset.gsBound='1';b.addEventListener('click',()=>{if(!profile||signingOut||profile.uid!==user.uid)return;k==='notifications'?openNotifications():k==='pending-roster'?openPendingRoster():select(k);});}}
    view.inert=false;const retry=d.getElementById('gs-home-retry');if(retry)retry.hidden=true;updateHome();return true;
  }
  function recoverHome(){try{const f=frames.home,d=f.contentDocument;if(!d||!d.getElementById('gs37-home'))return;attach('home',f);const u=f.contentWindow?.GestarkAuth?.getUser?.();if(!u||u.provider!=='firebase'||(profile&&u.uid!==profile.uid))return;if(installHome(d,u)){authorized(u);f.dataset.ready='1';updateDirectoryFab();}}catch(e){console.warn('Gestark: recuperación de Inicio',e);}}
@@ -232,7 +233,7 @@ function showExtra(key){const frame=frameFor(key);if(!frame)return;$('extra-titl
 function select(key,push=true){
  if(!profile||signingOut)return;
  if(!Object.hasOwn(available,key)&&key!=='more')return;
- if((available[key]?.admin&&profile.role!=='admin')||(key==='traslados'&&profile.username!=='SCMN')){showToast('No tienes permiso para esta sección.');return}
+ if((profile.accessProfile==='practicante'&&key==='repositorio')||(available[key]?.admin&&profile.role!=='admin')||(key==='traslados'&&profile.username!=='SCMN')){showToast('No tienes permiso para esta sección.');return}
  if(key==='traslados'){location.assign('./mis-viajes/index.html');return;}
  if(key===active){if(key==='more')$('more-view').scrollTop=0;if(key==='home')recoverHome();return}
  stopCamera(active);
@@ -344,15 +345,15 @@ function ensureContingencySync(){
  try{if(hasPendingContingencyTransfer(localStorage.getItem(CONTINGENCY_QUEUE)))frameFor('transfers');}catch(_){}
 }
 function authorized(user){if(signingOut)return;
- if(!profile){profile=user;
- $('native-header').classList.add('visible');$('native-tabs').classList.add('visible');$('person-label').textContent=user.name||'';
+ if(!profile){profile=user;document.documentElement.classList.toggle('gestark-practicante',user.accessProfile==='practicante');
+ $('native-header').classList.add('visible');$('native-tabs').classList.add('visible');$('person-label').textContent=(user.name||'')+(user.accessProfile==='practicante'?' · Practicante':'');
   updateDirectoryFab();
- $('menu-user').textContent=(user.name||user.username);
+ $('menu-user').textContent=(user.name||user.username)+(user.accessProfile==='practicante'?' · Practicante':'');
  $('admin-action').hidden=user.role!=='admin';$('lab-action').hidden=user.role!=='admin';$('traslados-action').hidden=user.username!=='SCMN';$('viajes-admin-action').hidden=!(user.role==='admin'&&user.username==='CIBC');
  window.__gestarkPendingPushUser=user;
  window.GestarkPush?.init?.(user);
  window.GestarkOperationalAlerts?.init?.(user);
- const requested=parseHash();history.replaceState({tab:requested},'', '#'+requested);
+ const parsed=parseHash(),requested=user.accessProfile==='practicante'&&parsed==='repositorio'?'home':parsed;history.replaceState({tab:requested},'', '#'+requested);
  if(requested!=='home')select(requested,false);
  }
  // Carga bajo demanda: select() abre únicamente la sección solicitada.

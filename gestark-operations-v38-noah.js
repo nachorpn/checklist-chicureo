@@ -119,7 +119,8 @@ async function startHome(){
  root.__goHomeStarted=true;let stop=[];try{
  const sdk='https://www.gstatic.com/firebasejs/12.11.0/', [app,A,F]=await Promise.all([import(sdk+'firebase-app.js'),import(sdk+'firebase-auth.js'),import(sdk+'firebase-firestore.js')]);const auth=A.getAuth(app.getApp()),db=F.getFirestore(app.getApp()),active=()=>auth.currentUser?.uid===user.uid&&root.GestarkAuth?.getUser()?.uid===user.uid;
  if(!active())throw Error('Sesión no disponible');const $=id=>document.getElementById(id),container=$('gs37-home');
- stop.push(mountCancellation({F,db,actor:user,container,control:$('go-home-cancel'),count:$('go-home-count'),active}));
+ if(user.accessProfile==='practicante')$('go-home-cancel').hidden=true;
+ else stop.push(mountCancellation({F,db,actor:user,container,control:$('go-home-cancel'),count:$('go-home-count'),active}));
  stop.push(mountSales({F,db,actor:user,container,control:$('go-home-sale'),banner:$('go-sales-banner'),amount:$('go-month-sale'),progress:$('go-month-pct'),goalText:$('go-month-goal'),bar:$('go-progress-bar'),over:$('go-overachievement'),overValue:$('go-over-value'),active}));
  const dispose=()=>{for(const f of stop.splice(0))f();};const off=A.onAuthStateChanged(auth,u=>{if(u?.uid!==user.uid)dispose();});document.addEventListener('gestark:sessionlost',dispose,{once:true});root.addEventListener('pagehide',e=>{if(!e.persisted){dispose();off();}});
  }catch(e){for(const f of stop)f();console.warn('Gestark operaciones',e);root.__goHomeStarted=false;}

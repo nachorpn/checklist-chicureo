@@ -1,0 +1,31 @@
+name: Gestark V42 - perfil practicante
+on:
+  pull_request:
+    branches: [main]
+    paths: ['rules/test-v42-practicante.rules','rules/firebase.practicante.emulator.json','scripts/test-gestark-practicante-rules.mjs','.github/workflows/gestark-practicante-emulator.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --no-save --package-lock=false firebase@12.11.0 @firebase/rules-unit-testing@5.0.0 firebase-tools@15.32.1
+      - name: Permisos Analytics y regresión de reglas
+        run: |
+          sed 's/test-v40-ventas-retro.rules/test-v42-practicante.rules/g' scripts/test-gestark-sales-retro-rules.mjs > scripts/test-v40-en-v41.mjs
+          sed 's/test-v38-noah.rules/test-v42-practicante.rules/g' scripts/test-gestark-noah-rules.mjs > scripts/test-v58-en-v41.mjs
+          sed 's/test-v39-cobranza.rules/test-v42-practicante.rules/g' scripts/test-gestark-cobranza-rules.mjs > scripts/test-v59-en-v41.mjs
+          sed 's/test-v41-analytics.rules/test-v42-practicante.rules/g' scripts/test-gestark-analytics-rules.mjs > scripts/test-v41-en-v42.mjs
+          npx firebase emulators:exec --only firestore --project demo-gestark-noah --config rules/firebase.practicante.emulator.json 'node scripts/test-gestark-practicante-rules.mjs && node scripts/test-v41-en-v42.mjs && node scripts/test-v40-en-v41.mjs && node scripts/test-v58-en-v41.mjs && node scripts/test-v59-en-v41.mjs'
