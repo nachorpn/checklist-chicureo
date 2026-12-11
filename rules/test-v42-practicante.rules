@@ -66,8 +66,10 @@ service cloud.firestore {
     }
 
     // Perfil restringido, asignado exclusivamente por un administrador de Firebase.
-    function restrictedPracticante() {
-      return member() && get(membershipPath()).data.get('accessProfile', '') == 'practicante';
+    function operationalGestionesProfile() {
+      let p = get(membershipPath()).data;
+      return p.active == true && p.role in ['admin', 'user']
+        && p.get('accessProfile', '') != 'practicante';
     }
 
     function noahAccount() {
@@ -108,9 +110,9 @@ service cloud.firestore {
 
     match /pilot_transfers/{id} {
 
-      allow read: if (gestarkClienteAutorizado() && !restrictedPracticante());
+      allow read: if (request.auth != null && operationalGestionesProfile());
 
-      allow create: if (gestarkClienteAutorizado() && !restrictedPracticante())
+      allow create: if (request.auth != null && operationalGestionesProfile())
         && request.resource.data.keys().hasAll([
           'name', 'amount', 'status',
           'createdBy', 'operator',
@@ -133,7 +135,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.schemaVersion == 1;
 
-      allow update: if (gestarkClienteAutorizado() && !restrictedPracticante())
+      allow update: if (request.auth != null && operationalGestionesProfile())
         && request.resource.data.diff(resource.data)
           .affectedKeys().hasOnly([
             'status', 'updatedAt', 'updatedBy'
@@ -151,9 +153,9 @@ service cloud.firestore {
 
     match /pilot_orders/{of} {
 
-      allow read: if (gestarkClienteAutorizado() && !restrictedPracticante());
+      allow read: if (request.auth != null && operationalGestionesProfile());
 
-      allow create: if (gestarkClienteAutorizado() && !restrictedPracticante())
+      allow create: if (request.auth != null && operationalGestionesProfile())
         && of.matches('^[0-9]{9}$')
         && request.resource.data.keys().hasAll([
           'of', 'client', 'status',
@@ -175,7 +177,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.schemaVersion == 1;
 
-      allow update: if (gestarkClienteAutorizado() && !restrictedPracticante())
+      allow update: if (request.auth != null && operationalGestionesProfile())
         && request.resource.data.diff(resource.data)
           .affectedKeys().hasOnly([
             'status', 'updatedAt', 'updatedBy'
@@ -758,7 +760,7 @@ service cloud.firestore {
           && v.revision is int && v.createdBy is string
           && v.updatedBy == request.auth.uid && v.updatedAt == request.time && validCase(v.data);
       }
-      allow read: if (gestarkClienteAutorizado() && !restrictedPracticante());
+      allow read: if (request.auth != null && operationalGestionesProfile());
       function trashPath() {
         return /databases/$(database)/documents/gestark_gestiones_papelera_v1/$(caseId);
       }
@@ -773,14 +775,14 @@ service cloud.firestore {
             'updatedAt': request.time
           };
       }
-      allow create: if ((gestarkClienteAutorizado() && !restrictedPracticante()) && envelope()
+      allow create: if ((request.auth != null && operationalGestionesProfile()) && envelope()
         && !exists(trashPath())
         && request.resource.data.revision == 1 && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.data.state == 0
         && !request.resource.data.data.get('noahOmitted', false)
         && (!noahAccount() || request.resource.data.data.cancelled == false))
         || (admin() && exists(trashPath()) && restoring());
-      allow update: if (gestarkClienteAutorizado() && !restrictedPracticante()) && envelope()
+      allow update: if (request.auth != null && operationalGestionesProfile()) && envelope()
         && resource.data.data.state < 3
         && noahChange(resource.data.data, request.resource.data.data)
         && request.resource.data.revision == resource.data.revision + 1
@@ -821,7 +823,7 @@ service cloud.firestore {
       }
       // La fecha de auditoria del cliente se conserva en history;
       // updatedAt y updatedBy se verifican mediante envelope().
-      allow update: if (gestarkClienteAutorizado() && !restrictedPracticante()) && envelope()
+      allow update: if (request.auth != null && operationalGestionesProfile()) && envelope()
         && request.resource.data.revision == resource.data.revision + 1
         && request.resource.data.createdBy == resource.data.createdBy
         && noahChange(resource.data.data, request.resource.data.data)
@@ -1018,9 +1020,9 @@ service cloud.firestore {
           && c.createdBy == request.auth.uid && c.cancelledAt == null
           && c.cancelledBy == '' && c.cancelledUsername == '';
       }
-      allow read: if (gestarkClienteAutorizado() && !restrictedPracticante());
-      allow create: if (gestarkClienteAutorizado() && !restrictedPracticante()) && validNew(request.resource.data);
-      allow update: if (gestarkClienteAutorizado() && !restrictedPracticante()) && !noahAccount()
+      allow read: if (request.auth != null && operationalGestionesProfile());
+      allow create: if (request.auth != null && operationalGestionesProfile()) && validNew(request.resource.data);
+      allow update: if (request.auth != null && operationalGestionesProfile()) && !noahAccount()
         && resource.data.status == 'pendiente'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelledAt','cancelledBy','cancelledUsername'])
         && request.resource.data.status == 'anulada'
