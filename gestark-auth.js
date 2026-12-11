@@ -155,7 +155,7 @@ html.gs-deny-ventas :is(#go-home-sale,#go-sales-banner){display:none!important}
 html.gs-deny-gestiones :is(#go-home-cancel,#gestark-new-case-fab,a[href*="gestark-gestiones/"],a[aria-label*="Gestiones"],a[href*="Wgv9cmqK_0yJr3pYffiUD06FKRYXJZIncdeqhvYNd9URTFXTFpDNVZROE80UkZCMk5ZV1dEWkMzNS4u"]){display:none!important}
 html.gs-deny-repositorio :is([data-open="repositorio"],[data-home-action="repositorio"],a[href*="repositorio.html"]){display:none!important}
 html.gs-deny-pagosEliminar :is(#clear-bank){display:none!important}
-html.gs-deny-pagosCrear :is(#gs-perm-none){display:none!important}
+html.gs-deny-pagosCrear :is(#note-form){display:none!important}
 html.gs-deny-pagosEditar :is(#gs-perm-none){display:none!important}
 html.gestark-native-embedded .bottom-nav,html.gestark-native-embedded .gestark-account-bar{display:none!important;visibility:hidden!important}
 html:not(.gestark-unlocked) body>*:not(#gestark-login):not(#gestark-native-retry):not(#gestark-native-error):not(noscript){display:none!important}

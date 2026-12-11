@@ -66,7 +66,7 @@ async function render(){
   if(!marked&&marks[id])card.append(el('p','Saldo actualizado desde el último cobro.','muted'));
   const detail=el('details');detail.append(el('summary',q.items.length+' cargo(s) pendientes'));for(const item of q.items){const line=el('div',undefined,'line row');line.append(el('span',item.date.replace(/^(\d{4})-(\d{2})-(\d{2})(?:\.\.(\d{2}))?$/,(v,y,m,d,b)=>d+(b?' y '+b:'')+'/'+m+'/'+y),'muted'),el('strong',core.money(item.amount)));detail.append(line);}card.append(detail);
   if(q.blocked)card.append(el('p','Saldo registrado, no apto para solicitar cobro automático.','warning'));
-  const actions=el('div',undefined,'actions'),wa=el('button',marked?'Volver a cobrar':'Cobrar por WhatsApp'),copy=el('button','Copiar mensaje','secondary');wa.type=copy.type='button';wa.disabled=copy.disabled=!ready||q.blocked||busy;wa.addEventListener('click',()=>void collect(q,false));copy.addEventListener('click',()=>void collect(q,true));actions.append(wa,copy);card.append(actions);
+  const actions=el('div',undefined,'actions'),wa=el('button',marked?'Volver a cobrar':'Cobrar por WhatsApp'),copy=el('button','Copiar mensaje','secondary');wa.type=copy.type='button';wa.disabled=copy.disabled=!ready||q.blocked||busy||(identity?.deniedPermissions||[]).includes('cobranzaMarcar');wa.addEventListener('click',()=>void collect(q,false));copy.addEventListener('click',()=>void collect(q,true));actions.append(wa,copy);card.append(actions);
   if(localFeedback?.key===q.key)card.append(el('p',localFeedback.text,localFeedback.error?'warning':'muted'));
   if(pendingDraft?.key===q.key){
    const draft=pendingDraft;
