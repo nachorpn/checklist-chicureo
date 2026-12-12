@@ -3,11 +3,12 @@
 'use strict';
 function classify(local,confirmed){
  if(!local||!/^\d{9}$/.test(local.number)||local.number===local.original)return '';
- if(!confirmed||local.id!==confirmed.id||local.number!==confirmed.number||local.original!==confirmed.original||local.phase!==confirmed.phase)return 'draft';
+ if(!confirmed||local.id!==confirmed.id||local.number!==confirmed.number||local.original!==confirmed.original||local.phase!==confirmed.phase||local.stage!==confirmed.stage||!Number.isInteger(local.stage)||local.stage<0||local.stage>3)return 'draft';
  return ['waiting','verified','finished','confirmed'].includes(confirmed.phase)?confirmed.phase:'draft';
 }
+function stageOf(local,confirmed){const state=classify(local,confirmed);return state&&state!=='draft'?String(confirmed.stage):''}
 function choose(items,limit=2){return items.filter(x=>x.visible&&x.waiting).sort((a,b)=>Number(b.selected)-Number(a.selected)).slice(0,limit)}
-root.GestarkOfficeMotionModels={classify,choose};
+root.GestarkOfficeMotionModels={classify,choose,stageOf};
 const doc=root.document;if(!doc||!doc.getElementById('list')||!doc.getElementById('detail-title'))return;
 const shell=doc.querySelector('.shell'),list=doc.getElementById('list'),detail=doc.getElementById('detail-title'),reduce=root.matchMedia('(prefers-reduced-motion: reduce)');
 let nodes=new Map(),observer=null,frame=0,enabled=false;
@@ -21,7 +22,7 @@ function apply(){
  for(const el of nodes.keys())el.classList.toggle('gm66-moving',active.has(el));
 }
 function schedule(){if(!frame)frame=root.requestAnimationFrame(apply)}
-function resetNode(el){el.classList.remove('gm66-moving');delete el.dataset.gm66Of;if(el.dataset.gm66Title==='1'){el.removeAttribute('title');delete el.dataset.gm66Title}}
+function resetNode(el){el.classList.remove('gm66-moving');delete el.dataset.gm66Of;delete el.dataset.gm66Stage;if(el.dataset.gm66Title==='1'){el.removeAttribute('title');delete el.dataset.gm66Title}}
 function clear(){enabled=false;stop();for(const el of nodes.keys())resetNode(el);nodes.clear();observer?.disconnect();if(frame)root.cancelAnimationFrame(frame);frame=0}
 if(root.IntersectionObserver)observer=new root.IntersectionObserver(entries=>{for(const e of entries){const v=nodes.get(e.target);if(v)v.visible=e.isIntersecting&&e.intersectionRatio>=.6}schedule()},{threshold:[0,.6,1]});
 function update(d){
@@ -32,7 +33,7 @@ function update(d){
   if(!state||el.textContent.trim().replace(/^↳\s*/,'')!==local.number)return;
   seen.add(el);let item=nodes.get(el);
   if(!item){item={visible:false,state,selected};nodes.set(el,item);observer?.observe(el)}
-  item.state=state;item.selected=selected;el.dataset.gm66Of=state;el.title=labels[state];el.dataset.gm66Title='1';
+  item.state=state;item.selected=selected;el.dataset.gm66Of=state;const stage=stageOf(local,known.get(String(id)));if(stage)el.dataset.gm66Stage=stage;else delete el.dataset.gm66Stage;el.title=labels[state];el.dataset.gm66Title='1';
   if(state!=='waiting')el.classList.remove('gm66-moving');
  }
  for(const row of list.querySelectorAll('.case[data-id]'))add(row.querySelector('.ofwrap .subof'),row.dataset.id,false);

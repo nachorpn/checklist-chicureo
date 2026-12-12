@@ -54,10 +54,16 @@
 .search:focus-within{border-color:#739b87;box-shadow:0 0 0 2px #50866b13}
 @property --gm66-of-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
 .subof[data-gm66-of]{width:fit-content;max-width:100%;padding:2px 6px;border:1px solid #d6e0dc;border-radius:6px;color:#27674c;background:#f2f7f4;font-size:12px;line-height:1.35;font-weight:650;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.subof[data-gm66-of="waiting"],.subof[data-gm66-of="confirmed"],.subof[data-gm66-of="verified"],.subof[data-gm66-of="finished"]{border:1.5px solid #739b87;border-color:transparent;background:linear-gradient(#f6fbf8,#f6fbf8) padding-box,conic-gradient(from var(--gm66-of-angle,0deg),#b18a43,#5279ad,#856ab1,#50866b,#b18a43) border-box}
+.subof[data-gm66-stage="0"]{--gm66-stage-color:#b77912;--gm66-stage-bg:#fff5df;--gm66-stage-text:#80550b}
+.subof[data-gm66-stage="1"]{--gm66-stage-color:#2563bb;--gm66-stage-bg:#e9f1ff;--gm66-stage-text:#215598}
+.subof[data-gm66-stage="2"],.subof[data-gm66-stage="3"]{--gm66-stage-color:#168354;--gm66-stage-bg:#e5f6ec;--gm66-stage-text:#27674c}
+.subof[data-gm66-stage]{border:1.5px solid var(--gm66-stage-color);color:var(--gm66-stage-text);background:var(--gm66-stage-bg)}
+@supports (background:conic-gradient(red,blue)) and (color:color-mix(in srgb,red 50%,white)){
+.subof[data-gm66-stage][data-gm66-of="waiting"].gm66-moving{border-color:transparent;background:linear-gradient(var(--gm66-stage-bg),var(--gm66-stage-bg)) padding-box,conic-gradient(from var(--gm66-of-angle,0deg),var(--gm66-stage-color),color-mix(in srgb,var(--gm66-stage-color) 40%,white) 42%,var(--gm66-stage-color) 70%,var(--gm66-stage-color)) border-box}
+}
 .subof[data-gm66-of="waiting"].gm66-moving{animation:gm66-of-orbit 5s linear infinite}
 @keyframes gm66-of-orbit{to{--gm66-of-angle:360deg}}
-@supports not (background:conic-gradient(red,blue)){.subof[data-gm66-of]{border-color:#739b87;background:#f2f7f4}}
+
 @media(prefers-reduced-motion:reduce){.subof.gm66-moving{animation:none!important}.case:active:not(:disabled):not(.removing),.stat:active:not(:disabled),.tab:active:not(:disabled){transform:none}}
 
 </style><meta name="robots" content="noindex,nofollow"><style>#reset{display:none!important}.gs-access{position:fixed;inset:0;z-index:99999;background:#edf7f1;display:grid;place-items:center;padding:20px;font:16px system-ui;color:#104b3a}.gs-access[hidden]{display:none}.gs-access form{width:min(100%,380px);background:white;border:1px solid #d4e5dc;border-radius:16px;padding:22px;display:grid;gap:12px}.gs-access input,.gs-access button{padding:12px;font:inherit;border:1px solid #c7d8cf;border-radius:8px}.gs-access button{background:#147755;color:white}.gs-sync{font-size:11px;font-weight:650;color:#104b3a}.gs-home{font-size:12px;color:#104b3a;text-decoration:none;padding:6px}.gs-directory{font-size:12px;color:#52705f}.gs-access a{color:#104b3a}</style></head><body>
@@ -208,4 +214,4 @@ function saveReplacementWaiting(c){if(!c.newOfConfirmed||!c.ticketClosed||!c.mai
 function openReceivedOutlook(c){if(!c.ticketClosed||c.state===3)return;if(!confirm('Se abrirá Outlook con un borrador. No se enviará automáticamente. ¿Continuar?'))return;const enc=v=>encodeURIComponent(v.replace(/ /g,'\u00a0'));newExternal('https://outlook.office.com/mail/0/deeplink/compose?subject='+enc(mailSubject(c))+'&body='+enc(mailBody(c)));}
 $('stage-root').addEventListener('input',e=>{const c=getCase();if(!c||!received(c)||!replacement(c)||c.state===3)return;if(e.target.id==='td-v5-response'&&!c.ticketClosed)c.result=e.target.value;});
 
-</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="../nova/nova-v111.js?v=20261212v64a"></script><script src="../nova/gestark-nova-v64.js?v=20261212v64a"></script><script src="./oficina-motion-v66.js?v=20261212v66a"></script><script src="./sync-v16-noah.js?v=20261212v66a"></script></body></html>
+</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="../nova/nova-v111.js?v=20261212v64a"></script><script src="../nova/gestark-nova-v64.js?v=20261212v64a"></script><script src="./oficina-motion-v66.js?v=20261212v66b"></script><script src="./sync-v16-noah.js?v=20261212v66b"></script></body></html>
