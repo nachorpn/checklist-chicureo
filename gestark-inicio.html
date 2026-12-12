@@ -58,15 +58,18 @@ body.cobro-modal-open{overflow:hidden}
 /* V62 · Apertura decorativa, no bloquea la comprobación de sesión. */
 @supports selector(body:has(#gestark-login)){
  html:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::after{
-  content:"Gestark · Un producto de";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(72vw,260px);height:170px;box-sizing:border-box;padding-top:88px;text-align:center;color:#52665a;font:600 13px/1.3 system-ui,sans-serif;pointer-events:none;
-  background:url('./icon-192.png') center 0/72px 72px no-repeat,url('./nova-arkon/apertura-v3.svg') center 125px/100% auto no-repeat;
+  content:"Gestark · Un producto de";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(58vw,164px);height:126px;box-sizing:border-box;padding-top:65px;text-align:center;color:#52665a;font:500 11px/1.3 system-ui,sans-serif;pointer-events:none;
+  background:url('./icon-192.png') center 0/52px 52px no-repeat,url('./nova-arkon/apertura-v3.svg') center 92px/100% auto no-repeat;
  }
  html.gestark-checking:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::before{display:none}
- @media(prefers-reduced-motion:reduce){html:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::after{background-image:url('./icon-192.png'),url('./nova-arkon/firma-v3.svg')}}
+ @media(prefers-reduced-motion:reduce){html:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::after{background-image:url('./icon-192.png'),url('./nova-arkon/firma-vector-v62b.svg')}}
 }
-#gs37-home .nova-signature{display:flex;flex-direction:column;align-items:center;gap:5px;margin:24px auto 0;padding:4px 0;color:#606b73;text-align:center;font:500 10px/1.3 system-ui,sans-serif;pointer-events:none}
-.nova-signature .nova-wordmark{display:block;width:142px;max-width:70%;height:auto}
-.nova-signature .nova-star{display:block;width:22px;height:22px}
+#gs37-home .nova-signature{display:flex;flex-direction:column;align-items:center;gap:5px;margin:18px auto 0;padding:2px 0;color:#66736f;text-align:center;font:500 9px/1.3 system-ui,sans-serif;pointer-events:none}
+#gs37-home .nova-signature .nova-wordmark{display:block;width:128px;max-width:65%;height:auto;image-rendering:auto}
+#gs37-home .nova-signature .nova-star{display:block;width:16px;height:16px;overflow:visible;stroke:none;transform-origin:50% 50%;animation:nova-star-breathe 3.6s ease-in-out infinite}
+#gs37-home .nova-signature .nova-star path{fill:#164cff;stroke:none}
+@keyframes nova-star-breathe{0%,100%{transform:scale(1);opacity:.74}50%{transform:scale(1.14);opacity:1}}
+@media(prefers-reduced-motion:reduce){#gs37-home .nova-signature .nova-star{animation:none;transform:none;opacity:1}}
 </style></head><body>
 <div id="inicio"><section id="gs37-home" data-gestark-home="2026.12.07.59" aria-label="Inicio" inert>
 <div class="gs37-head"><h1>Inicio</h1><span class="gs37-date" id="gs37-date"></span></div>
@@ -80,7 +83,7 @@ body.cobro-modal-open{overflow:hidden}
 <button class="gs37-tool" style="--gs-bg:#F2E7D6;--gs-fg:#94703A" aria-label="Notificaciones" type="button" data-home-action="notifications"><span class="gs37-toolicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg></span><span class="gs37-label">Notificaciones</span></button>
 <button class="gs37-tool" style="--gs-bg:#E8E1F1;--gs-fg:#8470A0" aria-label="Laboratorio" type="button" data-home-action="laboratorio" hidden><span class="gs37-toolicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6m-5 0v6l-5.9 9.3A2 2 0 0 0 6 21h12a2 2 0 0 0 1.9-2.7L14 9V3M8 15h8"/></svg></span><span class="gs37-label">Laboratorio</span></button>
 <button class="gs37-tool" style="--gs-bg:#DCEADF;--gs-fg:#3E7351" aria-label="Traslados" type="button" data-home-action="traslados" hidden><span class="gs37-toolicon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 13h18M7 19v2m10-2v2M7 16h.1m10 0h.1M12 6v7"/></svg></span><span class="gs37-label">Traslados</span></button></div>
-<div class="nova-signature" aria-label="Gestark, un producto de Nova Arkon Technology"><span>Un producto de</span><img class="nova-wordmark" src="./nova-arkon/firma-v3.svg" width="1644" height="232" alt="Nova Arkon Technology" loading="lazy" decoding="async"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./nova-arkon/estrella-estatica-v3.svg"><img class="nova-star" src="./nova-arkon/estrella-v3.svg" width="160" height="160" alt="" loading="lazy" decoding="async"></picture></div>
+<div class="nova-signature" aria-label="Gestark, un producto de Nova Arkon Technology"><span>Un producto de</span><img class="nova-wordmark" src="./nova-arkon/firma-vector-v62b.svg" width="1644" height="232" alt="Nova Arkon Technology" decoding="async"><svg class="nova-star" viewBox="1505 10 126 128" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1568 20L1558 61L1554 64L1539 67L1531 70L1527 70L1515 74L1538 79L1558 85L1568 128L1578 91L1578 87L1581 84L1621 74L1621 73L1617 73L1589 66L1579 62Z"/></svg></div>
 </section>
 <p id="gs-home-retry" role="status" hidden style="text-align:center;padding:18px;color:#426653">No se pudo conectar Inicio con Gestark. <button type="button" onclick="window.top.location.replace('./gestark-app.html?actualizar=2026120152#home')">Reintentar</button></p>
 </div>
