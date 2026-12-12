@@ -1,0 +1,15 @@
+# NOVA V64.1 · integración inicial autorizada — 12-12-2026
+
+Base: main fc319b85a93439cfb54e6623a6b375a6eb8be99f. Usuario autorizó explícitamente producción. Motor V1.1.1 procedente de NOVA-V1.1.1-MASTER.zip; blob original b39d2715db2128456c07035f5c23d2e81452c1ba (59.127 bytes). Solo se incorpora el motor y adaptador local; no imágenes históricas, laboratorio ni dependencias.
+
+## Integración
+- Inicio: tarjeta compacta después del título, sobre el resumen mensual; no flotante ni modal. Flotación de bienvenida, estado de red real, mensajes de ventas basados en los snapshots confirmados que ya carga mountSales. Se pausa fuera de Inicio, con formularios activos, fuera de pantalla y en pestañas ocultas. Se limpia al perder sesión. Respeta movimiento reducido y modo ligero.
+- Oficina: tarjeta inline bajo el encabezado, bandeja pendiente exclusivamente. Una instancia de NOVA, etiquetas estáticas en filas de seguimiento/cierre, mensaje de caso seleccionado y resumen de anulaciones confirmadas. Reutiliza waitingReplacement y completedState; no interpreta espera de bodega como inactividad. Un temporizador local por minuto mientras visible, ninguna lectura adicional.
+- Comercial: objetivo y venta acumulada del módulo existente. Calendario L-V derivado del OPERATING_CALENDAR validado en Analytics de la base; no extrapolar fuera del período. Ventas registradas de sábados se incluyen en acumulado, no en divisor L-V. Día actual sin registro no se marca como faltante anterior. Sin calendario o con base histórica de noviembre, solo avance confirmado, no proyección. Si se cambia calendario Analytics, sincronizar copia del adaptador. Datos faltantes impiden celebrar meta. Proyección/referencia son orientativas, no datos oficiales.
+- Oficina: umbral orientativo de 24 h corridas desde último guardado confirmado (updatedAt de servidor), no plazo Starken ni tiempo desde última acción efectiva. Los casos en espera de reemplazo se excluyen de ese indicador. Por anular es prioridad sugerida, no alerta crítica automática. Sin evidencia de plazo, impacto, reiteraciones o última gestión efectiva no se activa puntuación completa ni criticidad roja. No altera datos ni orden original de bandeja.
+- Microzoom, logos, rutas existentes, Firebase, Auth, permisos, reglas y escrituras sin cambios. El componente falla de forma aislada y no bloquea operaciones. Caché opcional nueva; BUILD se conserva por compatibilidad con Inicio.
+
+## Pruebas y límites
+91 pruebas locales del motor original corregido (49 reglas + 42 regresión); 16 reglas del adaptador, sintaxis y comprobaciones estáticas de integración repetidas. Integración real con sesión y visualización móvil/desktop todavía pendientes; no se han probado Safari ni dispositivos físicos. No se ha desplegado Lab. No se conectan aún otros menús, Gemini, operaciones financieras ni alertas basadas en plazos no validados. La red del navegador no acredita disponibilidad de Firebase.
+
+Reversión: commit que restaure los archivos anfitriones y sufijo de caché desde la base, sin revertir datos ni hacer force push. Los archivos nova pueden quedarse sin referencias o eliminarse tras verificar. 
