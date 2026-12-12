@@ -33,18 +33,19 @@ function saleModel(d,engine){
 function caseModel(rows,selected,now,cancellationCount=null){
  if(!Array.isArray(rows))return {state:'idle',text:'Esperando datos confirmados de gestiones.',level:'normal'};
  const open=rows.filter(c=>c&&Number.isInteger(c.state)&&c.state>=0&&c.state<3);
- const review=c=>Number.isFinite(c.savedAt)&&c.savedAt>0&&c.savedAt<=now&&now-c.savedAt>=86400000;
- const closed=open.filter(c=>c.state===2),aged=open.filter(review),replacement=open.filter(c=>c.type==='Reemplazo de orden');
+ const review=c=>c.waiting!==true&&Number.isFinite(c.savedAt)&&c.savedAt>0&&c.savedAt<=now&&now-c.savedAt>=86400000;
+ const waiting=open.filter(c=>c.waiting===true),closed=open.filter(c=>c.state===2&&c.waiting!==true),aged=open.filter(review),replacement=open.filter(c=>c.type==='Reemplazo de orden');
  const item=open.find(c=>c.id===selected);
  if(item){
   const hours=Number.isFinite(item.savedAt)&&item.savedAt>0&&item.savedAt<=now?Math.floor((now-item.savedAt)/3600000):null;
+  if(item.waiting===true)return {state:'idle',level:'normal',text:'Esperando reemplazo de bodega. Comprueba la respuesta antes de cerrar; no es inactividad confirmada.'};
   if(item.state===2)return {state:'pending',level:'attention',text:(item.type==='Reemplazo de orden'?'Reemplazo: revisar evidencia y respuesta pendiente.':'Por cerrar: comprobar la resolución antes del cierre.')+(hours!==null?' Último guardado hace '+hours+' h.':'')};
   if(review(item))return {state:'warning',level:'attention',text:'Último guardado hace '+hours+' h corridas. Revisar seguimiento; no implica inactividad efectiva ni vencimiento.'};
   if(item.type==='Reemplazo de orden')return {state:'idle',level:'normal',text:'Reemplazo: comprueba orden original, nueva OF y validaciones del procedimiento.'};
   return {state:'idle',level:'normal',text:'Caso seleccionado · '+(hours===null?'sin hora de último guardado confirmada.':'último guardado hace '+hours+' h.')};
  }
  if(!open.length)return cancellationCount>0?{state:'warning',level:'priority',text:cancellationCount+' OF por anular. Revisa la bandeja Por anular.'}:{state:'idle',level:'normal',text:'No hay gestiones abiertas en la última sincronización confirmada.'};
- const parts=[Number.isSafeInteger(cancellationCount)&&cancellationCount>0?cancellationCount+' OF por anular':null,closed.length?closed.length+' por cerrar':null,aged.length?aged.length+' sin cambios guardados ≥24 h':null,replacement.length?replacement.length+' reemplazo'+(replacement.length===1?'':'s'):null].filter(Boolean);
+ const parts=[Number.isSafeInteger(cancellationCount)&&cancellationCount>0?cancellationCount+' OF por anular':null,closed.length?closed.length+' por cerrar':null,waiting.length?waiting.length+' esperando reemplazo':null,aged.length?aged.length+' sin cambios guardados ≥24 h':null,replacement.length?replacement.length+' reemplazo'+(replacement.length===1?'':'s'):null].filter(Boolean);
  return {state:cancellationCount>0?'warning':closed.length||aged.length?'pending':'idle',level:cancellationCount>0?'priority':closed.length||aged.length?'attention':'normal',text:open.length+' abierta'+(open.length===1?'':'s')+(parts.length?' · '+parts.join(' · '):'. Revisa el seguimiento.'),aged:aged.length};
 }
 root.GestarkNovaModels={saleModel,caseModel};
@@ -80,7 +81,7 @@ function mount(uid){
 function clearTags(){doc.querySelectorAll('[data-gn64-tag]').forEach(n=>n.remove())}
 function tagCases(){
  if(env!=='office')return;const rows=office?.rows;const by=new Map((Array.isArray(rows)&&navigator.onLine!==false?rows:[]).map(c=>[String(c.id),c]));const now=Date.now();
- for(const row of doc.querySelectorAll('#list .case[data-id]')){const c=by.get(row.dataset.id);const text=c&&c.state<3?(c.state===2?'Revisar cierre':Number.isFinite(c.savedAt)&&c.savedAt>0&&now-c.savedAt>=86400000?'Revisar seguimiento':''):'';let tag=row.querySelector('[data-gn64-tag]');if(!text){tag?.remove();continue;}if(!tag){tag=doc.createElement('small');tag.dataset.gn64Tag='1';row.querySelector('.req')?.append(tag);}if(tag.textContent!==text)tag.textContent=text;tag.title='Orientación NOVA · no indica un vencimiento confirmado';}
+ for(const row of doc.querySelectorAll('#list .case[data-id]')){const c=by.get(row.dataset.id);const text=c&&c.state<3&&c.waiting!==true?(c.state===2?'Revisar cierre':Number.isFinite(c.savedAt)&&c.savedAt>0&&now-c.savedAt>=86400000?'Revisar seguimiento':''):'';let tag=row.querySelector('[data-gn64-tag]');if(!text){tag?.remove();continue;}if(!tag){tag=doc.createElement('small');tag.dataset.gn64Tag='1';row.querySelector('.req')?.append(tag);}if(tag.textContent!==text)tag.textContent=text;tag.title='Orientación NOVA · no indica un vencimiento confirmado';}
 }
 function scheduleOffice(){clearTimeout(officeTimer);officeTimer=0;if(env==='office'&&avatar&&shown&&!protectedUI&&!doc.hidden){officeTimer=setTimeout(()=>{officeTimer=0;display();tagCases();scheduleOffice()},60000)}}
 function display(){
@@ -92,7 +93,7 @@ function display(){
   if(isOffline){model={state:'offline',text:'Sin conexión de red. Los resultados no están confirmados.'};prop='wifi'}
   else if(env==='app'&&commercial){model=saleModel(commercial,root.NOVA);context='ventas';prop='chart'}
   else if(env==='office'){model=office?caseModel(office.rows,office.selected,Date.now(),cancellationCount):{state:'idle',text:'Esperando datos confirmados de gestiones.'};prop=office?.selected!=null?'lens':null}
-  else model={state:'idle',text:networkLost?'Red disponible. Esperando confirmación de datos.':'Te acompaño durante la jornada.'};
+  else model={state:'floating',text:networkLost?'Red disponible. Esperando confirmación de datos.':'Te acompaño durante la jornada.'};
   const key=context+'|'+model.state+'|'+(model.level||'')+'|'+(prop||'');
   if(key!==lastKey){
    avatar.setContext(context);const discreet=['warning','pending','below','atRisk','salePending','uncertain'].includes(model.state);avatar.setState(discreet?'idle':model.state);if(discreet)avatar.setEmotion(['atRisk','warning'].includes(model.state)?'concerned':'focused');if(prop)avatar.setProp(prop);if(model.level&&model.level!=='normal')avatar.setPriority(model.level);lastKey=key;
@@ -134,7 +135,7 @@ function cases(d){
 }
 function cancellations(d){if(env!=='office'||!identity||d?.uid!==identity)return;cancellationCount=Number.isSafeInteger(d.count)&&d.count>=0&&navigator.onLine!==false?d.count:null;display()}
 const style=doc.createElement('style');style.textContent=
- '.gn64-card{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 10px;margin:0 0 10px;border:1px solid #dce8df;background:#f9fcfa;color:#345548;border-radius:12px;box-sizing:border-box;min-width:0;font:12px/1.35 system-ui,sans-serif;text-align:left}.gn64-card[hidden]{display:none!important}.gn64-avatar{flex:0 0 auto;width:47px;height:43px;display:grid;place-items:center;overflow:visible}.gn64-copy{min-width:0;display:flex;flex-direction:column;gap:2px}.gn64-copy strong{font-size:10px;letter-spacing:.7px;color:#38735b;font-weight:650}.gn64-message{overflow-wrap:anywhere}.gn64-card[data-level=attention]{border-color:#e7d9b8} .gn64-card[data-level=priority]{border-color:#dfc29e}.gn64-office{margin:0 0 10px;max-width:100%}#list [data-gn64-tag]{display:block;width:fit-content;max-width:100%;margin:2px 0 0;font:600 10px/1.25 system-ui;color:#805a29;background:#fbf3e5;border-radius:5px;padding:2px 5px}@media(max-width:380px){.gn64-card{font-size:11px;padding:4px 7px;gap:5px}}';
+ '.gn64-card{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 10px;margin:0 0 10px;border:1px solid #dce8df;background:#f9fcfa;color:#345548;border-radius:12px;box-sizing:border-box;min-width:0;font:12px/1.35 system-ui,sans-serif;text-align:left}.gn64-card[hidden]{display:none!important}.gn64-avatar{flex:0 0 auto;width:47px;height:43px;display:grid;place-items:center;overflow:visible}.gn64-copy{min-width:0;display:flex;flex-direction:column;gap:2px}.gn64-copy strong{font-size:10px;letter-spacing:.7px;color:#38735b;font-weight:650}.gn64-message{overflow-wrap:anywhere}.gn64-card[data-level=attention]{border-color:#e7d9b8} .gn64-card[data-level=priority]{border-color:#dfc29e}.gn64-office{margin:0;max-width:100%;flex-shrink:0}#list [data-gn64-tag]{display:block;width:fit-content;max-width:100%;margin:2px 0 0;font:600 10px/1.25 system-ui;color:#805a29;background:#fbf3e5;border-radius:5px;padding:2px 5px}@media(max-width:380px){.gn64-card{font-size:11px;padding:4px 7px;gap:5px}}';
  doc.head.append(style);
  root.GestarkNova={sales,cases,cancellations,setVisible,clear};
  if(env==='app'){doc.addEventListener('gestark:ready',boot);doc.addEventListener('gestark:sessionlost',clear);boot()}
