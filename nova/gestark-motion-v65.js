@@ -20,7 +20,7 @@ const reduce=root.matchMedia('(prefers-reduced-motion: reduce)');
 const low=Number(root.navigator.deviceMemory)>0&&root.navigator.deviceMemory<=3||Number(root.navigator.hardwareConcurrency)>0&&root.navigator.hardwareConcurrency<=4;
 let uid=null,shown=false,welcomed=false,welcoming=false,welcomeTimer=0,gestureTimer=0,updateTimer=0,successTimer=0,press=null,frame=0,attentionKey='',marker=null,pendingPulse=false,cancelCount=null,salesModel=null,saleTotal=null,delivered=null,saved=false,lastSavedKey='',updated=null,successNode=null,observer=null,modalObserver=null;
 const cards=()=>Array.from(home.querySelectorAll(SELECT));
-const visible=node=>!!node&&!node.hidden&&!node.disabled&&node.getClientRects().length>0&&node.getBoundingClientRect().bottom>0&&node.getBoundingClientRect().top<root.innerHeight;
+const visible=node=>{if(!node||node.hidden||node.disabled||!node.getClientRects().length)return false;const r=node.getBoundingClientRect();return r.bottom>0&&r.top<root.innerHeight&&r.right>0&&r.left<root.innerWidth};
 function authorized(){try{const u=root.GestarkAuth?.getUser?.();return u?.provider==='firebase'&&u.uid===uid?u:null}catch(_){return null}}
 function allowed(node){const u=authorized();if(!u||!node)return false;const k=node.dataset.homeAction||'';const map={'pending-roster':'entregas',directorio:'directorio',contingencias:'contingencias',repositorio:'repositorio',cobranza:'cobranza',calendario:'calendario',traslados:'traslados'};
  if(node.id==='go-home-sale'||node.id==='go-sales-banner')return !(u.deniedPermissions||[]).includes('ventas');
@@ -41,7 +41,7 @@ function release(){if(press){press.node.classList.remove('gm65-pressed');press.n
 function stopWelcome(){clearTimeout(welcomeTimer);welcomeTimer=0;welcoming=false;home.classList.remove('gm65-welcome');cards().forEach(c=>c.classList.remove('gm65-lit'))}
 function stopUpdate(){clearTimeout(updateTimer);updateTimer=0;updated?.classList.remove('gm65-update');updated=null}
 function stopSuccess(){clearTimeout(successTimer);successTimer=0;successNode?.classList.remove('gm65-success');successNode=null}
-function removeMarker(){marker?.remove();marker=null;pendingPulse=false}
+function removeMarker(){if(marker){const p=marker.parentElement;if(p){const ids=(p.getAttribute('aria-describedby')||'').split(/\\s+/).filter(x=>x&&x!==marker.id);if(ids.length)p.setAttribute('aria-describedby',ids.join(' '));else p.removeAttribute('aria-describedby')}marker.remove()}marker=null;pendingPulse=false}
 function syncViewport(){
  if(!active())return;
  if(welcoming){for(const c of cards())if(!visible(c))c.classList.remove('gm65-lit')}
@@ -49,11 +49,11 @@ function syncViewport(){
 }
 function schedule(){if(!frame)frame=root.requestAnimationFrame(()=>{frame=0;refresh()})}
 function refresh(){
- if(!animate()){release();stopWelcome();stopUpdate();stopSuccess();if(marker)marker.classList.remove('gm65-pulse')}
+ if(!animate()){release();stopWelcome();stopUpdate();stopSuccess();if(marker)marker.classList.remove('gm65-pulse');if(reduce.matches)pendingPulse=false}
  const m=authorized()&&online()?attention(cancelCount,salesModel):null;
  const node=m&&$(m.id),key=m&&allowed(node)&&node&&!node.hidden?m.id+'|'+m.level+'|'+m.label:'';
  if(key!==attentionKey){removeMarker();attentionKey=key;
-  if(key){marker=doc.createElement('span');marker.className='gm65-marker';marker.dataset.level=m.level;marker.setAttribute('role','img');marker.setAttribute('aria-label',m.label);marker.title=m.label;node.append(marker);pendingPulse=active()}
+  if(key){marker=doc.createElement('span');marker.className='gm65-marker';marker.id='gm65-attention-description';marker.dataset.level=m.level;marker.setAttribute('role','img');marker.setAttribute('aria-label',m.label);marker.title=m.label;node.append(marker);const ids=(node.getAttribute('aria-describedby')||'').split(/\\s+/).filter(Boolean);if(!ids.includes(marker.id))node.setAttribute('aria-describedby',[...ids,marker.id].join(' '));pendingPulse=active()&&!busy()&&!reduce.matches}
  }
  if(pendingPulse&&marker&&!welcoming&&animate()){pendingPulse=false;stopUpdate();if(visible(node))marker.classList.add('gm65-pulse')}
  if(saved&&animate()&&!welcoming){saved=false;const n=$('go-home-sale');if(allowed(n)&&visible(n)){marker?.classList.remove('gm65-pulse');stopSuccess();successNode=n;n.classList.add('gm65-success');successTimer=setTimeout(stopSuccess,650)}}
@@ -84,7 +84,7 @@ for(const name of ['pointerup','pointercancel','lostpointercapture'])doc.addEven
 home.addEventListener('click',e=>{const n=target(e);if(!n||!animate())return;release();react(n);gestureTimer=setTimeout(relax,280);schedule()},{capture:true,passive:true});
 home.addEventListener('keydown',e=>{const n=target(e);if(n&&animate()&&!e.repeat&&(e.key==='Enter'||e.key===' ')){release();press={node:n,id:null};n.classList.add('gm65-pressed');react(n)}});
 doc.addEventListener('keyup',()=>{if(press?.id===null)release()});
-doc.addEventListener('focusout',()=>{release();schedule()});
+doc.addEventListener('focusout',e=>{if(press?.node===e.target)release();schedule()});
 doc.addEventListener('focusin',schedule);doc.addEventListener('close',schedule,true);
 doc.addEventListener('scroll',()=>{release();syncViewport()},{capture:true,passive:true});
 root.addEventListener('blur',release);root.addEventListener('resize',syncViewport,{passive:true});
@@ -92,7 +92,7 @@ doc.addEventListener('visibilitychange',()=>{if(doc.hidden){release();stopWelcom
 root.addEventListener('offline',()=>{cancelCount=saleTotal=delivered=null;salesModel=null;saved=false;refresh()});
 root.addEventListener('online',refresh);
 doc.addEventListener('gestark:sessionlost',clear);
-root.addEventListener('pagehide',e=>{if(e.persisted){release();stopWelcome();stopUpdate();stopSuccess();marker?.classList.remove('gm65-pulse');saved=false}else{clear();observer?.disconnect();modalObserver?.disconnect()}});
+root.addEventListener('pagehide',e=>{if(e.persisted){release();stopWelcome();stopUpdate();stopSuccess();marker?.classList.remove('gm65-pulse');pendingPulse=false;saved=false}else{clear();observer?.disconnect();modalObserver?.disconnect()}});
 root.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
 if(reduce.addEventListener)reduce.addEventListener('change',refresh);else reduce.addListener?.(refresh);
 if(root.IntersectionObserver){observer=new root.IntersectionObserver(syncViewport,{threshold:0});cards().forEach(c=>observer.observe(c))}
