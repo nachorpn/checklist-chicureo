@@ -41,7 +41,7 @@ function release(){if(press){press.node.classList.remove('gm65-pressed');press.n
 function stopWelcome(){clearTimeout(welcomeTimer);welcomeTimer=0;welcoming=false;home.classList.remove('gm65-welcome');cards().forEach(c=>c.classList.remove('gm65-lit'))}
 function stopUpdate(){clearTimeout(updateTimer);updateTimer=0;updated?.classList.remove('gm65-update');updated=null}
 function stopSuccess(){clearTimeout(successTimer);successTimer=0;successNode?.classList.remove('gm65-success');successNode=null}
-function removeMarker(){if(marker){const p=marker.parentElement;if(p){const ids=(p.getAttribute('aria-describedby')||'').split(/\\s+/).filter(x=>x&&x!==marker.id);if(ids.length)p.setAttribute('aria-describedby',ids.join(' '));else p.removeAttribute('aria-describedby')}marker.remove()}marker=null;pendingPulse=false}
+function removeMarker(){if(marker){const p=marker.parentElement;if(p){const ids=(p.getAttribute('aria-describedby')||'').split(/\s+/).filter(x=>x&&x!==marker.id);if(ids.length)p.setAttribute('aria-describedby',ids.join(' '));else p.removeAttribute('aria-describedby')}marker.remove()}marker=null;pendingPulse=false}
 function syncViewport(){
  if(!active())return;
  if(welcoming){for(const c of cards())if(!visible(c))c.classList.remove('gm65-lit')}
@@ -53,7 +53,7 @@ function refresh(){
  const m=authorized()&&online()?attention(cancelCount,salesModel):null;
  const node=m&&$(m.id),key=m&&allowed(node)&&node&&!node.hidden?m.id+'|'+m.level+'|'+m.label:'';
  if(key!==attentionKey){removeMarker();attentionKey=key;
-  if(key){marker=doc.createElement('span');marker.className='gm65-marker';marker.id='gm65-attention-description';marker.dataset.level=m.level;marker.setAttribute('role','img');marker.setAttribute('aria-label',m.label);marker.title=m.label;node.append(marker);const ids=(node.getAttribute('aria-describedby')||'').split(/\\s+/).filter(Boolean);if(!ids.includes(marker.id))node.setAttribute('aria-describedby',[...ids,marker.id].join(' '));pendingPulse=active()&&!busy()&&!reduce.matches}
+  if(key){marker=doc.createElement('span');marker.className='gm65-marker';marker.id='gm65-attention-description';marker.dataset.level=m.level;marker.setAttribute('role','img');marker.setAttribute('aria-label',m.label);marker.title=m.label;node.append(marker);const ids=(node.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);if(!ids.includes(marker.id))node.setAttribute('aria-describedby',[...ids,marker.id].join(' '));pendingPulse=active()&&!busy()&&!reduce.matches}
  }
  if(pendingPulse&&marker&&!welcoming&&animate()){pendingPulse=false;stopUpdate();if(visible(node))marker.classList.add('gm65-pulse')}
  if(saved&&animate()&&!welcoming){saved=false;const n=$('go-home-sale');if(allowed(n)&&visible(n)){marker?.classList.remove('gm65-pulse');stopSuccess();successNode=n;n.classList.add('gm65-success');successTimer=setTimeout(stopSuccess,650)}}
