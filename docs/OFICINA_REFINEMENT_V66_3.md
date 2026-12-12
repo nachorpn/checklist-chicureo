@@ -1,0 +1,5 @@
+# V66.3 — Proporciones verticales de Oficina (12-12-2026)
+Base 6693ecb08ed4b6af3e3f47b372fd070e0fbb644d. Ajuste solicitado tras observar que el expediente empieza demasiado abajo.
+- CSS exclusivamente de Oficina. Por debajo de 1000 px CSS de alto: barra superior de 48 px, separación de 10 px, cabecera compacta, NOVA reducida sin ocultar el texto, etapas y formulario menos altos. Por debajo de 760 px de alto: barra 44 px y espacios de 8 px. Aplicación limitada a ancho superior a 720 px. Se mantienen las columnas y los breakpoints existentes, tamaños legibles, desplazamiento de la lista y detalle.
+- Se fijan filas de shell y workspace con minmax(0,1fr) y se contiene el desplazamiento interno sin ocultar contenido. Se preserva scroll al reconciliar el mismo expediente y se conserva el reinicio al cambiar de etapa que ya realiza el anfitrión.
+- Sin cambios de scripts, datos, Firebase, Móvil, iconos, estados ni contorno de nueva OF. HTML fuera de estilos idéntico. 10 comprobaciones estáticas y sintaxis aprobadas. No se ha verificado el resultado en navegador autenticado ni publicación efectiva Pages.
