@@ -50,6 +50,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #4cb999;outline-offset:2p
 .pane{position:absolute;inset:0;display:block;overflow:hidden;background:#f3f7f5;opacity:0;pointer-events:none;z-index:0}
 .pane.active{opacity:1;pointer-events:auto;z-index:1}
 .pane iframe{display:block;width:100%;height:100%;border:0;background:#f3f7f5}
+ /* V63 · Solo el contenido cambia de escala, no la navegación. */
+ #native-menu-loading{position:absolute;top:0;left:0;right:0;height:3px;z-index:8;pointer-events:none;overflow:hidden;background:#dceae0}
+ #native-menu-loading::before{content:'';display:block;width:32%;height:100%;background:#397b59;animation:gs-menu-progress 1.1s ease-in-out infinite}
+ @keyframes gs-menu-progress{from{transform:translateX(-100%)}to{transform:translateX(320%)}}
+ @media(prefers-reduced-motion:reduce){#native-menu-loading::before{width:100%;animation:none}}
 #native-tabs{z-index:6;display:none;flex-shrink:0;gap:2px;justify-content:center;align-items:stretch;border-top:1px solid #dbe9e2;background:#fffffff2;-webkit-backdrop-filter:blur(17px);backdrop-filter:blur(17px);box-shadow:0 -4px 17px #163a2d10;padding:6px max(6px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
 #native-tabs.visible{display:flex}#native-tabs button{min-width:0;max-width:160px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-height:51px;padding:5px 2px;border:0;background:transparent;border-radius:12px;font-size:10px;font-weight:700;white-space:nowrap;color:#74877c}#native-tabs button[aria-selected="true"]{background:#e8f5ee;color:#08754e;font-weight:850}#native-tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #more-view{height:100%;overflow:auto;overscroll-behavior:contain;padding:16px 16px 30px;background:#f3f7f5}#more-view>.more-inner{max-width:740px;margin:auto}#more-view h1{font-size:24px;letter-spacing:-.65px;margin:6px 0 4px}#more-view .subtitle{color:#688276;font-size:13px;margin:0 0 17px}.section-label{font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:1px;color:#658074;margin:22px 3px 9px}.menu-group{background:white;border:1px solid #e1ede6;border-radius:17px;overflow:hidden;box-shadow:0 4px 18px #153b2920}.menu-row{width:100%;min-height:57px;padding:11px 13px;display:flex;align-items:center;gap:11px;text-decoration:none;text-align:left;border:0;border-bottom:1px solid #eef2ef;background:white;color:#224f3c;font-weight:760;font-size:13px}.menu-row:last-child{border-bottom:0}.menu-row:active{background:#eff8f2}.menu-glyph{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#e8f6ef;font-size:17px;flex:none}.menu-copy{flex:1;min-width:0}.menu-copy small{display:block;color:#6c8277;font-size:11px;font-weight:500;margin-top:2px}.menu-chevron{color:#94a69a;font-size:20px;font-weight:400}.app-footnote{color:#87978d;font-size:11px;text-align:center;margin:23px 0}
@@ -161,6 +166,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  <button class="menu-row account-danger" id="exit-account" type="button"><span class="menu-glyph">↪</span><span class="menu-copy">Cerrar sesión</span><span class="menu-chevron">›</span></button>
  </div></div></div></section>
  <section class="pane" id="pane-extra" aria-label="Herramienta"><div id="extra-banner"><button id="back-more" type="button">‹ Volver</button><span id="extra-title">Herramienta</span></div><div id="extra-slot" style="height:100%"></div></section>
+ <div id="native-menu-loading" role="status" aria-label="Abriendo sección" hidden></div>
  <div id="native-toast" role="status" aria-live="polite" hidden></div>
  <div id="gestark-open-bubble" role="status" hidden></div>
 </main>
@@ -244,6 +250,31 @@ function markTab(key){const selected=core.has(key)?key:key==='more'?'more':'more
 function frameFor(key){if(frames[key])return frames[key];const data=available[key];if(!data)return null;const frame=document.createElement('iframe');frame.id='frame-'+key;frame.title=data.title;frame.src=data.path;frame.loading='eager';frame.setAttribute('allow','camera; microphone; clipboard-write');frame.setAttribute('referrerpolicy','same-origin');frames[key]=frame;frame.addEventListener('load',()=>attach(key,frame));if(core.has(key)){panes[key].replaceChildren(frame)}else{$('extra-slot').append(frame);frame.hidden=true;}return frame;}
 function showExtra(key){const frame=frameFor(key);if(!frame)return;$('extra-title').textContent=available[key].title;for(const [k,f] of Object.entries(frames))if(!core.has(k))f.hidden=k!==key;}
 const permissionKey={checklist:'checklist',clients:'entregas',transfers:'pagos',cobranza:'cobranza',repositorio:'repositorio',contingencias:'contingencias',calendario:'calendario',directorio:'directorio'};
+// V63 microzoom: nunca esperar la animación para navegar o habilitar el módulo.
+let menuMotion=null,menuDelay=null,menuSlow=null,menuPending=null;
+function clearMenuTransition(){
+ if(menuMotion){try{menuMotion.cancel()}catch(_){}menuMotion=null;}
+ clearTimeout(menuDelay);clearTimeout(menuSlow);menuDelay=menuSlow=null;menuPending=null;
+ $('native-menu-loading').hidden=true;
+}
+function revealMenu(key){
+ if(signingOut||!profile||active!==key)return;
+ const pane=panes[core.has(key)?key:key==='more'?'more':'extra'];
+ if(!pane||typeof pane.animate!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+ try{menuMotion=pane.animate([{opacity:.72,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',fill:'none'});}catch(_){}
+}
+function beginMenuTransition(key){
+ clearMenuTransition();
+ const frame=frames[key];
+ if(!frame||frame.dataset.ready==='1'){revealMenu(key);return}
+ menuPending={key,frame};
+ menuDelay=setTimeout(()=>{if(menuPending?.frame===frame&&active===key&&!signingOut)$('native-menu-loading').hidden=false},120);
+ menuSlow=setTimeout(()=>{if(menuPending?.frame===frame&&active===key&&!signingOut)showToast('La sección está tardando en abrir. Puedes cambiar de menú o reintentar.',4000)},10000);
+}
+function finishMenuTransition(key,frame){
+ if(menuPending?.key!==key||menuPending.frame!==frame||active!==key)return;
+ clearMenuTransition();revealMenu(key);
+}
 function select(key,push=true){
  if(!profile||signingOut)return;
  if(!Object.hasOwn(available,key)&&key!=='more')return;
@@ -257,9 +288,9 @@ function select(key,push=true){
  for(const [k,p] of Object.entries(panes)){const on=k===paneName;p.classList.toggle('active',on);p.setAttribute('aria-hidden',String(!on));p.inert=!on;}
   active=key;markTab(key);updateDirectoryFab();if(key==='home')recoverHome();
  if(push)history.pushState({tab:key},'', '#'+key);
- if(available[key]&&frames[key]&&!frames[key].dataset.ready)showToast('Abriendo '+available[key].title+'…',1500);
+ beginMenuTransition(key);
 }
- function freeze(){signingOut=true;profile=null;window.__gestarkPendingPushUser=null;window.GestarkReadHub?.reset();directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');for(const p of Object.values(panes))p.style.visibility='hidden';}
+ function freeze(){clearMenuTransition();signingOut=true;profile=null;window.__gestarkPendingPushUser=null;window.GestarkReadHub?.reset();directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');for(const p of Object.values(panes))p.style.visibility='hidden';}
 async function signOut(){
  if(signingOut)return;
  // No aparentar una salida exitosa cuando el iframe de Inicio se descargó de memoria.
@@ -340,7 +371,7 @@ function attach(key,frame){
  const detect=()=>{let user;try{user=frame.contentWindow?.GestarkAuth?.getUser?.()}catch(_){return};if(!user||user.provider!=='firebase')return;
   // No mezclar contenidos de perfiles diferentes dentro de una misma aplicación.
   if(profile&&profile.uid!==user.uid){freeze();location.replace('./gestark-app.html');return}
-  if(key==='home'&&!installHome(d,user)){showToast('No se pudo inicializar Inicio. Actualiza la aplicación.',4000);return;}frame.dataset.ready='1';if(key==='home')authorized(user);if(key==='clients')activatePendingRoster();updateDirectoryFab();
+  if(key==='home'&&!installHome(d,user)){showToast('No se pudo inicializar Inicio. Actualiza la aplicación.',4000);return;}frame.dataset.ready='1';if(key==='home')authorized(user);if(key==='clients')activatePendingRoster();updateDirectoryFab();finishMenuTransition(key,frame);
  };
  d.addEventListener('gestark:ready',detect);
  // El cierre de sesión en otra ventana debe bloquear también el contenedor.
