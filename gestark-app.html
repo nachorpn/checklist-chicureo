@@ -237,7 +237,7 @@ let toastTimeout=null;
  function openNotifications(){select('more');const action=$('gs-push-action');if(action)action.click();else showToast('Notificaciones no disponibles. Actualiza e inténtalo nuevamente.');}
  function installHome(d,user){if(!user?.uid||user.provider!=='firebase')return false;const view=d?.getElementById('gs37-home');if(!view||view.dataset.gestarkHome!==BUILD)return false;
    for(const b of view.querySelectorAll('[data-home-action]')){const k=b.dataset.homeAction;if(k==='repositorio')b.hidden=user.accessProfile==='practicante';if(k==='laboratorio')b.hidden=user.role!=='admin';if(k==='traslados')b.hidden=user.username!=='SCMN';if(!b.dataset.gsBound){b.dataset.gsBound='1';b.addEventListener('click',()=>{if(!profile||signingOut||profile.uid!==user.uid)return;k==='notifications'?openNotifications():k==='pending-roster'?openPendingRoster():select(k);});}}
-   view.inert=false;const retry=d.getElementById('gs-home-retry');if(retry)retry.hidden=true;updateHome();return true;
+   view.inert=false;try{d.defaultView?.GestarkNova?.setVisible(active==='home')}catch(_){}const retry=d.getElementById('gs-home-retry');if(retry)retry.hidden=true;updateHome();return true;
  }
  function recoverHome(){try{const f=frames.home,d=f.contentDocument;if(!d||!d.getElementById('gs37-home'))return;attach('home',f);const u=f.contentWindow?.GestarkAuth?.getUser?.();if(!u||u.provider!=='firebase'||(profile&&u.uid!==profile.uid))return;if(installHome(d,u)){authorized(u);f.dataset.ready='1';updateDirectoryFab();}}catch(e){console.warn('Gestark: recuperación de Inicio',e);}}
  const attachedDocuments=new WeakSet();
@@ -286,11 +286,11 @@ function select(key,push=true){
  if(core.has(key)) frameFor(key);
  else if(key!=='more')showExtra(key);
  for(const [k,p] of Object.entries(panes)){const on=k===paneName;p.classList.toggle('active',on);p.setAttribute('aria-hidden',String(!on));p.inert=!on;}
-  active=key;markTab(key);updateDirectoryFab();if(key==='home')recoverHome();
+  active=key;try{frames.home?.contentWindow?.GestarkNova?.setVisible(key==='home')}catch(_){}markTab(key);updateDirectoryFab();if(key==='home')recoverHome();
  if(push)history.pushState({tab:key},'', '#'+key);
  beginMenuTransition(key);
 }
- function freeze(){clearMenuTransition();signingOut=true;profile=null;window.__gestarkPendingPushUser=null;window.GestarkReadHub?.reset();directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');for(const p of Object.values(panes))p.style.visibility='hidden';}
+ function freeze(){clearMenuTransition();try{frames.home?.contentWindow?.GestarkNova?.clear()}catch(_){}signingOut=true;profile=null;window.__gestarkPendingPushUser=null;window.GestarkReadHub?.reset();directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');for(const p of Object.values(panes))p.style.visibility='hidden';}
 async function signOut(){
  if(signingOut)return;
  // No aparentar una salida exitosa cuando el iframe de Inicio se descargó de memoria.
