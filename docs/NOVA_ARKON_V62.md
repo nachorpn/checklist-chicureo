@@ -4,3 +4,6 @@
 
 ## V62.1 — refinamiento visual
 Apertura reducida de 260 a 164 px, icono de 72 a 52 px; firma de Inicio 128 px y estrella de 16 px. Firma vectorizada a partir de contornos alfa del PNG original de Work (sin redibujar tipografía). Pulso CSS de 3,6 s, escala 1–1,14, respeta prefers-reduced-motion; sin mover el texto. Se conserva el recurso de apertura original y el comportamiento de desbloqueo. Caché nova62b. Pendiente verificación visual real.
+
+## V62.2 — jerarquía de marca
+Por corrección del usuario, se restablecen exactamente el icono Gestark de 72 × 72 px, tipografía y posición originales de apertura V62. Solo la firma Nova Arkon mantiene un ancho máximo de 164 px, independiente del ancho del contenedor. Inicio y estrella permanente sin cambios. Caché nova62c. Pendiente verificación visual en teléfono.
