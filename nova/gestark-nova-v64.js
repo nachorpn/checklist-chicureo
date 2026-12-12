@@ -26,11 +26,11 @@ function saleModel(d,engine){
  const model=engine.commercial({days,periodDates:dates,goal:d.goal,validated:true,fresh:true,closed:false});
  if(!model.complete)return base;
  if(model.gap===0)return {state:model.state,text:'Meta mensual '+(d.total>d.goal?'superada':'alcanzada')+' · '+pct+' % confirmado.'};
- const text=model.required!==null?'Avance '+pct+' % · referencia '+money(model.required)+' por jornada L–V restante.':'Período finalizado · brecha '+money(model.gap)+'.';
+ const text=model.required!==null?(['below','atRisk'].includes(model.state)?'Ritmo bajo: ':'Avance ')+pct+' % · referencia '+money(model.required)+' por jornada L–V restante.':'Período finalizado · brecha '+money(model.gap)+'.';
  return {state:model.state,text};
 }
 // Antigüedad desde último guardado confirmado; no es tiempo hábil ni SLA.
-function caseModel(rows,selected,now){
+function caseModel(rows,selected,now,cancellationCount=null){
  if(!Array.isArray(rows))return {state:'idle',text:'Esperando datos confirmados de gestiones.',level:'normal'};
  const open=rows.filter(c=>c&&Number.isInteger(c.state)&&c.state>=0&&c.state<3);
  const review=c=>Number.isFinite(c.savedAt)&&c.savedAt>0&&c.savedAt<=now&&now-c.savedAt>=86400000;
@@ -43,18 +43,18 @@ function caseModel(rows,selected,now){
   if(item.type==='Reemplazo de orden')return {state:'idle',level:'normal',text:'Reemplazo: comprueba orden original, nueva OF y validaciones del procedimiento.'};
   return {state:'idle',level:'normal',text:'Caso seleccionado · '+(hours===null?'sin hora de último guardado confirmada.':'último guardado hace '+hours+' h.')};
  }
- if(!open.length)return {state:'idle',level:'normal',text:'No hay gestiones abiertas en la última sincronización confirmada.'};
- const parts=[closed.length?closed.length+' por cerrar':null,aged.length?aged.length+' sin cambios guardados ≥24 h':null,replacement.length?replacement.length+' reemplazo'+(replacement.length===1?'':'s'):null].filter(Boolean);
- return {state:closed.length||aged.length?'pending':'idle',level:closed.length||aged.length?'attention':'normal',text:open.length+' abierta'+(open.length===1?'':'s')+(parts.length?' · '+parts.join(' · '):'. Revisa el seguimiento.'),aged:aged.length};
+ if(!open.length)return cancellationCount>0?{state:'warning',level:'priority',text:cancellationCount+' OF por anular. Revisa la bandeja Por anular.'}:{state:'idle',level:'normal',text:'No hay gestiones abiertas en la última sincronización confirmada.'};
+ const parts=[Number.isSafeInteger(cancellationCount)&&cancellationCount>0?cancellationCount+' OF por anular':null,closed.length?closed.length+' por cerrar':null,aged.length?aged.length+' sin cambios guardados ≥24 h':null,replacement.length?replacement.length+' reemplazo'+(replacement.length===1?'':'s'):null].filter(Boolean);
+ return {state:cancellationCount>0?'warning':closed.length||aged.length?'pending':'idle',level:cancellationCount>0?'priority':closed.length||aged.length?'attention':'normal',text:open.length+' abierta'+(open.length===1?'':'s')+(parts.length?' · '+parts.join(' · '):'. Revisa el seguimiento.'),aged:aged.length};
 }
 root.GestarkNovaModels={saleModel,caseModel};
 if(!root.document)return;
 const doc=root.document, env=doc.getElementById('gs37-home')?'app':location.pathname.endsWith('/oficina.html')?'office':null;
 if(!env)return;
-let avatar=null,card=null,message=null,identity=null,commercial=null,office=null,shown=true,lastKey='',lastText='',networkLost=false,protectedUI=false,scheduled=0;
+let avatar=null,card=null,message=null,identity=null,commercial=null,office=null,shown=true,lastKey='',lastText='',networkLost=false,protectedUI=false,scheduled=0,officeTimer=0,cancellationCount=null;
 function clear(){
  try{avatar?.destroy()}catch(_){}avatar=null;card?.remove();card=null;message=null;identity=null;commercial=null;office=null;lastKey='';lastText='';networkLost=false;protectedUI=false;
- if(scheduled)cancelAnimationFrame(scheduled);scheduled=0;
+ if(scheduled)cancelAnimationFrame(scheduled);scheduled=0;clearTimeout(officeTimer);officeTimer=0;cancellationCount=null;clearTags();
 }
 function allowedHome(){
  try{const u=root.GestarkAuth?.getUser?.();return u?.provider==='firebase'&&u.uid?u:null}catch(_){return null}
@@ -77,19 +77,25 @@ function mount(uid){
   avatar.setLowPower(low);identity=uid;card.hidden=!shown;return true;
  }catch(_){clear();return false}
 }
+function clearTags(){doc.querySelectorAll('[data-gn64-tag]').forEach(n=>n.remove())}
+function tagCases(){
+ if(env!=='office')return;const rows=office?.rows;const by=new Map((Array.isArray(rows)&&navigator.onLine!==false?rows:[]).map(c=>[String(c.id),c]));const now=Date.now();
+ for(const row of doc.querySelectorAll('#list .case[data-id]')){const c=by.get(row.dataset.id);const text=c&&c.state<3?(c.state===2?'Revisar cierre':Number.isFinite(c.savedAt)&&c.savedAt>0&&now-c.savedAt>=86400000?'Revisar seguimiento':''):'';let tag=row.querySelector('[data-gn64-tag]');if(!text){tag?.remove();continue;}if(!tag){tag=doc.createElement('small');tag.dataset.gn64Tag='1';row.querySelector('.req')?.append(tag);}if(tag.textContent!==text)tag.textContent=text;tag.title='Orientación NOVA · no indica un vencimiento confirmado';}
+}
+function scheduleOffice(){clearTimeout(officeTimer);officeTimer=0;if(env==='office'&&avatar&&shown&&!protectedUI&&!doc.hidden){officeTimer=setTimeout(()=>{officeTimer=0;display();tagCases();scheduleOffice()},60000)}}
 function display(){
- if(!avatar||!card)return;
+ if(!avatar||!card||!shown||protectedUI||doc.hidden)return;
  try{
   const isOffline=navigator.onLine===false;
-  if(isOffline){networkLost=true;commercial=null;office=null;}
+  if(isOffline){networkLost=true;commercial=null;office=null;cancellationCount=null;clearTags();}
   let model,context=env==='app'?'inicio':'gestiones',prop=null;
   if(isOffline){model={state:'offline',text:'Sin conexión de red. Los resultados no están confirmados.'};prop='wifi'}
   else if(env==='app'&&commercial){model=saleModel(commercial,root.NOVA);context='ventas';prop='chart'}
-  else if(env==='office'){model=office?caseModel(office.rows,office.selected,Date.now()):{state:'idle',text:'Esperando datos confirmados de gestiones.'};prop=office?.selected!=null?'lens':null}
+  else if(env==='office'){model=office?caseModel(office.rows,office.selected,Date.now(),cancellationCount):{state:'idle',text:'Esperando datos confirmados de gestiones.'};prop=office?.selected!=null?'lens':null}
   else model={state:'idle',text:networkLost?'Red disponible. Esperando confirmación de datos.':'Te acompaño durante la jornada.'};
   const key=context+'|'+model.state+'|'+(model.level||'')+'|'+(prop||'');
   if(key!==lastKey){
-   avatar.setContext(context);avatar.setState(model.state);if(prop)avatar.setProp(prop);if(model.level&&model.level!=='normal')avatar.setPriority(model.level);lastKey=key;
+   avatar.setContext(context);const discreet=['warning','pending','below','atRisk','salePending','uncertain'].includes(model.state);avatar.setState(discreet?'idle':model.state);if(discreet)avatar.setEmotion(['atRisk','warning'].includes(model.state)?'concerned':'focused');if(prop)avatar.setProp(prop);if(model.level&&model.level!=='normal')avatar.setPriority(model.level);lastKey=key;
   }
   if(model.text!==lastText){message.textContent=model.text;lastText=model.text}
   card.dataset.level=model.level||((['offline','atRisk','below','salePending','uncertain'].includes(model.state))?'attention':'normal');
@@ -100,15 +106,15 @@ function protection(){
  if(!avatar)return;
  const active=doc.activeElement;
  const busy=!!doc.querySelector('dialog[open],#cobro-fallback:not([hidden])')||!!active?.matches?.('input,textarea,select,[contenteditable="true"]');
- if(busy!==protectedUI){protectedUI=busy;avatar.setProtected(busy);card.hidden=busy||!shown;if(!busy)display()}
+ if(busy!==protectedUI){protectedUI=busy;avatar.setProtected(busy);card.hidden=!shown;if(!busy){display();tagCases()}scheduleOffice()}
 }
 function queueProtection(){if(!scheduled)scheduled=requestAnimationFrame(()=>{scheduled=0;protection()})}
-function setVisible(on){shown=!!on;if(!avatar)return;card.hidden=!shown||protectedUI;if(shown){avatar.resume();display();protection()}else avatar.pause()}
+function setVisible(on){const changed=shown!==!!on;shown=!!on;if(!avatar)return;card.hidden=!shown;if(shown){if(changed)avatar.resume();protection();display();tagCases()}else{if(changed)avatar.pause();clearTags()}scheduleOffice()}
 function boot(){
  if(env!=='app')return;
  const u=allowedHome();if(!u){clear();return;}
  if(!mount(u.uid))return;
- avatar.setAccess(['inicio',...(u.deniedPermissions||[]).includes('ventas')?[]:['ventas']]);
+ avatar.setAccess(['inicio',...((u.deniedPermissions||[]).includes('ventas')?[]:['ventas'])]);
  if((u.deniedPermissions||[]).includes('ventas'))commercial=null;
  display();protection()
 }
@@ -124,17 +130,18 @@ function cases(d){
  if(!d?.uid){clear();return;}
  if(!mount(d.uid))return;
  office=Array.isArray(d.rows)&&navigator.onLine!==false?d:null;networkLost=false;
- shown=d.view==='pending';setVisible(shown)
+ setVisible(d.view==='pending')
 }
+function cancellations(d){if(env!=='office'||!identity||d?.uid!==identity)return;cancellationCount=Number.isSafeInteger(d.count)&&d.count>=0&&navigator.onLine!==false?d.count:null;display()}
 const style=doc.createElement('style');style.textContent=
- '.gn64-card{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 10px;margin:0 0 10px;border:1px solid #dce8df;background:#f9fcfa;color:#345548;border-radius:12px;box-sizing:border-box;min-width:0;font:12px/1.35 system-ui,sans-serif;text-align:left}.gn64-card[hidden]{display:none!important}.gn64-avatar{flex:0 0 auto;width:47px;height:43px;display:grid;place-items:center;overflow:visible}.gn64-copy{min-width:0;display:flex;flex-direction:column;gap:2px}.gn64-copy strong{font-size:10px;letter-spacing:.7px;color:#38735b;font-weight:650}.gn64-message{overflow-wrap:anywhere}.gn64-card[data-level=attention]{border-color:#e7d9b8}.gn64-office{margin:0 0 10px;max-width:100%}@media(max-width:380px){.gn64-card{font-size:11px;padding:4px 7px;gap:5px}}';
+ '.gn64-card{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 10px;margin:0 0 10px;border:1px solid #dce8df;background:#f9fcfa;color:#345548;border-radius:12px;box-sizing:border-box;min-width:0;font:12px/1.35 system-ui,sans-serif;text-align:left}.gn64-card[hidden]{display:none!important}.gn64-avatar{flex:0 0 auto;width:47px;height:43px;display:grid;place-items:center;overflow:visible}.gn64-copy{min-width:0;display:flex;flex-direction:column;gap:2px}.gn64-copy strong{font-size:10px;letter-spacing:.7px;color:#38735b;font-weight:650}.gn64-message{overflow-wrap:anywhere}.gn64-card[data-level=attention]{border-color:#e7d9b8} .gn64-card[data-level=priority]{border-color:#dfc29e}.gn64-office{margin:0 0 10px;max-width:100%}#list [data-gn64-tag]{display:block;width:fit-content;max-width:100%;margin:2px 0 0;font:600 10px/1.25 system-ui;color:#805a29;background:#fbf3e5;border-radius:5px;padding:2px 5px}@media(max-width:380px){.gn64-card{font-size:11px;padding:4px 7px;gap:5px}}';
  doc.head.append(style);
- root.GestarkNova={sales,cases,setVisible,clear};
+ root.GestarkNova={sales,cases,cancellations,setVisible,clear};
  if(env==='app'){doc.addEventListener('gestark:ready',boot);doc.addEventListener('gestark:sessionlost',clear);boot()}
- root.addEventListener('offline',()=>{display();protection()});
+ root.addEventListener('offline',()=>{networkLost=true;commercial=null;office=null;cancellationCount=null;clearTags();display();protection()});
  root.addEventListener('online',()=>{display();protection()});
  doc.addEventListener('focusin',queueProtection);doc.addEventListener('focusout',queueProtection);doc.addEventListener('close',queueProtection,true);
- doc.addEventListener('visibilitychange',()=>{if(!avatar)return;if(doc.hidden)avatar.pause();else if(shown){avatar.resume();display();protection()}});
- root.addEventListener('pagehide',e=>{if(e.persisted)avatar?.pause();else clear()});
- root.addEventListener('pageshow',e=>{if(e.persisted&&shown){avatar?.resume();display();protection()}});
+ doc.addEventListener('visibilitychange',()=>{if(!avatar)return;if(doc.hidden)avatar.pause();else if(shown){avatar.resume();display();protection();tagCases()}scheduleOffice()});
+ root.addEventListener('pagehide',e=>{if(e.persisted){avatar?.pause();clearTimeout(officeTimer);officeTimer=0;}else clear()});
+ root.addEventListener('pageshow',e=>{if(e.persisted&&shown){avatar?.resume();display();protection();scheduleOffice()}});
 })(typeof window==='undefined'?globalThis:window);
