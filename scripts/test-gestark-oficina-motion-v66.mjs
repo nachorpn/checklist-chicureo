@@ -25,7 +25,14 @@ assert.equal(M.choose([{visible:true,waiting:false},{visible:false,waiting:true}
 assert.ok(!/\b(fetch|onSnapshot|getDocs|setDoc|updateDoc|localStorage)\s*\(/.test(source));
 const html=read('gestark-gestiones/oficina.html'),sync=read('gestark-gestiones/sync-v16-noah.js');
 assert.ok(html.includes('./oficina-motion-v66.js?v=20261212v66b'));
-assert.ok(html.includes('gm66-of-orbit 5s linear infinite'));
+assert.ok(html.includes('gm66-of-orbit 3.6s linear infinite'));
+assert.ok(html.includes('--gm66-stage-color:#b77912;--gm66-stage-accent:#efb64b;'));
+assert.ok(html.includes('--gm66-stage-color:#2563bb;--gm66-stage-accent:#38b5d0;'));
+assert.ok(html.includes('--gm66-stage-color:#168354;--gm66-stage-accent:#20b8c2;'));
+assert.ok(html.includes('border:2px solid var(--gm66-stage-color)'));
+assert.ok(html.includes('var(--gm66-stage-accent) 26%,var(--gm66-stage-accent) 43%'));
+assert.ok(html.includes('.subof[data-gm66-stage][data-gm66-of="waiting"].gm66-moving'));
+assert.ok(html.includes('.subof.gm66-moving{animation:none!important}'));
 assert.ok(html.includes('data-gm66-stage="0"]{--gm66-stage-color:#b77912'));
 assert.ok(html.includes('data-gm66-stage="1"]{--gm66-stage-color:#2563bb'));
 assert.ok(html.includes('data-gm66-stage="3"]{--gm66-stage-color:#168354'));
