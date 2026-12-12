@@ -190,7 +190,7 @@ svg:not([data-m=still]) .open{animation:wink 8.2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){svg *{animation:none!important;transition:none!important}}
 [data-m=rise] .tip{animation-delay:-.57s}
 .pose{transform:rotate(var(--angleE,0deg));transition:transform .32s}
-.feeling{transform:translate(var(--ex,0px),var(--ey,0px));transition:transform .27s}
+.feeling{transform:translate(calc(var(--ex,0px) + var(--gm65-look-x,0px)),calc(var(--ey,0px) + var(--gm65-look-y,0px)));transition:transform .27s}
 .eyeScale{transform-origin:0 -12px;transform:scale(var(--ew,1),var(--eh,1));transition:transform .25s}
 .lips{transform-origin:0 8px;transform:scale(var(--sm,1));transition:transform .28s}
 [data-em=surprised] .mouth{opacity:0}
