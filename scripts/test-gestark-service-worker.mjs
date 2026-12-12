@@ -37,6 +37,8 @@ let h=setup();await h.dispatch('install');check('complete installation activates
 await h.dispatch('activate');check('activation deletes only earlier Gestark static caches',h.stats().claimed===1&&h.deleted.length===1&&h.deleted[0]==='gestark-pwa-old');
 h=setup({missing:'gestark-read-hub.js?v='+tag});let rejected=false;try{await h.dispatch('install')}catch{rejected=true}check('missing essential file prevents activation',rejected&&h.stats().skipped===0);
 h=setup({staleHome:true});rejected=false;try{await h.dispatch('install')}catch{rejected=true}check('mismatched shell and home prevents activation',rejected&&h.stats().skipped===0);
+h=setup({missing:'gestark-operations-v38-noah.js?v=20261212v65a'});rejected=false;try{await h.dispatch('install')}catch{rejected=true}check('missing current operations module prevents activation',rejected&&h.stats().skipped===0);
+h=setup({missing:'nova/gestark-motion-v65.js?v=20261212v65a'});await h.dispatch('install');check('missing optional motion module does not block install',h.stats().skipped===1);
 h=setup({missing:'icon-192.png'});await h.dispatch('install');check('noncritical missing image does not block install',h.stats().skipped===1);
 h=setup();await h.dispatch('install');
 const req=(url,options={})=>new Request(url,options);
