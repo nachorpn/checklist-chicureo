@@ -58,8 +58,8 @@ body.cobro-modal-open{overflow:hidden}
 /* V62 · Apertura decorativa, no bloquea la comprobación de sesión. */
 @supports selector(body:has(#gestark-login)){
  html:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::after{
-  content:"Gestark · Un producto de";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(58vw,164px);height:126px;box-sizing:border-box;padding-top:65px;text-align:center;color:#52665a;font:500 11px/1.3 system-ui,sans-serif;pointer-events:none;
-  background:url('./icon-192.png') center 0/52px 52px no-repeat,url('./nova-arkon/apertura-v3.svg') center 92px/100% auto no-repeat;
+  content:"Gestark · Un producto de";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(72vw,260px);height:170px;box-sizing:border-box;padding-top:88px;text-align:center;color:#52665a;font:600 13px/1.3 system-ui,sans-serif;pointer-events:none;
+  background:url('./icon-192.png') center 0/72px 72px no-repeat,url('./nova-arkon/apertura-v3.svg') center 125px/min(100%,164px) auto no-repeat;
  }
  html.gestark-checking:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::before{display:none}
  @media(prefers-reduced-motion:reduce){html:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::after{background-image:url('./icon-192.png'),url('./nova-arkon/firma-vector-v62b.svg')}}
