@@ -1,0 +1,3 @@
+# Gestark V62 · identidad Nova Arkon
+
+12-12-2026. Autorización expresa de publicación directa. Recursos Work V3: Apertura.svg (1,3 s, 1644 × 232) y Estrella.svg (3,6 s, 160 × 160); originales sin modificación, variantes estáticas derivadas quitando elementos animate. Apertura decorativa en Inicio antes de desbloqueo, se retira al mostrar login/error o desbloquear, sin esperar a que termine ni cambiar autenticación. Firma permanente discreta al pie de Inicio con estrella animada, respetando reducción de movimiento. Recursos opcionales en caché estática; si faltan no impiden activar PWA. No se cambia BUILD compartido, reglas, funciones ni consultas. Pendiente verificación visual real móvil y estado Pages. Base de reversión: 36f8b6a25fe0d5e6eaced1f2463920d1ecadb4af.
