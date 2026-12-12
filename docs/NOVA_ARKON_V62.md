@@ -7,3 +7,6 @@ Apertura reducida de 260 a 164 px, icono de 72 a 52 px; firma de Inicio 128 px y
 
 ## V62.2 — jerarquía de marca
 Por corrección del usuario, se restablecen exactamente el icono Gestark de 72 × 72 px, tipografía y posición originales de apertura V62. Solo la firma Nova Arkon mantiene un ancho máximo de 164 px, independiente del ancho del contenedor. Inicio y estrella permanente sin cambios. Caché nova62c. Pendiente verificación visual en teléfono.
+
+## V62.3 — pulso visible de la estrella
+Se conserva íntegra la apertura V62.2 y la firma vectorial de 128 px. La estrella inferior de 16 px usa dos animaciones CSS en elementos HTML (núcleo y halo), no en el SVG: escala 1–1,30, transición azul/blanco y halo azul hielo, ciclo 3,6 s. El texto permanece estático; se respeta la reducción de movimiento del dispositivo. La causa de inmovilidad en el teléfono no ha sido confirmada; el pulso previo era de solo 14 %, por lo que podía pasar inadvertido. Caché nova62d. Pendiente prueba visual real.
