@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+function verify(read,assert){
+const source=read('gestark-gestiones/oficina-motion-v66.js'),host={};
+new Function('window',source)(host);const M=host.GestarkOfficeMotionModels;
+const c={id:1,number:'123456789',original:'987654321',phase:'waiting'};
+assert.equal(M.classify(c,c),'waiting');
+assert.equal(M.classify(c,null),'draft');
+assert.equal(M.classify({...c,number:'123456788'},c),'draft');
+assert.equal(M.classify({...c,phase:'verified'},c),'draft');
+for(const phase of ['confirmed','verified','finished','draft'])assert.equal(M.classify({...c,phase},{...c,phase}),phase);
+assert.equal(M.classify({...c,number:c.original},c),'');
+assert.equal(M.classify({...c,number:'123'},c),'');
+assert.equal(M.classify({...c,id:2},c),'draft');
+assert.equal(M.choose([{visible:true,waiting:true,selected:false},{visible:true,waiting:true,selected:true},{visible:false,waiting:true},{visible:true,waiting:true}]).length,2);
+assert.equal(M.choose([{visible:true,waiting:true,selected:false},{visible:true,waiting:true,selected:true}])[0].selected,true);
+assert.equal(M.choose([{visible:true,waiting:false},{visible:false,waiting:true}]).length,0);
+assert.ok(!/\b(fetch|onSnapshot|getDocs|setDoc|updateDoc|localStorage)\s*\(/.test(source));
+const html=read('gestark-gestiones/oficina.html'),sync=read('gestark-gestiones/sync-v16-noah.js');
+assert.ok(html.includes('./oficina-motion-v66.js?v=20261212v66a'));
+assert.ok(html.includes('gm66-of-orbit 5s linear infinite'));
+assert.ok(sync.includes('officeMotionConfirmed=null;novaOfficeRefresh();return;'));
+assert.ok(sync.includes("waitingReplacement(c)?'waiting'"));
+assert.ok(sync.includes('if(!MOBILE){const motionDetailBase=renderDetail'));
+for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))if(m[1].trim())new Function(m[1]);
+new Function(sync);
+}
+verify(read,assert);
+console.log('PASS V66: modelos, selección visible, aislamiento, sintaxis e integración.');
