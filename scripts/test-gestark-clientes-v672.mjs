@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {checkConfig,retryTracker,validReceipt,validateForm,ORIGIN,ENDPOINT} from '../clientes/lab/modachic/guard-v67.mjs';
+import {readFileSync} from 'node:fs';
+import config from '../clientes/lab/modachic/config-v67.mjs';
+const cfg={enabled:true,endpoint:ENDPOINT,recaptchaSiteKey:'x'.repeat(30),firebase:{projectId:'gestark-lab',authDomain:'gestark-lab.firebaseapp.com',apiKey:'AIza'+'x'.repeat(30),appId:'1:123:web:abc'}};
+assert.throws(()=>checkConfig(config,ORIGIN,true));
+assert.throws(()=>checkConfig(cfg,'https://other.web.app',true));
+assert.throws(()=>checkConfig({...cfg,firebase:{...cfg.firebase,projectId:'gestark-213f7'}},ORIGIN,true));
+assert.throws(()=>checkConfig({...cfg,endpoint:'https://example.com'},ORIGIN,true));
+assert.throws(()=>checkConfig({...cfg,recaptchaSiteKey:''},ORIGIN,true));
+assert.equal(checkConfig(cfg,ORIGIN,true).projectId,'gestark-lab');
+let n=0;const t=retryTracker(()=>String(++n)),p={of:'123456789',recipient:'Prueba Lab',description:'Texto',urgent:false,reason:''};
+assert.equal(validateForm(p),'');assert.notEqual(validateForm({...p,urgent:true}),'');assert.equal(t.body(p).requestId,'1');assert.equal(t.body({...p,recipient:' Prueba Lab '}).requestId,'1');assert.equal(t.matches(p),true);assert.equal(t.matches({...p,description:'otro'}),false);assert.equal(t.body({...p,description:'otro'}).requestId,'2');t.clear();assert.equal(t.body(p).requestId,'3');assert.equal(validReceipt({receipt:'MC-LAB-3'},'3'),true);assert.equal(validReceipt({receipt:'fake'},'3'),false);
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),pub=read('clientes/lab/modachic/portal.html'),priv=read('clientes/lab/modachic/preingresos.html'),sync=read('gestark-gestiones/sync-v16-noah.js');
+assert.ok(pub.includes('id="submit" type="submit" disabled'));assert.ok(!pub.includes('id="office"'));assert.ok(!pub.includes('preingresos.html'));assert.ok(!pub.includes('type="file"'));assert.ok(priv.includes('id="office" class="office" hidden'));assert.ok(priv.includes('id="login" hidden'));assert.ok(sync.includes("auth?.app?.options?.projectId!=='gestark-lab'"));assert.ok(sync.includes("void flush().then(()=>location.assign(preingresosLink.href))"));
+console.log('24 checks V67.2');
