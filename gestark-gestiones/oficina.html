@@ -52,17 +52,24 @@
 .stat,.tab{transition:background .2s,border-color .2s,color .2s,transform .2s cubic-bezier(.2,.8,.2,1)}
 .stat:active:not(:disabled),.tab:active:not(:disabled){transform:scale(.98)}
 .search:focus-within{border-color:#739b87;box-shadow:0 0 0 2px #50866b13}
-/* V69.4 · Contorno luminoso limitado a la mini tarjeta de nueva OF. */
+/* V69.5 · Mini tarjeta de nueva OF: resplandor jade intensificado. */
 .subof{position:relative;display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin-top:0;padding:3px 7px;border:1px solid #a9cdbc;border-radius:7px;background:#f0f7f3;color:#27674c;font-size:12px;line-height:1.35;font-weight:650;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
 .subof[data-gm66-of="draft"]{color:#52685d;border-color:#cbd8cf;background:#f5f8f6;font-weight:550}
 #detail-title .subof{margin-left:3px}
 @property --jade-pulse-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
 .subof[data-gm66-of="confirmed"],.subof[data-gm66-of="waiting"]{border-color:#62ad8b;background:#eef7f1}
+.subof.gm69-pulse{box-shadow:0 0 4px #39c98b99,0 0 10px #42dc9d55,inset 0 0 5px #8af4b744}
 @supports (background:conic-gradient(red,blue)){
-.subof.gm69-pulse{border-color:transparent;background:linear-gradient(#eef7f1,#eef7f1) padding-box,conic-gradient(from var(--jade-pulse-angle),#70af91 0deg,#70af91 165deg,#0c6955 220deg,#38b487 255deg,#c9f9df 285deg,#8fe3c2 310deg,#70af91 360deg) border-box;animation:jade-pulse-orbit 4.2s linear infinite}
+.subof.gm69-pulse{border-color:transparent;background:linear-gradient(#f0faf4,#f0faf4) padding-box,conic-gradient(from var(--jade-pulse-angle),#55a782 0deg,#55a782 120deg,#0b8056 170deg,#19c57c 220deg,#91ffd0 255deg,#effff4 280deg,#a5ffd3 300deg,#29d78e 325deg,#55a782 360deg) border-box;animation:jade-pulse-orbit 4.2s linear infinite}
+.subof.gm69-pulse::after{content:"";position:absolute;inset:-2px;border-radius:inherit;border:2px solid transparent;background:conic-gradient(from var(--jade-pulse-angle),transparent 0deg,transparent 160deg,#18c77e33 200deg,#43ed9e99 245deg,#d6ffe6ee 280deg,#50f3a6cc 305deg,#19bc7033 335deg,transparent 360deg) border-box;filter:blur(3px);pointer-events:none;z-index:1}
+@supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
+.subof.gm69-pulse::after{-webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0) border-box;-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0) border-box;mask-composite:exclude}
+}
+@supports not ((mask-composite:exclude) or (-webkit-mask-composite:xor)){.subof.gm69-pulse::after{display:none}}
 }
 @keyframes jade-pulse-orbit{to{--jade-pulse-angle:360deg}}
-@media(prefers-reduced-motion:reduce){.subof.gm69-pulse{animation:none!important;border-color:#62ad8b;background:#eef7f1}.case:active:not(:disabled):not(.removing),.stat:active:not(:disabled),.tab:active:not(:disabled){transform:none}}
+.subof.gm69-pulse::after{--jade-pulse-angle:inherit}
+@media(prefers-reduced-motion:reduce){.subof.gm69-pulse{animation:none!important;border-color:#62ad8b;background:#eef7f1;box-shadow:none}.subof.gm69-pulse::after{display:none}.case:active:not(:disabled):not(.removing),.stat:active:not(:disabled),.tab:active:not(:disabled){transform:none}}
 
 /* V66.3 · Proporciones verticales de Oficina. Rejilla y procedimientos conservados. */
 @media(min-width:721px){
