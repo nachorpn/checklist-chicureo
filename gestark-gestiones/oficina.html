@@ -53,17 +53,17 @@
 .stat:active:not(:disabled),.tab:active:not(:disabled){transform:scale(.98)}
 .search:focus-within{border-color:#739b87;box-shadow:0 0 0 2px #50866b13}
 /* V69.7 · Contorno luminoso por estado y etapa. Rotación por transform, sin @property. */
-.subof{--lum-color:#50866b;--lum-light:#a3ebc1;--lum-hot:#f2fff4;--lum-bg:#eef7f1;--lum-ink:#24634a;--lum-halo:#36ca8c90;--lum-far:#36ca8c55;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin-top:0;padding:4px 8px;border:1px solid var(--lum-color);border-radius:7px;background:var(--lum-bg);color:var(--lum-ink);font-size:12px;line-height:1.35;font-weight:650;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
-.subof[data-of-state="0"]{--lum-color:#b77912;--lum-light:#ffd06b;--lum-hot:#fffbea;--lum-bg:#fff8e8;--lum-ink:#80550b;--lum-halo:#ffc04ea8;--lum-far:#e9a32970}
-.subof[data-of-state="1"]{--lum-color:#2563bb;--lum-light:#82c8ff;--lum-hot:#effaff;--lum-bg:#edf5ff;--lum-ink:#215598;--lum-halo:#52a9ffb0;--lum-far:#438fff66}
-.subof[data-of-state="2"],.subof[data-of-state="3"]{--lum-color:#168354;--lum-light:#83f2ba;--lum-hot:#f2fff4;--lum-bg:#eef9f2;--lum-ink:#176344;--lum-halo:#39d58fa8;--lum-far:#32cc8566}
+.subof{--lum-color:#50866b;--lum-light:#8ed2ac;--lum-hot:#cae1d2;--lum-bg:#eef7f1;--lum-ink:#24634a;--lum-halo:#36ca8c6c;--lum-far:#36ca8c40;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin-top:0;padding:4px 8px;border:1px solid var(--lum-color);border-radius:7px;background:var(--lum-bg);color:var(--lum-ink);font-size:12px;line-height:1.35;font-weight:650;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
+.subof[data-of-state="0"]{--lum-color:#b77912;--lum-light:#edba55;--lum-hot:#eddbb4;--lum-bg:#fff8e8;--lum-ink:#80550b;--lum-halo:#ffc04e7e;--lum-far:#e9a32954}
+.subof[data-of-state="1"]{--lum-color:#2563bb;--lum-light:#6bafee;--lum-hot:#bdd4ee;--lum-bg:#edf5ff;--lum-ink:#215598;--lum-halo:#52a9ff84;--lum-far:#438fff4d}
+.subof[data-of-state="2"],.subof[data-of-state="3"]{--lum-color:#168354;--lum-light:#68d6a1;--lum-hot:#bbe0cc;--lum-bg:#eef9f2;--lum-ink:#176344;--lum-halo:#39d58f7e;--lum-far:#32cc854d}
 .subof[data-gm66-of="draft"]{font-weight:550}
 #detail-title .subof{margin-left:3px}
 /* V69.9 · Bandeja: opacidad del halo reducida un 25 %, sin alterar el contorno. */
-#list .subof{--lum-halo:#36ca8c6c;--lum-far:#36ca8c40}
-#list .subof[data-of-state="0"]{--lum-halo:#ffc04e7e;--lum-far:#e9a32954}
-#list .subof[data-of-state="1"]{--lum-halo:#52a9ff84;--lum-far:#438fff4d}
-#list .subof[data-of-state="2"],#list .subof[data-of-state="3"]{--lum-halo:#39d58f7e;--lum-far:#32cc854d}
+#list .subof{--lum-halo:#36ca8c51;--lum-far:#36ca8c30}
+#list .subof[data-of-state="0"]{--lum-halo:#ffc04e5f;--lum-far:#e9a3293f}
+#list .subof[data-of-state="1"]{--lum-halo:#52a9ff63;--lum-far:#438fff3a}
+#list .subof[data-of-state="2"],#list .subof[data-of-state="3"]{--lum-halo:#39d58f5f;--lum-far:#32cc853a}
 /* V69.8 · Campos operativos proporcionados: espera lenta y doble pulso de guardado. */
 .subof.gm69-pulse{box-shadow:0 0 5px 1px var(--lum-halo),0 0 13px 2px var(--lum-far)}
 @supports (background:conic-gradient(red,blue)){
@@ -87,6 +87,11 @@
 @keyframes lum-await{0%,100%{box-shadow:0 0 2px 0 var(--field-far)}50%{box-shadow:0 0 5px 1px var(--field-glow),0 0 12px 1px var(--field-far)}}
 #stage-root .stage .of-luminous-field.lum-saved,#stage-root .stage .acc-head.lum-saved,#toast.lum-saved{--field-glow:var(--accent,#50866b);--field-far:var(--tint,#e7f1ea);animation:lum-confirm .34s ease-in-out 2!important}
 @keyframes lum-confirm{0%,100%{box-shadow:0 0 2px 0 var(--field-far)}50%{box-shadow:0 0 6px 2px var(--field-glow),0 0 15px 3px var(--field-far)}}
+/* V69.10 · Suavizado global de la señal luminosa, 75 % de intensidad anterior. */
+@supports (color:color-mix(in srgb,red,transparent)){
+@keyframes lum-await{0%,100%{box-shadow:0 0 2px 0 color-mix(in srgb,var(--field-far) 75%,transparent)}50%{box-shadow:0 0 5px 1px color-mix(in srgb,var(--field-glow) 75%,transparent),0 0 12px 1px color-mix(in srgb,var(--field-far) 75%,transparent)}}
+@keyframes lum-confirm{0%,100%{box-shadow:0 0 2px 0 color-mix(in srgb,var(--field-far) 75%,transparent)}50%{box-shadow:0 0 6px 2px color-mix(in srgb,var(--field-glow) 75%,transparent),0 0 15px 3px color-mix(in srgb,var(--field-far) 75%,transparent)}}
+}
 @media(prefers-reduced-motion:reduce){.subof.gm69-pulse::before{animation:none!important;display:none}.subof.gm69-pulse{border-color:var(--lum-color);box-shadow:none}#stage-root .stage .of-luminous-field,#stage-root .stage .lum-saved,#toast.lum-saved{animation:none!important;box-shadow:none!important}.case:active:not(:disabled):not(.removing),.stat:active:not(:disabled),.tab:active:not(:disabled){transform:none}}
 
 /* V66.3 · Proporciones verticales de Oficina. Rejilla y procedimientos conservados. */
