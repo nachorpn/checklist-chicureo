@@ -1,0 +1,7 @@
+# Gestark V69 — Progressive Workflow (producción)
+
+13 de diciembre de 2026. Publicación directa autorizada por el usuario. Base oficial a8c6444de590ee78bea232ee59cfde965c38bae7; candidato Lab 28c505fd0856021fa594ee1a0f844b322c4c7d8c. Se trasladan selectivamente los cambios sin copiar HTML completo de Lab.
+
+Reemplazo habitual en Oficina: confirmar nueva OF, registrar ticket o contingencia, enviar correo a bodega y continuar a Comunicación. Pasos posteriores bloqueados hasta el avance correspondiente. El avance espera a flush() antes de cambiar de sección. Se conservan las validaciones y operaciones existentes. Se reutilizan newOfConfirmed y ticketSaved; en contingencia ticketSaved representa confirmación del paso, no existencia de ticket. No se migran expedientes; se reconoce evidencia previa válida. En Móvil se conserva la interfaz anterior y se invalida newOfConfirmed si cambia la OF. Sin cambios de reglas, funciones, colecciones, Auth, SDK, NOVA, preingresos ni Analytics. No se envían comunicaciones automáticamente.
+
+Pruebas previas: sintaxis de scripts inline, referencias externas intactas, 20 comprobaciones unitarias de disponibilidad y espera de guardado. No equivalen a pruebas de navegador autenticado. Pendientes: recarga y sincronización real, concurrencia, edición, contingencia y regresión visual. Revertir el commit de forma no destructiva si se detectan problemas; no borrar datos.
