@@ -1,0 +1,15 @@
+'use strict';
+const P=require('./policy');
+function makeService({db,hash,now=()=>new Date(),timestamp}){
+ const rows=db.collection('gestark_lab_preingresos_v67'),meta=db.collection('gestark_lab_preingresos_limits_v67'),dupes=db.collection('gestark_lab_preingresos_dedupe_v67'),profiles=db.collection('authorized_users');
+ async function guard(tx,uid){if(!P.allowed((await tx.get(profiles.doc(uid))).data()))P.fail(403,'Sin permiso');}
+ async function receive(body){const {id,...data}=P.receive(body),day=now().toISOString().slice(0,10),ref=rows.doc(id),daily=meta.doc('day-'+day),total=meta.doc('total'),dup=dupes.doc(day+'-'+hash(P.signature(data,true))),fingerprint=hash(P.signature(data));
+ return db.runTransaction(async tx=>{const old=await tx.get(ref);if(old.exists){if(old.data().fingerprint!==fingerprint)P.fail(409,'Identificador ya utilizado');return {receipt:'MC-LAB-'+id,retry:true};}
+ const [d,t,k]=await Promise.all([tx.get(daily),tx.get(total),tx.get(dup)]);if(k.exists)P.fail(409,'Ya se recibió una solicitud equivalente hoy. Revisa el comprobante anterior.');
+ const dc=P.count(d.data()?.count,50),tc=P.count(t.data()?.count,200);if(dc>=50||tc>=200)P.fail(429,'Capacidad de laboratorio alcanzada');
+ tx.create(ref,{...data,fingerprint,status:'pending',priority:null,type:null,createdAt:timestamp(),schemaVersion:1});tx.create(dup,{at:timestamp()});tx.set(daily,{count:dc+1});tx.set(total,{count:tc+1});return {receipt:'MC-LAB-'+id,retry:false};});}
+ async function list(uid,b){P.obj(b,['status']);if(!['pending','classified','rejected'].includes(b.status))P.fail(400,'Filtro inválido');return db.runTransaction(async tx=>{await guard(tx,uid);const snap=await tx.get(rows.limit(201));if(snap.size>200)P.fail(503,'Capacidad inválida');const items=snap.docs.filter(d=>d.data().status===b.status).map(d=>{const {fingerprint,...data}=d.data();return {id:d.id,...data};}).sort((a,b)=>Number(b.urgent)-Number(a.urgent)||(b.createdAt?.seconds??0)-(a.createdAt?.seconds??0));return {items:items.slice(0,50),total:items.length,truncated:items.length>50};});}
+ async function decide(uid,b){const {id,...patch}=P.decide(b),ref=rows.doc(id);return db.runTransaction(async tx=>{await guard(tx,uid);const old=await tx.get(ref);if(!old.exists)P.fail(404,'Solicitud no disponible');if(old.data().status!=='pending')P.fail(409,'Solicitud ya revisada');tx.update(ref,{...patch,reviewedBy:uid,reviewedAt:timestamp()});return {id,status:patch.status};});}
+ return {receive,list,decide};
+}
+module.exports={makeService};

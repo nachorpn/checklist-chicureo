@@ -1,0 +1,16 @@
+{
+  "name": "gestark-clientes-v67-lab",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": "22"
+  },
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test.cjs"
+  },
+  "dependencies": {
+    "@google-cloud/functions-framework": "^3.4.6",
+    "firebase-admin": "^13.0.0"
+  }
+}
