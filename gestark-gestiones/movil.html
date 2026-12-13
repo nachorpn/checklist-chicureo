@@ -59,6 +59,60 @@ body{background:#e7eee9}.shell{display:block;width:min(100%,540px);height:100dvh
 .white{padding:10px;}
 .stage .bottom-actions{margin-top:10px;}
 @media(max-width:350px){.step{font-size:10px}.detail-head h2{font-size:23px}.detail-scroll{padding-left:7px;padding-right:7px}.stage{padding:8px}}
+
+/* V66.4 · Distintivo de reemplazo compartido y proporciones táctiles. */
+@property --gm66-of-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+.subof[data-gm66-of]{width:fit-content;max-width:100%;padding:2px 6px;border:2px solid #d6e0dc;border-radius:6px;color:#27674c;background:#f2f7f4;font-size:12px;line-height:1.35;font-weight:650;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.subof[data-gm66-stage="0"]{--gm66-stage-color:#b77912;--gm66-stage-accent:#efb64b;--gm66-stage-bg:#fff5df;--gm66-stage-text:#80550b}
+.subof[data-gm66-stage="1"]{--gm66-stage-color:#2563bb;--gm66-stage-accent:#38b5d0;--gm66-stage-bg:#e9f1ff;--gm66-stage-text:#215598}
+.subof[data-gm66-stage="2"],.subof[data-gm66-stage="3"]{--gm66-stage-color:#168354;--gm66-stage-accent:#20b8c2;--gm66-stage-bg:#e5f6ec;--gm66-stage-text:#27674c}
+.subof[data-gm66-stage]{border:2px solid var(--gm66-stage-color);color:var(--gm66-stage-text);background:var(--gm66-stage-bg)}
+@supports (background:conic-gradient(red,blue)){
+.subof[data-gm66-stage][data-gm66-of="waiting"].gm66-moving{border-color:transparent;background:linear-gradient(var(--gm66-stage-bg),var(--gm66-stage-bg)) padding-box,conic-gradient(from var(--gm66-of-angle,0deg),var(--gm66-stage-color) 0%,var(--gm66-stage-color) 12%,var(--gm66-stage-accent) 26%,var(--gm66-stage-accent) 43%,var(--gm66-stage-color) 58%,var(--gm66-stage-color) 100%) border-box}
+}
+.subof[data-gm66-of="waiting"].gm66-moving{animation:gm66-of-orbit 3.6s linear infinite}
+@keyframes gm66-of-orbit{to{--gm66-of-angle:360deg}}
+
+@media(prefers-reduced-motion:reduce){.subof.gm66-moving{animation:none!important}.case:active:not(:disabled):not(.removing),.stat:active:not(:disabled),.tab:active:not(:disabled){transform:none}}
+.subof[data-gm66-of]{display:block;width:fit-content;max-width:100%;font-size:12px;padding:1px 5px;margin-top:1px}
+.shell .top{min-height:50px;padding:calc(5px + env(safe-area-inset-top)) 12px 5px;gap:6px}
+.top .brand{font-size:18px;gap:5px}
+.mobile-brand-dot{width:30px;height:30px}
+.top-right{gap:5px}
+.shell .content{padding:9px 10px 4px;gap:7px}
+.heading h1{font-size:21px;margin-bottom:2px}
+.heading p{font-size:12px;line-height:1.35}
+.heading .go-count{margin:3px 0!important;padding:4px 9px;min-height:44px}
+.toolbar{padding-bottom:5px}
+.toolbar .search input{padding:10px 0;min-height:44px}
+.toolbar .gs-trash-open{margin-top:4px;min-height:44px}
+.statbar{margin-bottom:5px;padding:2px}
+.stat{min-height:44px;white-space:normal;line-height:1.15}
+.case,.open .case{padding:9px 8px 9px 12px;gap:5px 7px;margin-bottom:5px;min-height:80px}
+.ofwrap,.req{gap:2px}
+.foot{padding:5px 2px}
+.mobile-nav{padding:4px 8px calc(5px + env(safe-area-inset-bottom));gap:4px}
+.mobile-nav button{min-height:48px;gap:2px}
+.workspace.open .detail{max-height:100dvh}
+.detail-head{padding:calc(6px + env(safe-area-inset-top)) 9px 5px;gap:6px}
+.detail-head h2{font-size:23px;line-height:1.15;margin:2px 0 3px}
+.detail-head .close,.detail-head .gs-trash-delete{min-height:44px}
+.stepper{padding:0 7px 6px;gap:3px}
+.step{min-height:44px;padding:4px 2px;gap:2px}
+.step .num{width:21px;height:21px;flex-basis:21px}
+.detail-scroll{padding:0 8px calc(9px + env(safe-area-inset-bottom));scroll-padding-block:8px}
+.stage{padding:9px}
+.stage-title{margin-bottom:7px;gap:8px}
+.stage-title .stage-icon{width:34px;height:34px}
+.stage .guide{margin-bottom:7px;padding:7px 9px}
+.stage .white{padding:9px;margin-bottom:8px}
+.stage .acc-body .white{padding:0}
+.stage .fields{gap:8px}
+.stage .field{gap:4px}
+.stage .bottom-actions{margin-top:8px}
+@media(max-height:650px){.shell .content{padding-top:6px;gap:5px}.heading h1{font-size:20px}.detail-head{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}.detail-head h2{font-size:21px}.stage-title h3{font-size:18px}}
+@media(max-width:350px){.step{font-size:10px}.detail-head{padding-inline:5px}.detail-head h2{font-size:21px}.detail-scroll{padding-inline:6px}.stage{padding:8px}}
+
 </style><meta name="robots" content="noindex,nofollow"><style>#reset{display:none!important}.gs-access{position:fixed;inset:0;z-index:99999;background:#edf7f1;display:grid;place-items:center;padding:20px;font:16px system-ui;color:#104b3a}.gs-access[hidden]{display:none}.gs-access form{width:min(100%,380px);background:white;border:1px solid #d4e5dc;border-radius:16px;padding:22px;display:grid;gap:12px}.gs-access input,.gs-access button{padding:12px;font:inherit;border:1px solid #c7d8cf;border-radius:8px}.gs-access button{background:#147755;color:white}.gs-sync{font-size:11px;font-weight:650;color:#104b3a}.gs-home{font-size:12px;color:#104b3a;text-decoration:none;padding:6px}.gs-directory{font-size:12px;color:#52705f}.gs-access a{color:#104b3a}</style></head><body>
 <div class="shell" inert style="visibility:hidden"><aside class="rail" aria-label="Gestark"><div class="logo" aria-label="Gestark Oficina"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#234738"/><rect x="39" y="47" width="114" height="82" rx="10" fill="none" stroke="#d8eadb" stroke-width="10"/><path d="M71 145h50M96 128v17M64 86l19 19 38-38" fill="none" stroke="#9ad1aa" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </div><div class="navicon" id="rail-icon" title="Gestiones"></div><div class="bottom">CH</div></aside><main class="main"><header class="top"><div class="brand"><span class="mobile-brand-dot">G</span> Gestark <small>Gestiones</small></div><div class="top-right"><span class="demo">GESTIONES</span><span class="avatar">CH</span></div></header><div class="content"><div class="heading"><div><h1 id="page-title">Gestiones pendientes</h1><p id="summary">Todas las solicitudes sin finalizar</p></div><div class="entry-actions"><button class="primary" id="new-case">+ Nueva solicitud</button><button class="primary td-entry" id="new-topdesk">＋ Agregar solicitud Topdesk</button></div></div><div class="workspace" id="workspace"><section class="inbox" aria-label="Bandeja de gestiones"><div class="toolbar"><div class="tabs" role="group" aria-label="Bandeja"><button class="tab active" id="pending">Pendientes <span class="count" id="pending-count"></span></button><button class="tab" id="finished">Finalizadas <span class="count" id="finished-count"></span></button></div><div class="tools"><label class="search"><span id="search-icon"></span><span class="screenreader">Buscar gestión</span><input id="query" placeholder="Buscar OF, cliente o descripción…" autocomplete="off"></label><select class="filter" id="filter" aria-label="Filtrar estado"><option value="all">Todos los estados</option><option value="0">Registrado</option><option value="1">Gestionado</option><option value="2">Por cerrar</option></select></div></div><div class="statbar" id="statbar" role="group" aria-label="Filtrar gestiones por estado"></div><div class="list" id="list"></div><footer class="foot"><span id="list-count"></span><button id="reset">Reiniciar prueba</button></footer></section><section class="detail" id="detail" aria-label="Expediente" aria-hidden="true" inert><div class="detail-scroll" id="detail-scroll"><header class="detail-head"><div id="detail-title"></div><button class="close" id="close-panel" aria-label="Ampliar lista"></button></header><div class="stepper" id="stepper"></div><div id="stage-root"></div></div></section></div></div><nav class="mobile-nav" aria-label="Gestiones"><button id="m-pending"><span id="m-icon-list"></span>Pendientes</button><button id="m-new"><span class="m-plus">+</span>Nueva solicitud</button><button id="m-finished"><span id="m-icon-history"></span>Historial</button></nav></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -242,4 +296,4 @@ renderList();
  window.addEventListener('pagehide',close);document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open&&running){void stop().then(()=>{if(dialog.open&&!picked){start.disabled=false;say('Cámara pausada. Puedes activarla nuevamente o leer una foto.');}});}});
 })();
 
-</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="./sync-v16-noah.js?v=20261210apps2"></script></body></html>
+</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="./oficina-motion-v66.js?v=20261212v664"></script><script src="./sync-v16-noah.js?v=20261212v664"></script></body></html>

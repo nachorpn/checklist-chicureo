@@ -17,8 +17,9 @@ function stop(){for(const el of nodes.keys())el.classList.remove('gm66-moving')}
 function allowed(){return enabled&&!doc.hidden&&!shell.inert&&root.navigator.onLine!==false&&!reduce.matches&&!doc.querySelector('dialog[open]')}
 function apply(){
  if(frame){root.cancelAnimationFrame(frame);frame=0}
- const candidates=allowed()&&observer?[...nodes].map(([el,v])=>({el,visible:v.visible&&el.isConnected&&el.getClientRects().length>0&&root.getComputedStyle(el).visibility!=='hidden',waiting:v.state==='waiting',selected:v.selected})):[];
- const active=new Set(choose(candidates).map(v=>v.el));
+ const candidates=allowed()&&observer?[...nodes].map(([el,v])=>({el,visible:v.visible&&el.isConnected&&!el.closest?.('[inert]')&&el.getClientRects().length>0&&root.getComputedStyle(el).visibility!=='hidden',waiting:v.state==='waiting',selected:v.selected})):[];
+ const limit=root.location?.pathname?.endsWith('/movil.html')?1:2;
+ const active=new Set(choose(candidates,limit).map(v=>v.el));
  for(const el of nodes.keys())el.classList.toggle('gm66-moving',active.has(el));
 }
 function schedule(){if(!frame)frame=root.requestAnimationFrame(apply)}
