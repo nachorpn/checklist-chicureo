@@ -13,4 +13,8 @@ let n=0;const t=retryTracker(()=>String(++n)),p={of:'123456789',recipient:'Prueb
 assert.equal(validateForm(p),'');assert.notEqual(validateForm({...p,urgent:true}),'');assert.equal(t.body(p).requestId,'1');assert.equal(t.body({...p,recipient:' Prueba Lab '}).requestId,'1');assert.equal(t.matches(p),true);assert.equal(t.matches({...p,description:'otro'}),false);assert.equal(t.body({...p,description:'otro'}).requestId,'2');t.clear();assert.equal(t.body(p).requestId,'3');assert.equal(validReceipt({receipt:'MC-LAB-3'},'3'),true);assert.equal(validReceipt({receipt:'fake'},'3'),false);
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),pub=read('clientes/lab/modachic/portal.html'),priv=read('clientes/lab/modachic/preingresos.html'),sync=read('gestark-gestiones/sync-v16-noah.js');
 assert.ok(pub.includes('id="submit" type="submit" disabled'));assert.ok(!pub.includes('id="office"'));assert.ok(!pub.includes('preingresos.html'));assert.ok(!pub.includes('type="file"'));assert.ok(priv.includes('id="office" class="office" hidden'));assert.ok(priv.includes('id="login" hidden'));assert.ok(sync.includes("auth?.app?.options?.projectId!=='gestark-lab'"));assert.ok(sync.includes("void flush().then(()=>location.assign(preingresosLink.href))"));
-console.log('24 checks V67.2');
+const controller=read('clientes/lab/modachic/portal-v67.mjs');
+assert.ok(controller.includes('new C.ReCaptchaEnterpriseProvider(config.recaptchaSiteKey)'));
+assert.ok(!controller.includes('ReCaptchaV3Provider'));
+assert.ok(pub.includes('frame-src https://www.google.com https://recaptcha.google.com https://www.recaptcha.net'));
+console.log('27 checks V67.3');

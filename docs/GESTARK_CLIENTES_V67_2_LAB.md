@@ -5,3 +5,6 @@ Config aislada config-v67.mjs deshabilitada por defecto; rellenar únicamente co
 Pruebas de helpers y estructura: scripts/test-gestark-clientes-v672.mjs. No se ejecutaron SDK, navegador real, Firebase ni reglas efectivas. Pendiente despliegue controlado de función y frontend en Lab, pruebas permisos/App Check/CORS/reintentos y costos, paginación, vínculo transaccional a gestiones y adjuntos privados, NOVA. Mantener Forms. No compartir link con cliente. Ver docs V67.1.
 
 Oficina se bloquea antes de Auth/Firestore si el origen Lab tiene una configuración o una app Firebase preexistente que no pertenezca a gestark-lab. Tras una decisión incierta se limpia la bandeja y se exige actualizar.
+
+## V67.3 — cambio de proveedor
+Registro Fraud Defense confirmado visualmente por usuario en App Check. Portal usa ReCaptchaEnterpriseProvider en lugar de V3. Configuración continúa deshabilitada; clave pública debe verificarse en consola y aplicarse solo durante despliegue Lab. No almacenar clave secreta. CSP permite frame recaptcha.google.com. Ver https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider. Pendiente verificación real de emisión y consumo token, permisos IAM y despliegue aislado. No activar enforcement global. Antes de exposición pública real reemplazar clave previamente visible y revisar retención, rate limits y costos.
