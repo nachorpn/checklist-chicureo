@@ -1,0 +1,12 @@
+{
+  "index.js": "f17d8626ee6bfbeaa7260ca6e59f3fbcfa343307537fa725f2b4ef5d05bafa49",
+  "service.js": "4e0f164763b8b41913ac8d9e7f62d8af46d6b2d753a23d6fefba4493ff95b425",
+  "policy.js": "7c812148bcafcc1fc111c6e79239bbe99ac1134b286ada849261e78fcc23b9e9",
+  "convert.js": "dcdbfb4d46be37957e2c0375e00d2fce8a6c335ef440cff2bc1c8dbaf03f6120",
+  "capacity.js": "9b0f384b78f28a3c6c9ded18ebb73cbe4cc2206de295cc146111f88837840959",
+  "package.json": "7a63d2e7cef52d53ee3c2fdfcd5f9ed23a34f4ca67159001b3b60db6cce13115",
+  "package-lock.json": "aed0f4fc6e708c6ee50eb43cf0b5dc7aff50aa8351fd4320459ff8953d0e1828",
+  "test.cjs": "bfe3ad18cef7716fd2e75399e1e6eeaabe6e39d8163a203e0d38425f555182fb",
+  "test-v677.cjs": "1181920c16ce7c2a281aa92d2eb62e0f09fc5a7ce389188777e6fca8696e37d0",
+  "test-v678.cjs": "8aee0c6f2279b28e3fa1cb722299a1a156c7399037d350d6ba1de1a090841bca"
+}

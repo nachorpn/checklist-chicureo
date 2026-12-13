@@ -1,0 +1,16 @@
+{
+  "version": "sites/gestark-lab/versions/a97b1f41f5af5427",
+  "files_total": 129,
+  "sha256": {
+    "clientes/lab/modachic/portal.html": "30377031be67e40b33a55086c345ae228a2710406787a6a3f7365a8c6c4ee8b3",
+    "clientes/lab/modachic/portal-v67.mjs": "6eda37b99892ba5cc1b47c74858450f6637a553bb40966c0b2ccd3eb68870c14",
+    "clientes/lab/modachic/api-v67.mjs": "e8c1e9b8da82d1a1cc84291c0f8ac8f2b06482ca3a674b0818601b58d3372f39",
+    "clientes/lab/modachic/preingresos.html": "1c10548886507d7f9320f20163467989601e2526393ec5215c9c7e074cc2acbb",
+    "clientes/lab/modachic/office-v67.mjs": "2d275ce12792b0e5e1d49d1fe27ebb914f60f021197947d970c37031d3809521",
+    "clientes/lab/modachic/guard-v67.mjs": "b69b0927dcb0fd49b17aaa8a979ffb0245cfd1a0e3b5ee3f9758f2b37250294b",
+    "clientes/lab/modachic/config-v67.mjs": "5a9a6bbb7678813501737a92ebde24c028597ef2459d0463424fc9c46e67073e",
+    "gestark-gestiones/oficina.html": "f78a004d2e3aac42a61417c27ce8631bdaeea03be70266f02ca73ddc961aee0a",
+    "gestark-gestiones/preingresos-v677.js": "aed564618fd56a5505d578fe17bfee9abaeaeaed460b56f2dbde885cb940d986",
+    "gestark-gestiones/portal-visual-v6771.js": "e9afeaff64e8f17bcf1e1998bb5cc8b955a8cb7b47cb90324906a681f7ec5c98"
+  }
+}
