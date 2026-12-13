@@ -53,22 +53,23 @@
 .stat:active:not(:disabled),.tab:active:not(:disabled){transform:scale(.98)}
 .search:focus-within{border-color:#739b87;box-shadow:0 0 0 2px #50866b13}
 /* V69.7 · Contorno luminoso por estado y etapa. Rotación por transform, sin @property. */
-.subof{--lum-color:#50866b;--lum-light:#85c7a2;--lum-hot:#b8d3c3;--lum-bg:#eef7f1;--lum-ink:#24634a;--lum-halo:#36ca8c5c;--lum-far:#36ca8c36;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin-top:0;padding:4px 8px;border:1px solid var(--lum-color);border-radius:7px;background:var(--lum-bg);color:var(--lum-ink);font-size:12px;line-height:1.35;font-weight:650;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
-.subof[data-of-state="0"]{--lum-color:#b77912;--lum-light:#e5b04b;--lum-hot:#e5cc9c;--lum-bg:#fff8e8;--lum-ink:#80550b;--lum-halo:#ffc04e6b;--lum-far:#e9a32947}
-.subof[data-of-state="1"]{--lum-color:#2563bb;--lum-light:#61a4e6;--lum-hot:#a6c3e6;--lum-bg:#edf5ff;--lum-ink:#215598;--lum-halo:#52a9ff70;--lum-far:#438fff41}
-.subof[data-of-state="2"],.subof[data-of-state="3"]{--lum-color:#168354;--lum-light:#5cca95;--lum-hot:#a2d2ba;--lum-bg:#eef9f2;--lum-ink:#176344;--lum-halo:#39d58f6b;--lum-far:#32cc8541}
+.subof{--lum-color:#50866b;--lum-light:#85c7a2;--lum-hot:#b8d3c3;--lum-bg:#eef7f1;--lum-ink:#24634a;--lum-halo:#36ca8c2e;--lum-far:#36ca8c1b;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin-top:0;padding:4px 8px;border:1px solid var(--lum-color);border-radius:7px;background:var(--lum-bg);color:var(--lum-ink);font-size:12px;line-height:1.35;font-weight:650;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
+.subof[data-of-state="0"]{--lum-color:#b77912;--lum-light:#e5b04b;--lum-hot:#e5cc9c;--lum-bg:#fff8e8;--lum-ink:#80550b;--lum-halo:#ffc04e36;--lum-far:#e9a32924}
+.subof[data-of-state="1"]{--lum-color:#2563bb;--lum-light:#61a4e6;--lum-hot:#a6c3e6;--lum-bg:#edf5ff;--lum-ink:#215598;--lum-halo:#52a9ff38;--lum-far:#438fff21}
+.subof[data-of-state="2"],.subof[data-of-state="3"]{--lum-color:#168354;--lum-light:#5cca95;--lum-hot:#a2d2ba;--lum-bg:#eef9f2;--lum-ink:#176344;--lum-halo:#39d58f36;--lum-far:#32cc8521}
 .subof[data-gm66-of="draft"]{font-weight:550}
 #detail-title .subof{margin-left:3px}
 /* V69.9 · Bandeja: opacidad del halo reducida un 25 %, sin alterar el contorno. */
-#list .subof{--lum-halo:#36ca8c45;--lum-far:#36ca8c29}
-#list .subof[data-of-state="0"]{--lum-halo:#ffc04e51;--lum-far:#e9a32936}
-#list .subof[data-of-state="1"]{--lum-halo:#52a9ff54;--lum-far:#438fff31}
-#list .subof[data-of-state="2"],#list .subof[data-of-state="3"]{--lum-halo:#39d58f51;--lum-far:#32cc8531}
+#list .subof{--lum-halo:#36ca8c23;--lum-far:#36ca8c15}
+#list .subof[data-of-state="0"]{--lum-halo:#ffc04e29;--lum-far:#e9a3291b}
+#list .subof[data-of-state="1"]{--lum-halo:#52a9ff2a;--lum-far:#438fff19}
+#list .subof[data-of-state="2"],#list .subof[data-of-state="3"]{--lum-halo:#39d58f29;--lum-far:#32cc8519}
 /* V69.8 · Campos operativos proporcionados: espera lenta y doble pulso de guardado. */
-.subof.gm69-pulse{box-shadow:0 0 5px 1px var(--lum-halo),0 0 13px 2px var(--lum-far)}
+/* V69.12 · Halo compacto y reflejo estrecho, solo mini tarjetas OF. */
+.subof.gm69-pulse{box-shadow:0 0 2px 0 var(--lum-halo),0 0 5px 0 var(--lum-far)}
 @supports (background:conic-gradient(red,blue)){
 .subof.gm69-pulse{border-color:transparent;background:var(--lum-bg)}
-.subof.gm69-pulse::before{content:"";position:absolute;z-index:-2;left:50%;top:50%;width:220%;aspect-ratio:1;background:conic-gradient(from 0deg,var(--lum-color) 0deg,var(--lum-color) 95deg,var(--lum-light) 150deg,var(--lum-hot) 190deg,var(--lum-light) 220deg,var(--lum-color) 275deg,var(--lum-color) 360deg);transform:translate(-50%,-50%) rotate(0deg);animation:of-luminous-spin 2.6s linear infinite;pointer-events:none}
+.subof.gm69-pulse::before{content:"";position:absolute;z-index:-2;left:50%;top:50%;width:220%;aspect-ratio:1;background:conic-gradient(from 0deg,var(--lum-color) 0deg,var(--lum-color) 145deg,var(--lum-light) 170deg,var(--lum-hot) 190deg,var(--lum-light) 210deg,var(--lum-color) 235deg,var(--lum-color) 360deg);transform:translate(-50%,-50%) rotate(0deg);animation:of-luminous-spin 2.6s linear infinite;pointer-events:none}
 .subof.gm69-pulse::after{content:"";position:absolute;inset:1px;z-index:-1;border-radius:5px;background:var(--lum-bg);pointer-events:none}
 }
 @keyframes of-luminous-spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
