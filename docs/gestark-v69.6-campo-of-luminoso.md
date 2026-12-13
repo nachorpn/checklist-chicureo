@@ -1,0 +1,3 @@
+# V69.6 — Campo de nueva OF compacto luminoso
+
+13-12-2026. El campo de nueva OF en Oficina (flujo normal y recibido por Topdesk) limita su ancho a 13 rem (208 px con tamaño raíz estándar), sin perder adaptación móvil. Color heredado de la etapa, halo tenue en edición y reflejo móvil durante el foco, sin movimiento si la preferencia del sistema lo solicita. Deshabilitado o solo lectura conserva aspecto neutro. Se mantienen los nueve dígitos, accesibilidad de foco y confirmación existente. No cambia la mini tarjeta verde de la bandeja ni otros campos, scripts, Firebase o datos. Validación estática: 59 aserciones; pendiente prueba visual autenticada.
