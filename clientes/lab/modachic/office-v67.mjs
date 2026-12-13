@@ -16,7 +16,7 @@ function detail(){const d=$('detail');d.replaceChildren();const r=rows.find(x=>x
  async function run(action){if(busy)return;const b=action==='classify'?{id:r.id,action,type:type.value,priority:priority.value}:{id:r.id,action,reason:reason.value.trim()};if(action==='classify'&&(!TYPES.includes(b.type)||!['normal','urgent'].includes(b.priority))||action==='reject'&&!b.reason){msg.hidden=false;msg.textContent='Completa los campos necesarios.';return;}if(!confirm(action==='classify'?'¿Guardar clasificación sin crear una gestión?':'¿Rechazar este preingreso?'))return;
  const token=epoch;busy=true;classify.disabled=reject.disabled=true;$('refresh').disabled=$('filter').disabled=true;
  try{const result=await api.decide(b);if(epoch!==token)return;if(result.id!==r.id||result.status!==(action==='classify'?'classified':'rejected'))throw Error('Resultado no confirmado');$('filter').value=result.status;await load();}
- catch{if(epoch===token){msg.hidden=false;msg.textContent='No se pudo confirmar la decisión. Actualiza antes de continuar.';}}
+ catch{if(epoch===token){clear();$('listStatus').textContent='No se pudo confirmar la decisión. Actualiza antes de continuar.';}}
  finally{if(epoch===token){busy=false;$('refresh').disabled=$('filter').disabled=false;classify.disabled=reject.disabled=false;render();}}
  }
  f.onsubmit=e=>{e.preventDefault();void run('classify');};reject.onclick=()=>void run('reject');f.append(label('kind','Requerimiento interno'),type,label('priority','Prioridad interna'),priority,classify,label('rejectReason','Motivo de rechazo'),reason,reject,msg);d.append(f);
