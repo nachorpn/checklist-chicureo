@@ -1,0 +1,3 @@
+# V69.3 — Jade Pulse (Oficina)
+
+13-12-2026. Nueva OF sin cápsula ni borde; texto jade, borrador con tono más tenue. Contorno verde de 2.8 s sobre tarjeta o título del expediente, una vez por OF confirmada visible durante la sesión de página (incluye las ya confirmadas al abrir la página); máximo dos simultáneos. Solo con datos confirmados, sin animación continua, respetando movimiento reducido y visibilidad. No añade consultas, escrituras ni dependencias. Móvil conserva V66. La proyección de Oficina reconoce newOfConfirmed de V69. No se cambia el flujo operativo. Validación estática: 14 comprobaciones y sintaxis; pendiente navegador real. Reversión por commit.

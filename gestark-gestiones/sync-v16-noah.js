@@ -15,10 +15,10 @@ let db,auth,F,A,actor=null,unsub=null,ready=false,saving=false,blocked=false,dir
 let liveConfirmSeq=0,trashConfirmSeq=0;
 let novaOfficeConfirmed=null;
 let officeMotionConfirmed=null;
-function officeMotionProjection(c){if(!replacement(c))return null;const number=String(c.replacement||'');if(!/^\d{9}$/.test(number)||number===c.of)return null;return {id:Number(c.id),number,original:String(c.of),stage:Number(completedState(c)),phase:c.verified?'verified':c.state===3?'finished':waitingReplacement(c)?'waiting':(received(c)?c.newOfConfirmed:c.managed&&!validManaged(c))?'confirmed':'draft'};}
-function officeMotionRefresh(){try{const m=window.GestarkOfficeMotion;if(!m)return;if(!ready||blocked||!actor||!officeMotionConfirmed){m.clear();return}m.update({authorized:true,local:cases.map(officeMotionProjection).filter(Boolean),confirmed:officeMotionConfirmed,selected});}catch(_){}}
+function officeMotionProjection(c){if(!replacement(c))return null;const number=String(c.replacement||'');if(!/^\d{9}$/.test(number)||number===c.of)return null;return {id:Number(c.id),number,original:String(c.of),stage:Number(completedState(c)),phase:c.verified?'verified':c.state===3?'finished':waitingReplacement(c)?'waiting':(received(c)?c.newOfConfirmed:(!MOBILE&&c.newOfConfirmed)||c.managed&&!validManaged(c))?'confirmed':'draft'};}
+function officeMotionRefresh(){try{const m=window.GestarkOfficeMotion;if(!m)return;if(!ready||blocked||!actor||!officeMotionConfirmed){m.clear();return}m.update({authorized:true,identity:actor.uid,local:cases.map(officeMotionProjection).filter(Boolean),confirmed:officeMotionConfirmed,selected});}catch(_){}}
 
-function novaOfficeClear(){novaOfficeConfirmed=null;officeMotionConfirmed=null;if(!MOBILE)try{window.GestarkNova?.clear()}catch(_){}try{window.GestarkOfficeMotion?.clear()}catch(_){}}
+function novaOfficeClear(){novaOfficeConfirmed=null;officeMotionConfirmed=null;if(!MOBILE)try{window.GestarkNova?.clear()}catch(_){}try{window.GestarkOfficeMotion?.clear(true)}catch(_){}}
 function novaOfficeRefresh(){if(!ready||blocked||!actor)return;if(!MOBILE)try{window.GestarkNova?.cases({uid:actor.uid,rows:novaOfficeConfirmed,selected,view})}catch(_){}officeMotionRefresh()}
 function novaOfficeSnapshot(s){try{if(!MOBILE)novaOfficeConfirmed=s.docs.map(d=>{const v=d.data(),c=cleanCase(v.data);return {id:Number(c.id),state:Number(completedState(c)),type:String(c.type),waiting:waitingReplacement(c),savedAt:v.updatedAt?.toMillis?.()??null}});officeMotionConfirmed=s.docs.map(d=>officeMotionProjection(cleanCase(d.data().data))).filter(Boolean)}catch(_){novaOfficeConfirmed=null;officeMotionConfirmed=null}}
 let stopCancellation=null;
