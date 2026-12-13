@@ -1,0 +1,3 @@
+# V69.15 — Campos luminosos de Móvil
+
+Campos operativos: OF, ticket, respuestas Topdesk y resultado. Pulso lento 2,8 s con intensidad de Oficina V69.11, doble destello 0,34 s ×2 después de verificar guardado mediante flush y known. Si el flujo ocultó el campo, usar cabecera o aviso de confirmación. Ancho hasta 15 rem, textos hasta 36 rem, 44 px de alto y 16 px de texto para evitar zoom iOS. Conserva DOM de escáner, validaciones y navegación. Pausa cuando el expediente no está visible, en diálogo o al reducir movimiento. Sin nuevas consultas directas, cambios de reglas o de Oficina. 93 comprobaciones específicas aprobadas; pendiente validación real en teléfono.

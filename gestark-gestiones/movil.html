@@ -82,6 +82,25 @@ body{background:#e7eee9}.shell{display:block;width:min(100%,540px);height:100dvh
 }
 @keyframes of-luminous-spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.subof.gm69-pulse::before{animation:none!important;display:none}.subof.gm69-pulse{border-color:var(--lum-color);box-shadow:none}.case:active:not(:disabled):not(.removing),.stat:active:not(:disabled),.tab:active:not(:disabled){transform:none}}
+/* V69.15 · Campos luminosos de Móvil, sin alterar el escáner. */
+#stage-root .stage .lum-input{--field-glow:var(--accent);--field-far:var(--tint);width:min(100%,15rem);max-width:100%;min-height:44px;padding:9px 10px;border:1px solid #dce3e9;border-radius:8px;background:#fff;font-size:16px;font-weight:550;line-height:1.45;letter-spacing:0;align-self:flex-start;transition:border-color .2s}
+#stage-root .stage .scan-field .lum-input{flex:0 1 15rem;min-width:0;width:min(100%,15rem);align-self:stretch}
+#stage-root .stage textarea.lum-input{width:min(100%,36rem);min-height:92px;font-weight:400;resize:vertical}
+#stage-root .stage input.lum-input{font-variant-numeric:tabular-nums}
+#stage-root .stage .lum-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#stage-root .stage :is([data-action="save-ticket"],[data-v4="v5-new-of"]){width:min(100%,15rem);min-height:44px;font-size:13px;line-height:1.3;padding:8px 10px;justify-content:center;text-align:center}
+#stage-root .stage [data-v4="v5-new-of"]{flex:0 1 15rem}
+#stage-root .stage .lum-input[data-lum-pending="true"]{border-color:var(--accent);animation:lum-await 2.8s ease-in-out infinite}
+#stage-root .stage .lum-input:is(:disabled,[readonly]){background:#f5f7f8;border-color:#dce3e9;animation:none;box-shadow:none}
+#stage-root .stage .accordion:not(.expanded) .lum-input,#detail[inert] .lum-input,body.lum-paused .lum-input{animation:none;box-shadow:none}
+#stage-root .stage .lum-saved,#toast.lum-saved{--field-glow:var(--accent,#50866b);--field-far:var(--tint,#e7f1ea);animation:lum-confirm .34s ease-in-out 2!important}
+@keyframes lum-await{0%,100%{box-shadow:0 0 2px 0 var(--field-far)}50%{box-shadow:0 0 5px 1px var(--field-glow),0 0 12px 1px var(--field-far)}}
+@keyframes lum-confirm{0%,100%{box-shadow:0 0 2px 0 var(--field-far)}50%{box-shadow:0 0 6px 2px var(--field-glow),0 0 15px 3px var(--field-far)}}
+@supports (color:color-mix(in srgb,red,transparent)){
+@keyframes lum-await{0%,100%{box-shadow:0 0 2px 0 color-mix(in srgb,var(--field-far) 63.75%,transparent)}50%{box-shadow:0 0 5px 1px color-mix(in srgb,var(--field-glow) 63.75%,transparent),0 0 12px 1px color-mix(in srgb,var(--field-far) 63.75%,transparent)}}
+@keyframes lum-confirm{0%,100%{box-shadow:0 0 2px 0 color-mix(in srgb,var(--field-far) 63.75%,transparent)}50%{box-shadow:0 0 6px 2px color-mix(in srgb,var(--field-glow) 63.75%,transparent),0 0 15px 3px color-mix(in srgb,var(--field-far) 63.75%,transparent)}}
+}
+@media(prefers-reduced-motion:reduce){#stage-root .stage .lum-input,#stage-root .stage .lum-saved,#toast.lum-saved{animation:none!important;box-shadow:none!important}}
 .shell .top{min-height:50px;padding:calc(5px + env(safe-area-inset-top)) 12px 5px;gap:6px}
 .top .brand{font-size:18px;gap:5px}
 .mobile-brand-dot{width:30px;height:30px}
@@ -303,4 +322,4 @@ renderList();
  window.addEventListener('pagehide',close);document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open&&running){void stop().then(()=>{if(dialog.open&&!picked){start.disabled=false;say('Cámara pausada. Puedes activarla nuevamente o leer una foto.');}});}});
 })();
 
-</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="./oficina-jade-pulse-v694.js?v=20261213v694"></script><script src="./sync-v16-noah.js?v=20261213v6914"></script></body></html>
+</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="./oficina-jade-pulse-v694.js?v=20261213v694"></script><script src="./sync-v16-noah.js?v=20261213v6914"></script><script src="./movil-field-feedback-v6915.js?v=20261213v6915"></script></body></html>
