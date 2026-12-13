@@ -1,0 +1,89 @@
+/* Gestark Evolution V68.2 | Jade continuo, Analytics.
+   Conserva el fondo propio de objetivos Starken y el tamaño móvil vigente.
+   Evaluar después de gestark-analytics.css. Retirar esta única hoja para volver.
+   Sin atributos nuevos, cambios de DOM, recursos remotos ni reglas de impresión. */
+@media screen {
+  :root {
+    --gestark-jade: #0C493D;
+    --gestark-bg: #F3F7F5;
+    --gestark-surface: #FFFFFF;
+    --gestark-ink: #20332F;
+    --gestark-muted: #485E56;
+    --gestark-line: #D6E3DE;
+    --gestark-control: #667F75;
+    --gestark-soft: #DDF1E9;
+    --gestark-success: #0C6955;
+    --gestark-info: #34577A;
+    --gestark-focus: #205999;
+    --gestark-alert: #923B3B;
+    --gestark-alert-bg: #FFF0EE;
+    --gestark-alert-border: #AF625E;
+    --gestark-card-radius: 16px;
+    --gestark-control-radius: 11px;
+    --gestark-shadow: 0 2px 6px rgb(12 73 61 / 3%);
+    --gestark-space: 4px;
+    --gestark-ring: 3px solid var(--gestark-focus);
+    --gestark-offset: calc(var(--gestark-space) / 2);
+  }
+  /* Respaldo sin :has() en la raíz del módulo. */
+  #analytics-root {
+    --ga-bg: var(--gestark-bg);
+    --ga-ink: var(--gestark-ink);
+    --ga-muted: var(--gestark-muted);
+    --ga-line: var(--gestark-line);
+    --ga-green: var(--gestark-jade);
+    --ga-white: var(--gestark-surface);
+    background-color: var(--gestark-bg);
+    color: var(--gestark-ink);
+  }
+  html:has(> body > #analytics-root:not([hidden])),
+  body:has(> #analytics-root:not([hidden])) { background-color: var(--gestark-bg); }
+  #analytics-root .ga-head h1, #analytics-root .ga-toolbar h2,
+  #analytics-root .ga-kpis > .ga-kpi strong { color: var(--gestark-jade); }
+  #analytics-root .ga-block-title, #analytics-root .ga-note { color: var(--gestark-muted); }
+  #analytics-root .ga-shell .ga-card {
+    border-radius: var(--gestark-card-radius);
+    box-shadow: var(--gestark-shadow);
+  }
+  #analytics-root .ga-kpis > .ga-hero, #analytics-root .ga-objective.greenbox .ga-need,
+  #analytics-root .ga-green-advance { background-color: var(--gestark-soft); }
+  #analytics-root .ga-tabs button[aria-pressed=false] {
+    background-color: var(--gestark-surface);
+    color: var(--gestark-muted);
+  }
+  /* El original declara ambos valores con !important. */
+  #analytics-root .ga-tabs button[aria-pressed=true] {
+    background-color: var(--gestark-jade) !important;
+    color: var(--gestark-surface) !important;
+    box-shadow: none;
+  }
+  #analytics-root .ga-workspace button.ga-quick-advance:not(:disabled) {
+    background-color: var(--gestark-jade);
+    border-color: var(--gestark-jade);
+    color: var(--gestark-surface);
+  }
+  #analytics-root .ga-workspace button.ga-quick-emergency:not(:disabled) {
+    background-color: var(--gestark-alert-bg);
+    border-color: var(--gestark-alert-border);
+    color: var(--gestark-alert);
+  }
+  #analytics-root .ga-quick-text small { opacity: 1; }
+  #analytics-root select, #analytics-root input[type=date],
+  #analytics-root .ga-back, #analytics-root .ga-toolbar button {
+    background-color: var(--gestark-surface);
+    color: var(--gestark-jade);
+    border-color: var(--gestark-control);
+    border-radius: var(--gestark-control-radius);
+  }
+  #analytics-root :focus-visible {
+    outline: var(--gestark-ring);
+    outline-offset: var(--gestark-offset);
+  }
+  #analytics-root :is(.ga-trend,.ga-projection) svg line[stroke="#548c70"] { stroke: var(--gestark-success); }
+  #analytics-root :is(.ga-trend,.ga-projection) svg circle[fill="#548c70"] { fill: var(--gestark-success); }
+  #analytics-root .ga-green-track span { background-color: var(--gestark-success); }
+  #analytics-root .ga-green-grid .ga-green-days strong { color: var(--gestark-info); }
+  #analytics-root .ga-quick-text, #analytics-root .ga-card h3,
+  #analytics-root .ga-note { overflow-wrap: anywhere; }
+  #analytics-root .ga-selects select { max-width: 100%; }
+}
