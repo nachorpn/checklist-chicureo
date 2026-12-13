@@ -28,9 +28,17 @@ const pulse=read('gestark-gestiones/oficina-jade-pulse-v694.js'),jade={};new Fun
 assert.equal(jade.GestarkOfficeMotionModels.classify(c,c),'waiting');
 assert.equal(jade.GestarkOfficeMotionModels.classify(c,null),'draft');
 assert.ok(html.includes('./oficina-jade-pulse-v694.js?v=20261213v694'));
-assert.ok(html.includes('jade-pulse-orbit 4.2s linear infinite'));
+assert.ok(html.includes('of-luminous-spin 2.6s linear infinite'));
 assert.ok(!html.includes('gm66-of-orbit 3.6s linear infinite'));
 assert.ok(html.includes('.subof.gm69-pulse{border-color:transparent'));
+assert.ok(html.includes('rotate(360deg)'));
+assert.equal((html.match(/class="subof" data-of-state=/g)||[]).length,3);
+assert.ok(html.includes('.subof[data-of-state="0"]{--lum-color:#b77912'));
+assert.ok(html.includes('.subof[data-of-state="1"]{--lum-color:#2563bb'));
+assert.ok(html.includes('.subof[data-of-state="2"],.subof[data-of-state="3"]{--lum-color:#168354'));
+assert.ok(html.includes('.accordion.expanded .of-luminous-field:not(:has(input:disabled,input[readonly]))::before'));
+assert.ok(html.includes('width:min(100%,13rem)'));
+assert.ok(html.includes('class="of-luminous-field"><input id="td-new-of"'));
 assert.ok(!html.includes('.case.gm69-pulse'));
 assert.ok(!html.includes('#detail-title.gm69-pulse'));
 assert.ok(pulse.includes('choose(candidates,limit)'));

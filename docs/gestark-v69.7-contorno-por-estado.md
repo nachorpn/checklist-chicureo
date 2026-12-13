@@ -1,0 +1,3 @@
+# V69.7 — Contorno luminoso por estado
+
+13-12-2026. Mini tarjeta de nueva OF adopta estado de la fila: ámbar Registrado, azul Gestionado, verde Por cerrar/Solucionado. El reflejo se mueve con transform rotate (2,6 s), sin depender de interpolación de @property. Halo exterior reforzado. Se conserva el límite de dos mini tarjetas animadas confirmadas/pendientes visibles. Campo de nueva OF normal y Topdesk: compacto, rotación continua cuando acordeón está abierto y campo editable, sin requerir foco; color de etapa. Movimiento reducido respetado. Sin cambios de datos, reglas, scripts de sincronización, NOVA o Móvil. 60 aserciones específicas aprobadas. Pendiente navegador real.
