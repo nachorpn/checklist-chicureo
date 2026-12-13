@@ -1,0 +1,3 @@
+# V69.14 — Contorno luminoso de reemplazo en Móvil
+
+13-12-2026. Gestiones Móvil adopta la mini tarjeta de nueva OF de Oficina V69.13: mismos colores por estado, intensidad, halo compacto y giro de 2,6 segundos basado en transform. Reutiliza el controlador existente con límite de una animación visible para Móvil, y respeta movimiento reducido, diálogo, pestaña oculta y desconexión. La proyección visual reconoce nueva OF confirmada en Oficina o ticket confirmado con nueva OF válida en Móvil, sin cambiar la operación ni los datos. Se conservan cámara/escáner, proporciones de controles y flujos móviles. No se trasladan pulsos de campos de entrada. Sin cambios de Firebase. Validación específica: 92 comprobaciones aprobadas; pendiente navegador real.
