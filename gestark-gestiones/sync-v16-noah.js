@@ -177,7 +177,10 @@ trashStyle.textContent=`
 .gs-trash-open[hidden],.gs-trash-delete[hidden]{display:none!important}
 .gs-trash-open,.gs-trash-delete{background:#fff;border:1px solid #d8e1e9;color:#50677a;font:inherit;font-size:12px;font-weight:650;min-height:36px;border-radius:8px;padding:7px 11px;white-space:nowrap}
 .gs-trash-delete{color:#a33131;border-color:#ead1d1;flex:none;min-height:40px}
-.gs-trash-open{margin-top:6px}
+ .gs-trash-open{margin-top:6px}
+.toolbar .tools .gs-trash-compact,.workspace.open .toolbar .tools .gs-trash-compact{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;min-width:44px;min-height:36px;padding:5px 9px;margin:0;font-variant-numeric:tabular-nums}
+.toolbar .tools .gs-trash-compact .icon{width:17px;height:17px;flex:none}
+@media(max-width:540px){.toolbar .tools .gs-trash-compact,.workspace.open .toolbar .tools .gs-trash-compact{min-height:44px;padding:5px 8px}}
 .gs-trash-dialog{width:min(92vw,560px);max-height:85dvh;overflow:auto;padding:20px;border:1px solid #d8e1e9;border-radius:14px;background:#fff;color:#243745}
 .gs-trash-dialog::backdrop{background:#24374588}
 .gs-trash-dialog h2{margin:0;font-size:20px}
@@ -194,7 +197,7 @@ trashStyle.textContent=`
 document.head.append(trashStyle);
 const trashOpen=document.createElement('button');
 trashOpen.type='button';trashOpen.className='gs-trash-open';trashOpen.hidden=true;
-document.querySelector('.toolbar').append(trashOpen);
+if(MOBILE){document.querySelector('.toolbar').append(trashOpen);}else{trashOpen.classList.add('gs-trash-compact');trashOpen.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6m4-6v6"/></svg><span class="gs-trash-count">–</span>';document.querySelector('.toolbar .tools').append(trashOpen);}
 const trashDelete=document.createElement('button');
 trashDelete.type='button';trashDelete.className='gs-trash-delete';trashDelete.textContent='Eliminar';trashDelete.hidden=true;
 $('close-panel').before(trashDelete);
@@ -213,7 +216,8 @@ function trashButtons(){
  const allowed=isTrashAdmin();
  trashOpen.hidden=!allowed;
  trashOpen.disabled=!trashReady||trashBusy;
- trashOpen.textContent=trashError?'Papelera · revisar reglas':trashReady?'Papelera ('+activeTrash().length+')':'Papelera · conectando';
+ const trashText=trashError?'Papelera · revisar reglas':trashReady?'Papelera ('+activeTrash().length+')':'Papelera · conectando';
+ if(MOBILE){trashOpen.textContent=trashText;}else{trashOpen.querySelector('.gs-trash-count').textContent=trashError?'!':trashReady?String(activeTrash().length):'–';trashOpen.title=trashText;trashOpen.setAttribute('aria-label',trashText);}
  trashDelete.hidden=!allowed||!trashReady;
  trashDelete.disabled=trashBusy;
  trashClose.disabled=trashBusy;

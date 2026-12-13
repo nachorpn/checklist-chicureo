@@ -1,0 +1,3 @@
+# Gestark Oficina V69.2 — Bandeja compacta
+
+13-12-2026. Elimina el botón Actualizar preingresos. Conserva actualización al iniciar sesión, recuperar foco, volver a la pestaña visible, recuperar conexión y tras gestionar una solicitud. Pulsar Pendientes también consulta. Sin sondeo periódico adicional. El estado de consulta/error se muestra en el pie, sin ocupar la barra de herramientas. La papelera administrativa de Oficina se integra junto al buscador con icono y número, y conserva permisos, diálogo, estados de error y recuperación. Móvil conserva presentación anterior. Sin cambios en Firebase, backend, reglas ni registros. Validación estática: sintaxis de los scripts y 12 comprobaciones de conservación de enlaces y controles; pendiente navegador autenticado.
