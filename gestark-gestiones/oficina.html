@@ -52,20 +52,17 @@
 .stat,.tab{transition:background .2s,border-color .2s,color .2s,transform .2s cubic-bezier(.2,.8,.2,1)}
 .stat:active:not(:disabled),.tab:active:not(:disabled){transform:scale(.98)}
 .search:focus-within{border-color:#739b87;box-shadow:0 0 0 2px #50866b13}
-/* V69.3 · Jade Pulse: número limpio y destello verde finito, sin modificar la rejilla. */
-.subof{display:block;width:fit-content;max-width:100%;margin-top:0;padding:0;border:0;background:none;color:#27674c;font-size:12px;line-height:1.35;font-weight:650;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.subof[data-gm66-of="draft"]{color:#52685d;font-weight:550}
-#detail-title{position:relative;border-radius:10px}
-#detail-title .subof{display:inline-block;margin-left:3px}
+/* V69.4 · Contorno luminoso limitado a la mini tarjeta de nueva OF. */
+.subof{position:relative;display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin-top:0;padding:3px 7px;border:1px solid #a9cdbc;border-radius:7px;background:#f0f7f3;color:#27674c;font-size:12px;line-height:1.35;font-weight:650;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
+.subof[data-gm66-of="draft"]{color:#52685d;border-color:#cbd8cf;background:#f5f8f6;font-weight:550}
+#detail-title .subof{margin-left:3px}
 @property --jade-pulse-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
-.case.gm69-pulse::after,#detail-title.gm69-pulse::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 2px #38b487;animation:jade-pulse-fade 2.8s ease-out both}
-@supports (background:conic-gradient(red,blue)) and ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
-.case.gm69-pulse::after,#detail-title.gm69-pulse::after{padding:2px;box-shadow:none;background:conic-gradient(from var(--jade-pulse-angle),#0c493d12 0deg,#0c6955 35deg,#38b487 75deg,#b5f4d9 105deg,#8fe3c2 130deg,#1e7a63 165deg,#0c493d12 225deg,#0c493d12 360deg);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;animation:jade-pulse-orbit 2.8s linear both}
+.subof[data-gm66-of="confirmed"],.subof[data-gm66-of="waiting"]{border-color:#62ad8b;background:#eef7f1}
+@supports (background:conic-gradient(red,blue)){
+.subof.gm69-pulse{border-color:transparent;background:linear-gradient(#eef7f1,#eef7f1) padding-box,conic-gradient(from var(--jade-pulse-angle),#70af91 0deg,#70af91 165deg,#0c6955 220deg,#38b487 255deg,#c9f9df 285deg,#8fe3c2 310deg,#70af91 360deg) border-box;animation:jade-pulse-orbit 4.2s linear infinite}
 }
-@keyframes jade-pulse-orbit{0%{--jade-pulse-angle:0deg;opacity:0}10%{opacity:1}75%{opacity:1}100%{--jade-pulse-angle:360deg;opacity:0}}
-@keyframes jade-pulse-fade{0%,100%{opacity:0}15%,70%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.case.gm69-pulse::after,#detail-title.gm69-pulse::after{display:none;animation:none!important}.case:active:not(:disabled):not(.removing),.stat:active:not(:disabled),.tab:active:not(:disabled){transform:none}}
-
+@keyframes jade-pulse-orbit{to{--jade-pulse-angle:360deg}}
+@media(prefers-reduced-motion:reduce){.subof.gm69-pulse{animation:none!important;border-color:#62ad8b;background:#eef7f1}.case:active:not(:disabled):not(.removing),.stat:active:not(:disabled),.tab:active:not(:disabled){transform:none}}
 
 /* V66.3 · Proporciones verticales de Oficina. Rejilla y procedimientos conservados. */
 @media(min-width:721px){
@@ -291,4 +288,4 @@ function saveReplacementWaiting(c){if(!c.newOfConfirmed||!c.ticketClosed||!c.mai
 function openReceivedOutlook(c){if(!c.ticketClosed||c.state===3)return;if(!confirm('Se abrirá Outlook con un borrador. No se enviará automáticamente. ¿Continuar?'))return;const enc=v=>encodeURIComponent(v.replace(/ /g,'\u00a0'));newExternal('https://outlook.office.com/mail/0/deeplink/compose?subject='+enc(mailSubject(c))+'&body='+enc(mailBody(c)));}
 $('stage-root').addEventListener('input',e=>{const c=getCase();if(!c||!received(c)||!replacement(c)||c.state===3)return;if(e.target.id==='td-v5-response'&&!c.ticketClosed)c.result=e.target.value;});
 
-</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="../nova/nova-v111.js?v=20261212v64a"></script><script src="../nova/gestark-nova-v64.js?v=20261212v64a"></script><script src="./oficina-jade-pulse-v693.js?v=20261213v693"></script><script src="./sync-v16-noah.js?v=20261213v693"></script><script src="../clientes/modachic/oficina-config.js?v=678prod"></script><script src="./preingresos-v678-prod.js?v=20261213v692"></script><script src="./portal-visual-v678-prod.js?v=678prod"></script></body></html>
+</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="../nova/nova-v111.js?v=20261212v64a"></script><script src="../nova/gestark-nova-v64.js?v=20261212v64a"></script><script src="./oficina-jade-pulse-v694.js?v=20261213v694"></script><script src="./sync-v16-noah.js?v=20261213v693"></script><script src="../clientes/modachic/oficina-config.js?v=678prod"></script><script src="./preingresos-v678-prod.js?v=20261213v692"></script><script src="./portal-visual-v678-prod.js?v=678prod"></script></body></html>

@@ -1,0 +1,3 @@
+# V69.4 — Jade Pulse mini tarjeta
+
+13-12-2026. Corrección visual solicitada: mini tarjeta sobria alrededor de la nueva OF, fondo verde muy claro y borde de un píxel. Contorno móvil exclusivamente verde en OF confirmadas y pendientes de verificación, con ciclo de 4,2 segundos. Máximo dos mini tarjetas visibles simultáneas, prioridad al expediente abierto. Fuera de pantalla, pestaña oculta, desconexión, diálogo o movimiento reducido: sin animación. Las demás mini tarjetas conservan borde estático. No ilumina tarjeta completa ni cabecera. No modifica NOVA, Móvil, datos, Firebase ni lógica operativa. Verificación previa: regresión V66 adaptada ejecutada con aserciones equivalentes; pendiente prueba real en navegador.
