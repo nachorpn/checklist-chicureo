@@ -152,15 +152,14 @@ renderDetail=function(direction){
    const note=document.createElement('p');note.className='gs-wa-private';note.style.cssText='font-size:12px;color:#526b61;margin:8px 0;line-height:1.4';note.textContent=waMobile(c.phone)?'Destino privado: celular del remitente +'+waMobile(c.phone):'No hay un celular válido del remitente. No se abrirá WhatsApp.';parent.before(note);
   }
  }
- if(!group)return;
- // Office had no general group chat button after making Topdesk contact private.
- // Offer it at registration without implying an advance notice or prefilled message.
+ // V69.1 · aviso de recepción opcional en Registro de Oficina.
  if(!MOBILE&&!received(c)&&stage===0&&c.state!==3){
   const actions=document.createElement('div');actions.className='actions';
-  const chat=document.createElement('button');chat.type='button';chat.className='action';chat.textContent='Abrir WhatsApp y copiar nombre del grupo';chat.addEventListener('click',()=>openCaseWhatsApp(c,null));actions.append(chat);
-  root.querySelector('.bottom-actions')?.before(actions);
-  const note=document.createElement('p');note.className='gs-wa-group';note.style.cssText='font-size:12px;color:#147755;margin:8px 0;line-height:1.4;font-weight:600';note.textContent='Grupo: '+group+' · busca el nombre en WhatsApp';actions.before(note);
+  const chat=document.createElement('button');chat.type='button';chat.className='action';chat.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true" width="20" height="20" style="flex:none;fill:currentColor;stroke:none"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 2.3a10.7 10.7 0 1 1-5.8 19.7l-.4-.2-3.5.9.9-3.4-.3-.4A10.7 10.7 0 0 1 16 5.3Zm-4.2 5c-.4 0-.7.2-1 .5-.6.6-1 1.3-1 2.3 0 2.4 2.3 5.2 4.8 6.8 2.6 1.6 5.2 2 6.5.8.5-.4.8-1.4.8-1.8 0-.3-.2-.4-.6-.6l-2.7-1.3c-.4-.2-.6-.2-.8.2l-1 1.2c-.2.2-.4.2-.8 0-1.4-.7-2.7-1.8-3.5-3.2-.2-.3-.2-.5.1-.8l.7-.8c.2-.2.2-.4.1-.7l-1.1-2.5c-.1-.2-.3-.3-.5-.3Z"/></svg><span>Informar a cliente</span>';
+  chat.addEventListener('click',()=>{const current=getCase();if(!ready||blocked||!current||current.id!==c.id||stage!==0||received(current)||current.state===3)return;const txt=`Hola, hemos registrado tu solicitud correspondiente a la orden de flete ${current.of}. Te mantendremos informado sobre su avance.\n\nStarken · Sucursal Chicureo`;openCaseWhatsApp(current,txt,true);});
+  actions.append(chat);root.querySelector('.bottom-actions')?.before(actions);
  }
+ if(!group)return;
  const buttons=root.querySelectorAll('[data-action="whatsapp"],[data-mobile="initial"],[data-mobile="chat"]');
  for(const b of buttons){
   if(b.matches('[data-mobile="chat"]'))b.textContent='Copiar nombre del grupo';
