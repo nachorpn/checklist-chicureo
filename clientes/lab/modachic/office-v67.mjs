@@ -1,6 +1,6 @@
-import config from './config-v67.mjs';
+import config from './config-v67.mjs?v=676';
 import {checkConfig,TYPES} from './guard-v67.mjs';
-import {createLabApi} from './api-v67.mjs';
+import {createLabApi} from './api-v67.mjs?v=676';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 let api,auth,epoch=0,request=0,rows=[],selected=null,busy=false;
@@ -9,7 +9,47 @@ function lock(msg,login=false){epoch++;request++;busy=false;clear();$('office').
 function render(){const list=$('cases');list.replaceChildren();if(!rows.length)list.append(el('p','No hay solicitudes en esta vista.','empty'));for(const r of rows){const b=el('button',undefined,'case');b.type='button';b.disabled=busy;b.setAttribute('aria-pressed',String(r.id===selected));b.append(el('strong',r.of),el('small',r.client+' · '+r.recipient));if(r.urgent)b.append(el('span','Urgencia solicitada','pill urg'));b.onclick=()=>{selected=r.id;render();};list.append(b);}detail();}
 function detail(){const d=$('detail');d.replaceChildren();const r=rows.find(x=>x.id===selected);if(!r){d.append(el('p','Selecciona un preingreso.','empty'));return;}
  d.append(el('h3','OF '+r.of),el('div','MC-LAB-'+r.id,'meta'),el('strong','Destinatario'),el('p',r.recipient),el('strong','Mensaje original'),el('div',r.description,'original'));if(r.urgent)d.append(el('span','Urgencia solicitada','pill urg'),el('div',r.reason,'original'));
- if(r.status!=='pending'){d.append(el('div',r.status==='classified'?'Clasificado: '+r.type+' · '+(r.priority==='urgent'?'Urgencia confirmada':'Normal')+' · Sin gestión creada':'Rechazado: '+r.rejection,'original'));return;}
+ if(r.status!=='pending'){d.append(el('div',r.status==='classified'?'Clasificado: '+r.type+' · '+(r.priority==='urgent'?'Urgencia confirmada':'Normal')+(r.gestionId?' · Gestión '+r.gestionId:' · Sin gestión creada')
+:'Rechazado: '+r.rejection,'original'));
+
+if(r.status==='classified'&&!r.gestionId){
+  const create=el('button','Crear gestión','primary');
+  create.type='button';
+  create.disabled=busy;
+
+  create.onclick=async()=>{
+    if(busy||!confirm('¿Crear gestión desde este preingreso?'))return;
+    const token=epoch;
+    busy=true;
+    create.disabled=true;
+    $('refresh').disabled=$('filter').disabled=true;
+
+    try{
+      const result=await api.convert(r.id);
+      if(epoch!==token)return;
+      if(result.id!==r.id||!Number.isSafeInteger(result.gestionId))
+        throw Error('Resultado no confirmado');
+
+      await load();
+    }catch(e){
+      if(epoch===token){
+        clear();
+        $('listStatus').textContent=e.message+
+          '. Actualiza antes de continuar.';
+      }
+    }finally{
+      if(epoch===token){
+        busy=false;
+        $('refresh').disabled=$('filter').disabled=false;
+        render();
+      }
+    }
+  };
+
+  d.append(create);
+}
+return;}
+
  const f=el('form'),type=el('select'),priority=el('select'),reason=el('textarea'),msg=el('p',undefined,'error');msg.hidden=true;msg.setAttribute('role','alert');type.id='kind';priority.id='priority';reason.id='rejectReason';type.append(new Option('Seleccionar requerimiento',''));for(const t of TYPES)type.append(new Option(t,t));priority.append(new Option('Seleccionar prioridad',''),new Option('Normal','normal'),new Option('Urgencia confirmada','urgent'));if(!r.urgent)priority.value='normal';reason.maxLength=400;
  const label=(id,t)=>{const n=el('label',t);n.htmlFor=id;return n;};
  const classify=el('button','Guardar clasificación','primary'),reject=el('button','Rechazar solicitud','secondary');classify.type='submit';reject.type='button';classify.disabled=reject.disabled=busy;

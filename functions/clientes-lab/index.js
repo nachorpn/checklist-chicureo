@@ -18,8 +18,8 @@ exports.gestarkClientesLab=async(req,res)=>{
  if(!/^application\/json(?:\s*;|$)/i.test(req.get('Content-Type')||'')||!Buffer.isBuffer(req.rawBody)||req.rawBody.length>16384)return res.status(400).json({error:'Solicitud inválida o demasiado grande'});
  try{
  if(req.path==='/receive'){P.receive(req.body);const token=req.get('X-Firebase-AppCheck');if(!token||token.length>8192)P.fail(401,'Verificación requerida');let a;try{a=await getAppCheck(app).verifyToken(token,{consume:true});}catch{P.fail(401,'Verificación inválida');}if(a.appId!==APP_ID||a.alreadyConsumed!==false)P.fail(401,'Verificación inválida o reutilizada');return res.status(200).json(await service.receive(req.body));}
- if(!['/list','/decide'].includes(req.path))P.fail(404,'Ruta no disponible');
+ if(!['/list','/decide','/convert'].includes(req.path))P.fail(404,'Ruta no disponible');
  const m=/^Bearer (\S+)$/.exec(req.get('Authorization')||'');if(!m||m[1].length>8192)P.fail(401,'Sesión requerida');let token;try{token=await getAuth(app).verifyIdToken(m[1],true);}catch{P.fail(401,'Sesión inválida');}if(!token.uid||token.aud!==PROJECT)P.fail(403,'Sin permiso');
- return res.status(200).json(await (req.path==='/list'?service.list(token.uid,req.body):service.decide(token.uid,req.body)));
+ return res.status(200).json(await (req.path==='/list'?service.list(token.uid,req.body):(req.path==='/convert'?service.convert(token.uid,req.body):service.decide(token.uid,req.body))));
  }catch(e){return res.status(e instanceof P.Fault?e.status:503).json({error:e instanceof P.Fault?e.message:'Servicio temporalmente no disponible'});}
 };
