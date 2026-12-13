@@ -59,6 +59,11 @@
 .subof[data-of-state="2"],.subof[data-of-state="3"]{--lum-color:#168354;--lum-light:#83f2ba;--lum-hot:#f2fff4;--lum-bg:#eef9f2;--lum-ink:#176344;--lum-halo:#39d58fa8;--lum-far:#32cc8566}
 .subof[data-gm66-of="draft"]{font-weight:550}
 #detail-title .subof{margin-left:3px}
+/* V69.9 · Bandeja: opacidad del halo reducida un 25 %, sin alterar el contorno. */
+#list .subof{--lum-halo:#36ca8c6c;--lum-far:#36ca8c40}
+#list .subof[data-of-state="0"]{--lum-halo:#ffc04e7e;--lum-far:#e9a32954}
+#list .subof[data-of-state="1"]{--lum-halo:#52a9ff84;--lum-far:#438fff4d}
+#list .subof[data-of-state="2"],#list .subof[data-of-state="3"]{--lum-halo:#39d58f7e;--lum-far:#32cc854d}
 /* V69.8 · Campos operativos proporcionados: espera lenta y doble pulso de guardado. */
 .subof.gm69-pulse{box-shadow:0 0 5px 1px var(--lum-halo),0 0 13px 2px var(--lum-far)}
 @supports (background:conic-gradient(red,blue)){
