@@ -24,3 +24,4 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium webkit
       - run: node scripts/test-gestark-analytics-responsive.mjs
+      - run: node scripts/test-gestark-dialog-close-browser.mjs
