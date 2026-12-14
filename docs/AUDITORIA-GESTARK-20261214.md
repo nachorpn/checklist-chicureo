@@ -15,3 +15,6 @@ Se eliminan confirmaciones optimistas en avance normal, comunicación, guardar/v
 
 ## Tercera fase (audit3)
 Registro inicial y confirmación de tickets esperan guardado del servidor. Se evita iniciar otra solicitud durante un guardado explícito. Gestiones escucha el documento de autorización de la cuenta activa (una suscripción por sesión; sin escrituras adicionales); si se desactiva, restringe Gestiones o cambia identidad/rol, invalida la sesión local, desuscribe y limpia la interfaz. Las escrituras opcionales al directorio verifican identidad antes y después de esperar Firebase. El aviso de error de guardado se retira al cambiar de sesión. Pruebas de confirmación y perfil: 30 aserciones en entorno aislado. Pendiente prueba real en Lab.
+
+## Cuarta fase: validación visual
+Emulador V43 aprobado en fase 2. Regresión offline ampliada aprobada en fase 2. Analytics navegador detectó expectativa antigua de color: la paleta aprobada Jade usa #FFF0EE para emergencia y #0C493D para pestaña activa. Se actualiza la expectativa conservando las pruebas funcionales y de desbordamiento. Se añade verificación del contenido de impresión del termómetro L–V con datos sintéticos. No se altera CSS ni datos.
