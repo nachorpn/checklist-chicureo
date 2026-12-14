@@ -15,3 +15,9 @@ h=make();p=h.run();h.release(false);assert.equal(await p,false);assert.equal(h.s
 h=make();p=h.run();h.switchUser();h.release();assert.equal(await p,false);assert.equal(h.state().completed,0);
 for(const file of ['oficina','movil']){const html=read('gestark-gestiones/'+file+'.html');assert.ok(html.includes("void saveCaseAdvance(c,x=>{x.state=2;x.verified=false}"));assert.ok(html.includes("case'r-save':void saveCaseAdvance"));assert.ok(html.includes("void saveCaseAdvance(c,x=>{x.ticketClosed=true}"));}
 console.log('OK avance y cierre confirmados, rechazo, doble pulsación, sesión y ambas interfaces.');
+
+const profileSource=s.slice(s.indexOf('function allowedGestionesProfile('),s.indexOf('let novaOfficeConfirmed='));
+const {allowedGestionesProfile:allowed,sameGestionesProfile:same}=new Function(profileSource+'return {allowedGestionesProfile,sameGestionesProfile}')();
+const profile={active:true,username:'TEST',role:'user'};assert.equal(allowed(profile),true);assert.equal(allowed({...profile,active:false}),false);assert.equal(allowed({...profile,accessProfile:'practicante'}),false);assert.equal(allowed({...profile,deniedPermissions:['gestiones']}),false);assert.equal(allowed({...profile,role:'invalid'}),false);assert.equal(same({...profile,role:'admin'},profile),false);assert.equal(same(profile,profile),true);
+for(const file of ['oficina','movil']){const html=read('gestark-gestiones/'+file+'.html');assert.ok(html.includes("void saveCaseAdvance(c,x=>{x.ticketSaved=!x.contingency}"));assert.ok(html.includes("void saveCaseAdvance(c,()=>{},()=>toast('Solicitud registrada.'))"));}
+console.log('OK registro, ticket y revocación de perfiles.');

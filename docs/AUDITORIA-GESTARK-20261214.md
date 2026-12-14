@@ -12,3 +12,6 @@ No se accedió a Firebase producción, Topdesk, Outlook, Excel ni teléfonos rea
 
 ## Segunda fase (audit2)
 Se eliminan confirmaciones optimistas en avance normal, comunicación, guardar/volver de Topdesk, nueva OF recibida, cierre de ticket recibido y finalización normal/reemplazo. El progreso explícito espera la revisión confirmada y no se mueve de expediente al fallar. Se incorpora prueba de transiciones con error, doble pulsación y cambio de sesión. Se amplía CI a política de perfiles, tres suites del portal, emulador V43 y navegador Analytics. La ejecución V43 es candidata de laboratorio, no prueba de reglas activas. No se publican reglas ni se hacen llamadas a servicios externos reales.
+
+## Tercera fase (audit3)
+Registro inicial y confirmación de tickets esperan guardado del servidor. Se evita iniciar otra solicitud durante un guardado explícito. Gestiones escucha el documento de autorización de la cuenta activa (una suscripción por sesión; sin escrituras adicionales); si se desactiva, restringe Gestiones o cambia identidad/rol, invalida la sesión local, desuscribe y limpia la interfaz. Las escrituras opcionales al directorio verifican identidad antes y después de esperar Firebase. El aviso de error de guardado se retira al cambiar de sesión. Pruebas de confirmación y perfil: 30 aserciones en entorno aislado. Pendiente prueba real en Lab.
