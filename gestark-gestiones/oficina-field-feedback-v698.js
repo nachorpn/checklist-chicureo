@@ -18,7 +18,8 @@ function flash(el){
 }
 function confirmed(id,key,value){const stored=known.get(String(id))?.data;return !!stored&&stored[key]===value}
 async function beforeAdvance(id,key){const c=getCase();if(!ready||blocked||c?.id!==id||!confirmed(id,key,String(c[key]||'')))return;const target=fieldFor(key);if(visible(target))await flash(target)}
-window.GestarkFieldFeedback={beforeAdvance};
+function afterAdvance(id,key){if(!ready||blocked||getCase()?.id!==id)return;const savedKey=key==='ticket'?'new-of':key==='mail'?'ticket':null;const header=savedKey&&root.querySelector('[data-acc="'+savedKey+'"] .acc-head');void flash(header&&header.getClientRects().length?header:document.getElementById('toast'));}
+window.GestarkFieldFeedback={beforeAdvance,afterAdvance};
 function actionSpec(b,c){
  const a=b.dataset.action,v=b.dataset.v4;
  if(v69Flow(c)&&(a==='v69-confirm-of'||a==='save-ticket'))return null;

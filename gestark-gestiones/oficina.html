@@ -193,18 +193,24 @@ function v69OfReady(c){return v69ValidOf(c)&&!!(c.newOfConfirmed||c.ticketSaved&
 function v69TicketReady(c){return v69OfReady(c)&&!!(c.contingency?(c.ticketSaved||c.mail||c.managed):c.ticketSaved&&String(c.ticket||'').trim());}
 function v69Allowed(c,k){return !v69Flow(c)||c.state===3||k==='new-of'||k==='ticket'&&v69OfReady(c)||k==='mail'&&v69TicketReady(c);}
 async function v69Persist(c,key){
- if(!v69Flow(c)||c.state===3||finalizing||!ready||blocked)return;
- const id=c.id,root=$('stage-root');let focusKey=null;finalizing=true;root.inert=true;
+ if(!v69Flow(c)||c.state===3||finalizing)return;
+ if(!ready||blocked){toast('No se puede guardar: comprueba la conexión y la sesión.');return;}
+ const id=c.id,token=epoch,root=$('stage-root');let focusKey=null;
+ const expected=key==='ticket'?{replacement:c.replacement,newOfConfirmed:true}:key==='mail'?{replacement:c.replacement,ticket:c.ticket,contingency:!!c.contingency,ticketSaved:true}: {managed:true,state:c.state,mail:!!c.mail,replacement:c.replacement,ticket:c.ticket};
+ finalizing=true;root.inert=true;root.setAttribute('aria-busy','true');toast('Guardando avance…');
+ const waiting=setTimeout(()=>{if(epoch===token&&selected===id&&finalizing)toast('Aún guardando. No cierres ni repitas la solicitud.');},8000);
  try{
   await flush();
-  let current=getCase();
-  if(!ready||blocked||!current||current.id!==id||stage!==1)return;
-  if(key==='ticket'||key==='mail')await window.GestarkFieldFeedback?.beforeAdvance(id,key==='ticket'?'replacement':'ticket');
-  current=getCase();if(!ready||blocked||!current||current.id!==id||stage!==1)return;
-  if(key==='communication'){if(!current.managed||validManaged(current))return;stage=2;accordionOpen=null;renderList();renderDetail();toast('Gestión guardada.');}
+  const current=getCase(),stored=known.get(String(id))?.data;
+  if(epoch!==token||!ready||blocked||!current||current.id!==id||stage!==1)return;
+  if(!stored||!Object.entries(expected).every(([k,v])=>stored[k]===v&&current[k]===v)){toast('No se confirmó este avance. Revisa los datos antes de continuar.');return;}
+  if(key==='communication'){const error=validManaged(current);if(!current.managed||error){toast(error||'Confirma la gestión antes de continuar.');return;}stage=2;accordionOpen=null;renderList();renderDetail();toast('Gestión guardada.');}
   else if(v69Allowed(current,key)){accordionOpen=key;renderDetail();focusKey=key;toast('Avance guardado.');}
- }catch(e){/* El sincronizador muestra el error y bloquea nuevas acciones. */}
- finally{finalizing=false;root.inert=false;if(focusKey&&getCase()?.id===id&&stage===1&&!blocked&&ready)root.querySelector('[data-acc="'+focusKey+'"] .acc-head')?.focus({preventScroll:true});}
+  else{toast('El avance está guardado; revisa los requisitos de la etapa siguiente.');return;}
+  // The feedback is decorative. It must never hold the operational save or navigation.
+  try{window.GestarkFieldFeedback?.afterAdvance(id,key);}catch(error){console.warn('Gestark feedback',error);}
+ }catch(e){console.error('Gestark avance',e);if(epoch===token&&selected===id&&!blocked)toast('No se pudo confirmar el guardado. Revisa la conexión.');}
+ finally{clearTimeout(waiting);finalizing=false;root.inert=false;root.removeAttribute('aria-busy');if(focusKey&&getCase()?.id===id&&stage===1&&!blocked&&ready)root.querySelector('[data-acc="'+focusKey+'"] .acc-head')?.focus({preventScroll:true});}
 }
 function ticketReady(c){if(v69Flow(c))return v69TicketReady(c);return !!(c.ticketSaved&&c.ticket.trim()||replacement(c)&&c.contingency)}
 function subSteps(c){if(v69Flow(c))return ['new-of','ticket','mail'];if(receivedData(c))return ['td-close','mail'];if(received(c)&&replacement(c))return ['new-of','td-close','mail'];return optionalMail(c)?['dls','ticket','mail']:colina(c)?['dls','mail']:replacement(c)?['ticket','mail']:topdesk(c)?['ticket']:[]}
@@ -321,4 +327,4 @@ function saveReplacementWaiting(c){if(!c.newOfConfirmed||!c.ticketClosed||!c.mai
 function openReceivedOutlook(c){if(!c.ticketClosed||c.state===3)return;if(!confirm('Se abrirá Outlook con un borrador. No se enviará automáticamente. ¿Continuar?'))return;const enc=v=>encodeURIComponent(v.replace(/ /g,'\u00a0'));newExternal('https://outlook.office.com/mail/0/deeplink/compose?subject='+enc(mailSubject(c))+'&body='+enc(mailBody(c)));}
 $('stage-root').addEventListener('input',e=>{const c=getCase();if(!c||!received(c)||!replacement(c)||c.state===3)return;if(e.target.id==='td-v5-response'&&!c.ticketClosed)c.result=e.target.value;});
 
-</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="../nova/nova-v111.js?v=20261212v64a"></script><script src="../nova/gestark-nova-v64.js?v=20261212v64a"></script><script src="./oficina-jade-pulse-v694.js?v=20261213v694"></script><script src="./sync-v16-noah.js?v=20261213v6914"></script><script src="./oficina-field-feedback-v698.js?v=20261213v698"></script><script src="../clientes/modachic/oficina-config.js?v=678prod"></script><script src="./preingresos-v678-prod.js?v=20261213v692"></script><script src="./portal-visual-v678-prod.js?v=678prod"></script></body></html>
+</script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=2026120758"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="../nova/nova-v111.js?v=20261212v64a"></script><script src="../nova/gestark-nova-v64.js?v=20261212v64a"></script><script src="./oficina-jade-pulse-v694.js?v=20261213v694"></script><script src="./sync-v16-noah.js?v=20261214save1"></script><script src="./oficina-field-feedback-v698.js?v=20261214save1"></script><script src="../clientes/modachic/oficina-config.js?v=678prod"></script><script src="./preingresos-v678-prod.js?v=20261213v692"></script><script src="./portal-visual-v678-prod.js?v=678prod"></script></body></html>
