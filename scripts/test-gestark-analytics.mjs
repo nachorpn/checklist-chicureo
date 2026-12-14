@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import '../gestark-analytics.js';
-const {monthData,annualData,delta,dailyGoal,forecast,trend,lastWeek,weeklyData,advancePeriod,advanceData,dailyChartRows,reportGoals,advanceReportGoals,advanceReportData,greenBoxAdvance,emergencyModel}=globalThis.GestarkAnalyticsCore;
+const {monthData,annualData,delta,dailyGoal,forecast,trend,lastWeek,weeklyData,advancePeriod,advanceData,dailyChartRows,reportGoals,advanceReportGoals,thermometerGoal,advanceReportData,greenBoxAdvance,emergencyModel}=globalThis.GestarkAnalyticsCore;
 const month='2026-12',today='2026-12-08';
 const hist={month,sale:100,orders:10,deliveries:20,closed:false,cutoff:'2026-12-07',daily:[{day:'2026-12-07',sale:100,orders:10,deliveries:20}]};
 let d=monthData(month,hist,[{day:'2026-12-07',sale:100,orders:10}],today);assert.equal(d.sale,100);assert.equal(d.orders,10);assert.equal(d.conflicts.length,0);
@@ -53,3 +53,18 @@ const lvData=advanceReportData(advancePeriod('2026-12-01','2026-12-05','2026-12-
 const wmNoSat=[wm[0],{...wm[1],rows:wm[1].rows.filter(r=>r.day!=='2026-12-05')}];assert.equal(advanceReportData(advancePeriod('2026-12-01','2026-12-05','2026-12-08'),wmNoSat,'2026-12-08').complete,true);
 assert.equal(advanceReportGoals({...sample,month:'2028-01',issues:[],conflicts:[]},'2028-01-01').remaining,null);assert.equal(reportGoals({...sample,issues:[],conflicts:[]},'2026-12-08').remaining,19);
 console.log('OK avance L–V: 16 jornadas restantes al 7 dic, feriados, cobertura, ritmo, avance esperado y totales intactos; otros módulos sin cambios');
+
+// V60 · Termómetro L–V: mismo calendario del avance, sin filtrar montos.
+const th=thermometerGoal({...sample,orders:60},'2026-12-08');
+assert.equal(th.remaining,16);assert.equal(th.completed,5);assert.equal(th.total,21);assert.equal(th.missing.length,0);
+assert.equal(th.greenbox.target,3100);assert.equal(th.greenbox.gap,2100);assert.equal(th.greenbox.perDay,132);assert.equal(th.starken.target,2000);assert.equal(th.starken.gap,1000);assert.equal(th.starken.perDay,63);
+assert.equal((th.total-th.remaining)/th.total*100,5/21*100);
+assert.deepEqual(thermometerGoal(noSat,'2026-12-08').missing,[]);
+assert.deepEqual(thermometerGoal({...noSat,rows:noSat.rows.filter(r=>r.day!=='2026-12-04')},'2026-12-08').missing,['2026-12-04']);
+assert.equal(thermometerGoal(sample,'2026-12-09').remaining,16);
+assert.equal(thermometerGoal({...sample,rows:[...sample.rows,{day:'2026-12-09'}]},'2026-12-09').remaining,15);
+assert.equal(thermometerGoal({...sample,month:'2028-01'},'2028-01-01'),null);
+const thBefore=JSON.stringify(sample);thermometerGoal(sample,'2026-12-08');assert.equal(JSON.stringify(sample),thBefore);
+const thRows=sample.rows.map(r=>({...r,sale:100,orders:10}));const thMonth=monthData(month,{month,daily:thRows,sale:600,orders:60,greenbox:3100,starken:2000,closed:false},[],'2026-12-08');assert.equal(thMonth.sale,600);assert.equal(thMonth.orders,60);assert.equal(thermometerGoal(thMonth,'2026-12-08').greenbox.gap,2500);
+assert.equal(dailyGoal(sample,'2026-12-08').remaining,19);assert.equal(forecast(fs,'2026-12-08').sale,2500);assert.equal(weeklyData(week,wm).sale,600);
+console.log('OK termómetro L–V, avance esperado, importes, sábado, feriado y aislamiento');

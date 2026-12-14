@@ -1,0 +1,3 @@
+# Gestark Analytics — Termómetro con jornadas L–V
+
+14-12-2026. El termómetro Green Box y Starken usa el mismo calendario L–V sin festivos que el informe de avance. Se conserva el calendario operativo L–S para los demás módulos y las proyecciones. Cambian únicamente los días restantes, la línea de avance esperado y la venta diaria requerida del termómetro. No se filtran filas de ventas u OF ni se modifican metas, acumulados, brecha o porcentaje real de cumplimiento. Vista previa e impresión Carta comparten renderer. Se añade leyenda metodológica y se versionan ambos scripts para evitar caché antigua. 134 comprobaciones aprobadas en ejecución aislada; pendiente validación visual autenticada. Sin cambios en Firebase.
