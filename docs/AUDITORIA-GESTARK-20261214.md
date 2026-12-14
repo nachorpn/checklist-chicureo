@@ -1,0 +1,11 @@
+# Auditoría Gestark — 14-12-2026
+
+Base oficial 9682ea68. Auditoría estática de 307 entradas del árbol; revisión de referencias y sintaxis de 10 páginas operativas (sin referencias locales ausentes ni errores inline), inspección de los módulos de pagos, entregas, directorio, Cobranza, Analytics, perfiles y portal. Pruebas aisladas de base: Cobranza 163, Analytics 130, Gestiones visual 74, Operaciones 63. Ventas retroactivas fallaba al exigir un identificador de caché anterior, reproducido. Publicación Pages anterior exitosa; CI offline fallaba en Operaciones V34.
+
+## Correcciones candidatas
+- Aislamiento de guardado por sesión: transacciones tardías no contaminan known, bloquean ni liberan una nueva sesión; guardado compartido y error real. Pruebas de concurrencia y cambio de sesión.
+- Referencias de Operaciones alineadas con Inicio; activos Gestiones y Analytics precargados con versiones actuales; nuevo identificador de caché, conserva BUILD oficial y controles de instalación. No borra datos de usuarios.
+- Regresión ventas retroactivas verifica la referencia activa en lugar de un literal obsoleto. Seguridad prueba sync-v16 real. CI incorpora pruebas de guardado, visuales y Analytics; sintaxis de todos los JS de Gestiones.
+
+## Límites
+No se accedió a Firebase producción, Topdesk, Outlook, Excel ni teléfonos reales; no se modificaron permisos ni registros. No se afirma auditoría exhaustiva de lógica de los 307 recursos ni ausencia de defectos. Pendientes: regresión CI completa, emuladores, pruebas autenticadas Lab de creación/edición/cierre, cambio de cuenta, desconexión y reintento, flujos de Cobranza/transferencias/entregas/portal, medición de lecturas y rendimiento. Gestark Móvil es acceso interno, no se crea PWA independiente sin necesidad. No desplegar ni fusionar hasta comprobar resultados y autorización.

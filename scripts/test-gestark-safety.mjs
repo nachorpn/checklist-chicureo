@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 let passed=0;
 function check(name,v){assert.ok(v,name);passed++;console.log('OK '+name);}
 function extract(s,from,to){const a=s.indexOf(from),b=s.indexOf(to,a);assert.ok(a>=0&&b>a,from);return s.slice(a,b);}
-const g=read('gestark-gestiones/sync-v14.js');
+const g=read('gestark-gestiones/sync-v16-noah.js');
 new Function(g);
 const helper=extract(g,'const LISTENER_GRACE_MS','const fields=')+extract(g,'function confirmedTrashResult(','async function changeTrash(');
 const t=new Function(helper+'return {snapshotBehindKnown,waitForListenerConfirmation,confirmedTrashResult};')();

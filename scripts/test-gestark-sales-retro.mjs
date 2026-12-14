@@ -7,5 +7,5 @@ for(const [day,today,ok] of [['2026-12-01','2026-12-08',true],['2026-12-07','202
 const actor={uid:'u',username:'U'},a=G.saleChange(null,1000,2,actor,'server','2026-12-07',0),b=G.saleChange(a,2000,3,actor,'later','2026-12-07',1);
 assert.equal(a.day,'2026-12-07');assert.equal(b.revision,2);assert.equal(b.history[0].sale,1000);assert.equal(G.monthTotals([b],'2026-12',null).sale,2000);assert.throws(()=>G.saleChange(b,3000,4,actor,'later','2026-12-07',0));
 assert.match(code,/dateInput\.type='date'/);assert.match(code,/dateInput\.min=month\+'-01';dateInput\.max=current\(\)/);assert.match(code,/if\(dirty&&!confirm\('Hay cambios sin guardar/);assert.match(code,/if\(!safe\(\)\|\|!validSaleDay\(day,current\(\)\)\)/);
-assert.match(read('gestark-inicio.html'),/gestark-operations-v38-noah\.js\?v=2026120859vta1/);assert.match(read('gestark-sw.js'),/gestark-operations-v38-noah\.js\?v=2026120859vta1/);
+const active=read('gestark-inicio.html').match(/gestark-operations-v38-noah\.js\?v=([A-Za-z0-9]+)/)?.[0];assert.ok(active);assert.ok(read('gestark-sw.js').includes(active),'versión activa precargada');for(const path of ['oficina','movil'])assert.ok(read('gestark-gestiones/'+path+'.html').includes(active),'misma versión de operaciones en '+path);
 console.log('OK ventas retroactivas: fechas, registro, revisión, acumulado, selector y caché.');
