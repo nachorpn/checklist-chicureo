@@ -18,3 +18,6 @@ Registro inicial y confirmación de tickets esperan guardado del servidor. Se ev
 
 ## Cuarta fase: validación visual
 Emulador V43 aprobado en fase 2. Regresión offline ampliada aprobada en fase 2. Analytics navegador detectó expectativa antigua de color: la paleta aprobada Jade usa #FFF0EE para emergencia y #0C493D para pestaña activa. Se actualiza la expectativa conservando las pruebas funcionales y de desbordamiento. Se añade verificación del contenido de impresión del termómetro L–V con datos sintéticos. No se altera CSS ni datos.
+
+## Incidencia acceso flotante de Inicio (14-12-2026)
+La ruta nueva=1 abre el formulario Móvil. Validaciones de teléfono/nombre/duplicado mostraban toast fuera del diálogo modal; el usuario podía no ver ningún aviso. Se incorpora alerta persistente dentro del diálogo, validación explícita de OF/requerimiento, mensajes de campos obligatorios y estado de sesión/guardado, sin omitir validaciones. Se prueba el controlador real extraído de ambas interfaces con datos sintéticos: 42 aserciones. Se conserva escáner y directorio opcional. Causa concreta de la usuaria aún no confirmada; no se han consultado sus datos ni cambiado permisos.
