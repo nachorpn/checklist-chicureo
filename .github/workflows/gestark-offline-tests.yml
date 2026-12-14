@@ -41,6 +41,9 @@ jobs:
       - name: Gestiones y Analytics activos
         run: |
           node scripts/test-gestark-sync-save.mjs
+          node scripts/test-gestark-confirmed-transitions.mjs
+          node scripts/test-gestark-perfiles-policy.cjs
+          node --test functions/clientes-prod/test.cjs functions/clientes-prod/test-v677.cjs functions/clientes-prod/test-v678.cjs
           node scripts/test-gestark-oficina-motion-v66.mjs
           node scripts/test-gestark-analytics.mjs
       - name: Mis viajes

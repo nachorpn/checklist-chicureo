@@ -9,3 +9,6 @@ Base oficial 9682ea68. Auditoría estática de 307 entradas del árbol; revisió
 
 ## Límites
 No se accedió a Firebase producción, Topdesk, Outlook, Excel ni teléfonos reales; no se modificaron permisos ni registros. No se afirma auditoría exhaustiva de lógica de los 307 recursos ni ausencia de defectos. Pendientes: regresión CI completa, emuladores, pruebas autenticadas Lab de creación/edición/cierre, cambio de cuenta, desconexión y reintento, flujos de Cobranza/transferencias/entregas/portal, medición de lecturas y rendimiento. Gestark Móvil es acceso interno, no se crea PWA independiente sin necesidad. No desplegar ni fusionar hasta comprobar resultados y autorización.
+
+## Segunda fase (audit2)
+Se eliminan confirmaciones optimistas en avance normal, comunicación, guardar/volver de Topdesk, nueva OF recibida, cierre de ticket recibido y finalización normal/reemplazo. El progreso explícito espera la revisión confirmada y no se mueve de expediente al fallar. Se incorpora prueba de transiciones con error, doble pulsación y cambio de sesión. Se amplía CI a política de perfiles, tres suites del portal, emulador V43 y navegador Analytics. La ejecución V43 es candidata de laboratorio, no prueba de reglas activas. No se publican reglas ni se hacen llamadas a servicios externos reales.

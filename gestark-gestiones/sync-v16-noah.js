@@ -24,7 +24,28 @@ function novaOfficeRefresh(){if(!ready||blocked||!actor)return;if(!MOBILE)try{wi
 function novaOfficeSnapshot(s){try{if(!MOBILE)novaOfficeConfirmed=s.docs.map(d=>{const v=d.data(),c=cleanCase(v.data);return {id:Number(c.id),state:Number(completedState(c)),type:String(c.type),waiting:waitingReplacement(c),savedAt:v.updatedAt?.toMillis?.()??null}});officeMotionConfirmed=s.docs.map(d=>officeMotionProjection(cleanCase(d.data().data))).filter(Boolean)}catch(_){novaOfficeConfirmed=null;officeMotionConfirmed=null}}
 let stopCancellation=null;
 const cancelControl=document.createElement('button');cancelControl.type='button';cancelControl.className='go-count';cancelControl.innerHTML='<span class="go-count-label">Por anular<small class="go-count-sub">Gestiones</small></span><b>—</b>';cancelControl.setAttribute('aria-label','Por anular · Gestiones');cancelControl.style.cssText=MOBILE?'display:flex;width:max-content;max-width:100%;margin:4px 0;min-height:38px':'margin-left:10px;vertical-align:middle';const title=$('page-title');if(MOBILE)title.parentElement.append(cancelControl);else{const titleRow=document.createElement('div');titleRow.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:6px';title.before(titleRow);titleRow.append(title,cancelControl);}
-const originalFinish=finishCase;finishCase=function(c){if(!replacement(c))return originalFinish(c);if(finalizing||!ready||blocked)return;if(!confirm(c.cancelled?'¿Finalizar reemplazo con anulación previamente confirmada?':'¿Finalizar reemplazo y registrar la OF original '+c.of+' en Por anular?'))return;finalizing=true;c.state=3;void flush().then(()=>{if(blocked||!ready)return;closePanel();toast(c.cancelled?'Gestión finalizada.':'Gestión finalizada · OF original registrada en Por anular.');}).catch(()=>{}).finally(()=>{finalizing=false;});};
+// AUDIT2: a successful transition is a server-confirmed transition.
+async function saveCaseAdvance(c,change,complete){
+ if(!c||finalizing||!ready||blocked||selected!==c.id)return false;
+ const id=c.id,token=epoch,root=$('stage-root'),same=()=>epoch===token&&ready&&!blocked&&selected===id;
+ finalizing=true;root.inert=true;root.setAttribute('aria-busy','true');
+ const delay=setTimeout(()=>{if(same())toast('Guardando todavía. No cierres ni repitas la solicitud.');},8000);
+ try{
+  change(c);const expected=cleanCase(c);toast('Guardando…');
+  await flush();
+  if(!same())return false;
+  const current=getCase(),stored=known.get(String(id))?.data;
+  if(!current||!equal(expected,stored)||!equal(expected,cleanCase(current))){toast('El avance no se confirmó. Revisa los datos.');return false;}
+  complete(current);return true;
+ }catch(e){if(same())toast('No se pudo confirmar el guardado.');return false;}
+ finally{clearTimeout(delay);if(epoch===token){finalizing=false;root.inert=false;root.removeAttribute('aria-busy');}}
+}
+finishCase=function(c){
+ if(!c||c.state===3||finalizing||!ready||blocked)return;
+ if(replacement(c)&&!confirm(c.cancelled?'¿Finalizar reemplazo con anulación previamente confirmada?':'¿Finalizar reemplazo y registrar la OF original '+c.of+' en Por anular?'))return;
+ void saveCaseAdvance(c,x=>{x.state=3},x=>{closePanel();toast(replacement(x)&&!x.cancelled?'Gestión finalizada · OF original registrada en Por anular.':'Gestión finalizada · movida al historial.');});
+};
+
 // Dar una oportunidad breve a las suscripciones ya abiertas, sin cambiar
 // el procedimiento de consulta completa cuando falte una confirmación.
 const LISTENER_GRACE_MS=250;

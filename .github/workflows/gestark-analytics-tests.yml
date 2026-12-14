@@ -1,5 +1,7 @@
 name: Gestark Analytics - pruebas aisladas
 on:
+  push:
+    branches: ['optimizacion-segura-gestark-auditoria-*']
   pull_request:
     paths:
       - 'gestark-analytics*'
@@ -8,6 +10,8 @@ on:
       - '.github/workflows/gestark-analytics-tests.yml'
       - 'rules/test-v41-analytics.rules'
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   analytics:
     runs-on: ubuntu-24.04
