@@ -1,11 +1,12 @@
 name: Gestark - expediente visual V69.17
 on:
   push:
-    branches: ['optimizacion-segura-gestark-prioridad-registrados-*']
+    branches: ['optimizacion-segura-gestark-prioridad-registrados-*', 'optimizacion-segura-gestark-acceso-*']
   pull_request:
     paths:
       - 'gestark-gestiones/**'
       - 'scripts/test-gestark-expediente-browser-v6917.mjs'
+      - 'scripts/test-gestark-access-browser-v6918.mjs'
       - '.github/workflows/gestark-expediente-browser.yml'
   workflow_dispatch:
 permissions:
@@ -28,5 +29,8 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node scripts/test-gestark-expediente-browser-v6917.mjs
+        env:
+          GESTARK_ENGINE: ${{ matrix.engine }}
+      - run: node scripts/test-gestark-access-browser-v6918.mjs
         env:
           GESTARK_ENGINE: ${{ matrix.engine }}

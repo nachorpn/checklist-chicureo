@@ -4,7 +4,7 @@ const MOBILE=location.pathname.endsWith('/movil.html');
 const SDK='https://www.gstatic.com/firebasejs/12.11.0/';
 const COL='gestark_gestiones_v1';
 const shell=document.querySelector('.shell');
-const overlay=document.createElement('div');overlay.className='gs-access';overlay.innerHTML='<form><img src="../icon-192.png" alt="Gestark" width="56" height="56" style="border-radius:12px"><strong>Gestark · Gestiones</strong><p id="gs-access-msg" role="status">Verificando sesión segura…</p><div id="gs-login-fields" hidden><label>Correo Firebase<input id="gs-email" type="email" autocomplete="username" style="width:100%"></label><label>Contraseña<input id="gs-password" type="password" autocomplete="current-password" style="width:100%"></label><button type="submit">Iniciar sesión</button></div><a href="../gestark-app.html">Volver a Gestark</a></form>';document.body.append(overlay);
+const overlay=document.createElement('div');overlay.className='gs-access';overlay.innerHTML='<form><img src="../icon-192.png" alt="Gestark" width="56" height="56" style="border-radius:12px"><strong>Gestark · Gestiones</strong><p id="gs-access-msg" role="status">Verificando sesión segura…</p><div id="gs-login-fields" hidden><label>Correo Firebase<input id="gs-email" type="email" autocomplete="username" style="width:100%"></label><label>Contraseña<input id="gs-password" type="password" autocomplete="current-password" style="width:100%"></label><button type="submit">Iniciar sesión</button></div><button type="button" id="gs-access-retry" hidden>Reintentar conexión</button><a href="../gestark-app.html">Volver a Gestark</a></form>';document.body.append(overlay);
 const syncLabel=document.createElement('span');syncLabel.className='gs-sync';syncLabel.setAttribute('role','status');document.querySelector('.top-right').append(syncLabel);
 const homeLink=document.createElement('a');homeLink.className='gs-home';homeLink.href='../gestark-app.html';homeLink.textContent='← Inicio';homeLink.addEventListener('click',e=>{if(!ready||blocked)return;e.preventDefault();void flush().then(()=>location.assign(homeLink.href)).catch(()=>{});});document.querySelector('.top-right').prepend(homeLink);
 const switchLink=document.createElement('a');switchLink.className='gs-home';switchLink.href=MOBILE?'./oficina.html':'./movil.html';switchLink.textContent=MOBILE?'Oficina':'Móvil';if(!MOBILE)document.querySelector('.top-right').prepend(switchLink);
@@ -62,7 +62,7 @@ const bools=['dls','mail','managed','notified','verified','cancelled','contingen
 function cleanCase(c){const o={};for(const k of fields){if(bools.includes(k))o[k]=c[k]===true;else if(k==='history')o[k]=(c[k]||[]).map(v=>({from:String(v.from||''),to:String(v.to||''),at:Number(v.at),actions:String(v.actions||''),actor:String(v.actor||actor?.username||'')}));else if(['id','state','createdAt'].includes(k))o[k]=Number(c[k]);else o[k]=String(c[k]??(k==='source'?'normal':''));}if(c.noahOmitted===true)o.noahOmitted=true;return o}
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function setStatus(s){syncLabel.textContent=s;}
-function setLocked(s,login=false){novaOfficeClear();stopCancellation?.();stopCancellation=null;ready=false;shell.inert=true;shell.style.visibility='hidden';document.querySelectorAll('dialog[open]').forEach(d=>d.close());overlay.hidden=false;$('gs-access-msg').textContent=s;$('gs-login-fields').hidden=!login;}
+function setLocked(s,login=false){novaOfficeClear();stopCancellation?.();stopCancellation=null;ready=false;shell.inert=true;shell.style.visibility='hidden';document.querySelectorAll('dialog[open]').forEach(d=>d.close());overlay.hidden=false;$('gs-access-msg').textContent=s;$('gs-login-fields').hidden=!login;$('gs-access-retry').hidden=true;}
 function fail(e){if(blocked)return;novaOfficeClear();stopCancellation?.();stopCancellation=null;console.error('Gestark sync',e);blocked=true;setStatus('No guardado');const retry=document.createElement('div');retry.className='gs-access';retry.innerHTML='<form><strong>No se pudo confirmar el guardado</strong><p>Puede haber otro usuario editando el expediente o una pérdida de conexión. No continúes enviando mensajes ni cerrando tickets hasta verificar el estado.</p><p>Recargar descarta las modificaciones que no llegaron a Firebase.</p><button type="button">Recargar y revisar</button></form>';retry.querySelector('button').onclick=()=>location.reload();saveErrorOverlay=retry;document.body.append(retry);shell.inert=true;document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
 // Gestiones siempre abre la bandeja, sin restaurar la selección anterior.
 function context(){/* La navegación no se persiste; los expedientes siguen en Firebase. */}
@@ -438,8 +438,142 @@ renderDetail=function(direction){
 
 const novaListBase=renderList;renderList=function(){const result=novaListBase();novaOfficeRefresh();return result;};
 if(window.GestarkOfficeMotion){const motionDetailBase=renderDetail;renderDetail=function(direction){const result=motionDetailBase(direction);officeMotionRefresh();return result;};window.addEventListener('offline',()=>{officeMotionConfirmed=null;officeMotionRefresh()});}
-(async()=>{try{const [appSDK,a,f]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);A=a;F=f;const {enabled,...cfg}=window.GestarkFirebaseConfig||{};if(!enabled)throw Error('Configuración no disponible');const app=appSDK.getApps()[0]||appSDK.initializeApp(cfg);auth=A.getAuth(app);db=F.getFirestore(app);overlay.querySelector('form').onsubmit=async e=>{e.preventDefault();try{$('gs-access-msg').textContent='Comprobando…';await A.setPersistence(auth,A.browserLocalPersistence);await A.signInWithEmailAndPassword(auth,$('gs-email').value.trim(),$('gs-password').value);$('gs-password').value='';}catch{$('gs-access-msg').textContent='No fue posible iniciar sesión. Revisa tus credenciales.';}};
-A.onAuthStateChanged(auth,async u=>{const token=++epoch;profileUnsub?.();profileUnsub=null;saveErrorOverlay?.remove();saveErrorOverlay=null;flushTask=null;saving=false;finalizing=false;$('stage-root').inert=false;$('stage-root').removeAttribute('aria-busy');novaOfficeClear();unsub?.();unsub=null;actor=null;ready=false;blocked=false;resetTrash();clearTimeout(dirtyTimer);cases=[];known.clear();directory=[];directoryLoading=null;directoryState='idle';predictors.forEach(p=>p.reset());remote=null;closePanel();setLocked(u?'Verificando autorización…':'Inicia sesión con tu cuenta de Gestark.',!u);if(!u)return;try{const snap=await F.getDocFromServer(F.doc(db,'authorized_users',u.uid));const p=snap.data();if(!allowedGestionesProfile(p))throw Error('Cuenta no autorizada');if(token!==epoch)return;actor={uid:u.uid,username:p.username,role:p.role};const identity=actor;
-const revoke=()=>{if(epoch!==token)return;++epoch;profileUnsub?.();profileUnsub=null;unsub?.();unsub=null;clearTimeout(dirtyTimer);ready=false;blocked=true;flushTask=null;saving=false;finalizing=false;actor=null;known.clear();cases=[];remote=null;directory=[];directoryLoading=null;directoryState='idle';resetTrash();predictors.forEach(p=>p.reset());saveErrorOverlay?.remove();saveErrorOverlay=null;$('stage-root').replaceChildren();$('stage-root').inert=false;$('stage-root').removeAttribute('aria-busy');$('detail-title').replaceChildren();closePanel();setLocked('Tu acceso a Gestiones cambió. Vuelve a Gestark e inicia sesión nuevamente.');};
-profileUnsub=F.onSnapshot(F.doc(db,'authorized_users',u.uid),{includeMetadataChanges:true},s=>{if(epoch!==token||s.metadata.fromCache||s.metadata.hasPendingWrites)return;if(!sameGestionesProfile(s.data(),identity))revoke();},()=>revoke());document.querySelector('.avatar').textContent=p.username;let first=true;unsub=F.onSnapshot(F.collection(db,COL),{includeMetadataChanges:true},s=>{if(token!==epoch)return;if(s.metadata.fromCache||s.metadata.hasPendingWrites){novaOfficeConfirmed=null;officeMotionConfirmed=null;novaOfficeRefresh();return;}liveConfirmSeq++;const map=snapshotCases(s);novaOfficeSnapshot(s);if(first){first=false;known=map;cases=[...map.values()].map(x=>structuredClone(x.data)).sort((a,b)=>b.createdAt-a.createdAt);ready=true;shell.inert=false;shell.style.visibility='visible';overlay.hidden=true;setStatus('En línea');renderList();stopCancellation?.();stopCancellation=GestarkOperations.mountCancellation({F,db,actor,container:shell,control:cancelControl,count:cancelControl.querySelector('b'),active:()=>epoch===token&&ready&&!blocked});startTrash(token);startInbox();if(quick){$('new-case').click()}}else{remote=map;reconcile();novaOfficeRefresh();}},e=>{if(token!==epoch)return;console.error(e);revoke();});}catch(e){if(token===epoch)setLocked('Cuenta no autorizada o sin conexión. Vuelve a Gestark e inicia sesión.');}});
-}catch(e){console.error(e);setLocked('No fue posible cargar Firebase. Comprueba la conexión.');}})();
+// V69.18 · Recuperación de acceso, exclusivamente antes de confirmar la bandeja.
+const ACCESS_TIMEOUT_MS=15000,ACCESS_RETRY_DELAY_MS=1200;
+let accessPhase='startup',accessUid=null,accessAutoUsed=false,accessTimer=null,accessAutoTimer=null,accessDeadline=0,accessTimeout=null;
+const accessButton=$('gs-access-retry');
+function clearAccessWatch(){
+ clearTimeout(accessTimer);accessTimer=null;accessDeadline=0;accessTimeout=null;
+}
+function clearAccessTimers(){clearAccessWatch();clearTimeout(accessAutoTimer);accessAutoTimer=null;}
+function checkAccessDeadline(){
+ if(!accessTimeout||Date.now()<accessDeadline)return;
+ const expired=accessTimeout;clearAccessWatch();expired();
+}
+function watchAccess(onTimeout){
+ clearAccessWatch();accessDeadline=Date.now()+ACCESS_TIMEOUT_MS;accessTimeout=onTimeout;
+ accessTimer=setTimeout(checkAccessDeadline,ACCESS_TIMEOUT_MS);
+}
+// Los reintentos invalidan la generación antes de cerrar suscripciones. Una lectura
+// tardía nunca puede abrir una bandeja ni reemplazar la sesión de otro usuario.
+function resetGestionesAccess(){
+ const token=++epoch;clearAccessTimers();profileUnsub?.();profileUnsub=null;unsub?.();unsub=null;
+ saveErrorOverlay?.remove();saveErrorOverlay=null;flushTask=null;saving=false;finalizing=false;
+ $('stage-root').inert=false;$('stage-root').removeAttribute('aria-busy');novaOfficeClear();
+ actor=null;ready=false;blocked=false;resetTrash();clearTimeout(dirtyTimer);cases=[];known.clear();
+ directory=[];directoryLoading=null;directoryState='idle';predictors.forEach(p=>p.reset());remote=null;closePanel();return token;
+}
+const accessCurrent=(token,uid)=>epoch===token&&auth?.currentUser?.uid===uid;
+function accessDenied(message){
+ resetGestionesAccess();blocked=true;accessPhase='denied';
+ $('stage-root').replaceChildren();$('detail-title').replaceChildren();setLocked(message);
+}
+function transientAccessError(e){return !['permission-denied','unauthenticated','auth/user-disabled'].includes(String(e?.code||''));}
+function canAutoAccessRetry(){return accessPhase==='retryable'&&!accessAutoUsed&&!ready&&navigator.onLine!==false&&document.visibilityState!=='hidden'&&!!auth?.currentUser&&auth.currentUser.uid===accessUid;}
+function retryAccess(automatic=false){
+ if(ready||accessPhase!=='retryable'||!auth?.currentUser||auth.currentUser.uid!==accessUid)return false;
+ if(automatic&&!canAutoAccessRetry())return false;
+ if(automatic)accessAutoUsed=true;
+ void authorizeGestiones(auth.currentUser,automatic);return true;
+}
+function queueAccessRetry(){
+ if(!canAutoAccessRetry()||accessAutoTimer!==null)return;
+ accessAutoTimer=setTimeout(()=>{accessAutoTimer=null;retryAccess(true);},ACCESS_RETRY_DELAY_MS);
+}
+function offerAccessRetry(token,uid,message){
+ if(!accessCurrent(token,uid)||ready)return;
+ resetGestionesAccess();accessPhase='retryable';
+ setLocked(message);accessButton.hidden=false;
+ queueAccessRetry();
+}
+function offerStartupRetry(message){
+ // No reinicializar el SDK mientras su importación o Auth siguen en curso.
+ // La respuesta tardía puede completar el arranque; el botón permite recargar
+ // la página sin cerrar sesión, si el arranque realmente quedó suspendido.
+ clearAccessTimers();accessPhase='startup-retry';setLocked(message);accessButton.hidden=false;
+}
+accessButton.addEventListener('click',()=>{
+ if(ready)return;
+ if(accessPhase==='startup-retry'){location.reload();return;}
+ retryAccess(false);
+});
+function recoverAccessOnReturn(){
+ // iOS/WebKit puede suspender los temporizadores en segundo plano. Comprobar
+ // el plazo absoluto al regresar, sin recargar una sesión activa ni sus borradores.
+ if(document.visibilityState==='hidden'||ready)return;
+ checkAccessDeadline();queueAccessRetry();
+}
+document.addEventListener('visibilitychange',recoverAccessOnReturn);
+window.addEventListener('online',recoverAccessOnReturn);
+window.addEventListener('pageshow',recoverAccessOnReturn);
+window.addEventListener('focus',recoverAccessOnReturn);
+async function authorizeGestiones(u,automatic=false){
+ const token=resetGestionesAccess();accessUid=u.uid;accessPhase='checking-profile';
+ setLocked(automatic?'Reintentando conexión segura…':'Verificando autorización…');
+ watchAccess(()=>offerAccessRetry(token,u.uid,'La conexión está tardando más de lo esperado. Reintenta sin cerrar sesión.'));
+ const current=()=>accessCurrent(token,u.uid);
+ const revoke=()=>{if(current())accessDenied('Tu acceso a Gestiones cambió. Vuelve a Gestark e inicia sesión nuevamente.');};
+ const connectionError=e=>{
+  if(!current())return;
+  if(ready||!transientAccessError(e)){revoke();return;}
+  offerAccessRetry(token,u.uid,'No se pudo confirmar la conexión. Puedes reintentar sin cerrar sesión.');
+ };
+ try{
+  const snap=await F.getDocFromServer(F.doc(db,'authorized_users',u.uid));
+  if(!current())return;
+  if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites){connectionError(Error('Perfil no confirmado'));return;}
+  const p=snap.data();
+  if(!allowedGestionesProfile(p)){accessDenied('Cuenta no autorizada para Gestiones. Vuelve a Gestark e inicia sesión.');return;}
+  actor={uid:u.uid,username:p.username,role:p.role};const identity=actor;
+  profileUnsub=F.onSnapshot(F.doc(db,'authorized_users',u.uid),{includeMetadataChanges:true},s=>{
+   if(!current()||s.metadata.fromCache||s.metadata.hasPendingWrites)return;
+   if(!sameGestionesProfile(s.data(),identity))revoke();
+  },connectionError);
+  document.querySelector('.avatar').textContent=p.username;
+  accessPhase='loading-cases';$('gs-access-msg').textContent='Cargando gestiones confirmadas…';
+  let first=true;
+  unsub=F.onSnapshot(F.collection(db,COL),{includeMetadataChanges:true},s=>{
+   if(!current())return;
+   if(s.metadata.fromCache||s.metadata.hasPendingWrites){novaOfficeConfirmed=null;officeMotionConfirmed=null;novaOfficeRefresh();return;}
+   liveConfirmSeq++;const map=snapshotCases(s);novaOfficeSnapshot(s);
+   if(first){
+    first=false;known=map;cases=[...map.values()].map(x=>structuredClone(x.data)).sort((a,b)=>b.createdAt-a.createdAt);
+    clearAccessTimers();accessPhase='ready';ready=true;shell.inert=false;shell.style.visibility='visible';overlay.hidden=true;accessButton.hidden=true;
+    setStatus('En línea');renderList();stopCancellation?.();
+    stopCancellation=GestarkOperations.mountCancellation({F,db,actor,container:shell,control:cancelControl,count:cancelControl.querySelector('b'),active:()=>current()&&ready&&!blocked});
+    startTrash(token);startInbox();if(quick){$('new-case').click()}
+   }else{remote=map;reconcile();novaOfficeRefresh();}
+  },connectionError);
+ }catch(e){connectionError(e);}
+}
+function onGestionesAuth(u){
+ clearAccessTimers();accessAutoUsed=false;accessUid=u?.uid??null;
+ if(u){void authorizeGestiones(u);return;}
+ resetGestionesAccess();accessPhase='login';setLocked('Inicia sesión con tu cuenta de Gestark.',true);
+}
+// También ofrecemos recuperación si la importación del SDK o el primer evento
+// de Auth no termina. No hay cierre de sesión ni repetición infinita de consultas.
+watchAccess(()=>offerStartupRetry('No se pudo confirmar el inicio de sesión a tiempo. Reintenta la conexión.'));
+(async()=>{
+ try{
+  const [appSDK,a,f]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
+  A=a;F=f;const {enabled,...cfg}=window.GestarkFirebaseConfig||{};
+  if(!enabled)throw Error('Configuración no disponible');
+  const app=appSDK.getApps()[0]||appSDK.initializeApp(cfg);auth=A.getAuth(app);db=F.getFirestore(app);
+  overlay.querySelector('form').onsubmit=async e=>{
+   e.preventDefault();if(accessPhase!=='login')return;
+   accessPhase='login-pending';$('gs-access-msg').textContent='Comprobando…';
+   watchAccess(()=>offerStartupRetry('El inicio de sesión está tardando. Reintenta la conexión.'));
+   try{
+    await A.setPersistence(auth,A.browserLocalPersistence);
+    await A.signInWithEmailAndPassword(auth,$('gs-email').value.trim(),$('gs-password').value);
+    $('gs-password').value='';
+   }catch{
+    if(accessPhase==='login-pending'||accessPhase==='startup-retry'){
+     clearAccessTimers();accessPhase='login';setLocked('No fue posible iniciar sesión. Revisa tus credenciales y conexión.',true);
+    }
+   }
+  };
+  A.onAuthStateChanged(auth,onGestionesAuth,()=>{if(!ready)offerStartupRetry('No se pudo recuperar la sesión. Reintenta la conexión.');});
+ }catch(e){console.error(e);offerStartupRetry('No fue posible cargar Firebase. Comprueba la conexión y reintenta.');}
+})();
