@@ -44,6 +44,7 @@ jobs:
           node scripts/test-gestark-confirmed-transitions.mjs
           node scripts/test-gestark-new-form.mjs
           node scripts/test-gestark-priority-registered.mjs
+          node scripts/test-gestark-expediente-v6917.mjs
           node scripts/test-gestark-dialog-close.mjs
           node scripts/test-gestark-perfiles-policy.cjs
           node --test functions/clientes-prod/test.cjs functions/clientes-prod/test-v677.cjs functions/clientes-prod/test-v678.cjs

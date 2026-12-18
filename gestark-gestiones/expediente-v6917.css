@@ -1,0 +1,29 @@
+/* Estilos locales: sin cambios en tarjetas, etapas ni indicadores de la bandeja. */
+.toolbar .tools{flex-wrap:wrap;min-width:0}
+.toolbar .tools .gs-requirement-filter{font:inherit;font-size:12px;color:#506773;background:#f8f9fb;border:1px solid #e2e7ec;padding:8px;min-width:0;max-width:180px;min-height:36px;flex:0 1 180px;text-overflow:ellipsis}
+.workspace.open .toolbar .tools .gs-requirement-filter{flex:1 1 130px;max-width:100%}
+#detail-title{min-width:0;flex:1}
+#detail-title h2{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}
+.gs-exp-of-group{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;max-width:100%;min-width:0}
+.gs-exp-of-group .subof{flex:none;max-width:100%;overflow-wrap:anywhere}
+.gs-exp-copy,.gs-exp-nav-btn,.gs-exp-edit{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:4px;min-height:34px;padding:5px 8px;border:1px solid #d8e1e9;border-radius:8px;color:#506773;background:#f8faf9;font:inherit;font-size:12px;line-height:1.25;cursor:pointer}
+.gs-exp-copy{min-width:34px;padding:5px;color:#506773}
+.gs-exp-copy .icon{width:16px;height:16px}
+.gs-exp-nav{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:5px}
+.gs-exp-nav-btn{min-width:34px;font-size:24px;font-weight:500;line-height:1}
+.gs-exp-nav-btn span{line-height:1}
+.gs-exp-position{font-size:11px;color:#657782;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gs-exp-edit{font-size:11px;min-width:0;white-space:normal;text-align:center}
+.gs-exp-copy:hover:not(:disabled),.gs-exp-nav-btn:hover:not(:disabled),.gs-exp-edit:hover:not(:disabled){background:#e8f4ed;color:#245840}
+.gs-exp-followup{margin:0 0 10px;display:grid;gap:8px;min-width:0;border:1px solid #e1e9e5}
+.gs-exp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:6px;min-width:0}
+.gs-exp-field{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px;border:1px solid #e2e7ec;border-radius:8px;min-width:0}
+.gs-exp-field-info{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.gs-exp-field-info small{color:#657782;font-size:11px}.gs-exp-field-info b{font-size:13px;font-variant-numeric:tabular-nums}
+.gs-exp-mail-preview{border-top:1px solid #e2e7ec;padding-top:7px;min-width:0}.gs-exp-mail-preview summary{cursor:pointer;font-size:12px;color:#506773;font-weight:650}
+.gs-exp-mail-preview .gs-exp-subject{margin:6px 0;overflow-wrap:anywhere;font-weight:600}.gs-exp-mail-preview .message{white-space:pre-wrap;overflow-wrap:anywhere}
+.gs-exp-mail-copy{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;min-width:0;white-space:normal}
+.gs-exp-copy-icon{display:inline-flex;align-items:center;flex:none}
+.gs-exp-dialog h2{padding-inline-end:44px;overflow-wrap:anywhere}.gs-exp-dialog .gs-exp-close{position:absolute;top:10px;right:10px;width:44px;height:44px;border:1px solid #d6e3de;border-radius:11px;background:#f3f7f5;color:#294c3e;font:500 27px/1 system-ui,sans-serif}.gs-exp-dialog textarea{resize:vertical;min-height:100px;max-width:100%}.gs-exp-dialog .gs-exp-edit-status{margin:6px 0;color:#506773;overflow-wrap:anywhere}
+@media(max-width:720px),(pointer:coarse){.gs-exp-copy,.gs-exp-nav-btn{min-height:44px;min-width:44px}.gs-exp-edit,.toolbar .tools .gs-requirement-filter{min-height:44px}.gs-exp-fields{grid-template-columns:1fr}.gs-exp-of-group{gap:2px}.gs-exp-mail-copy{min-height:44px}}
+@media(max-width:350px){.toolbar .tools .gs-requirement-filter{flex:1 1 120px;max-width:100%}.gs-exp-nav{gap:4px}.gs-exp-edit{padding:5px 6px}}

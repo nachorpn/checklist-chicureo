@@ -21,8 +21,8 @@ function build(file){
  const stateName=c=>states[completedState(c)].name;
  const renderStats=()=>{},h=String,waitMarkup=()=>'',registeredDate=()=>'',ageText=()=>'',stateMarkup=()=>'',icon=()=>'';`+logic+`
  return {
-   render:({mode='pending',filter='all',query='',selection=null,scroll=37}={})=>{
-      view=mode;selected=selection;$('filter').value=filter;$('query').value=query;$('list').scrollTop=scroll;renderList();
+   render:({mode='pending',filter='all',type='all',query='',selection=null,scroll=37}={})=>{
+      view=mode;selected=selection;$('filter').value=filter;$('requirement-filter').value=type;$('query').value=query;$('list').scrollTop=scroll;renderList();
       const markup=$('list').innerHTML;
       return {ids:[...markup.matchAll(/data-id="([^"]+)"/g)].map(m=>m[1]),markup,scroll:$('list').scrollTop,counts:[$('pending-count').textContent,$('finished-count').textContent],label:$('list-count').textContent};
    }, state:completedState
@@ -48,6 +48,10 @@ for(const file of ['oficina','movil']){
  check(app.render({filter:'0'}).ids,['r1','r2','i1','t1'],file+': filtro Registrado');
  check(app.render({filter:'1'}).ids,['g1','g2'],file+': filtro Gestionado');
  check(app.render({filter:'2'}).ids,['c1'],file+': filtro Por cerrar');
+ check(app.render({type:'Reemplazo de orden'}).ids,['t1'],file+': filtro requerimiento');
+ check(app.render({filter:'0',type:'Reemplazo de orden',query:'cliente t1'}).ids,['t1'],file+': filtro combinado');
+ check(app.render({filter:'1',type:'Reemplazo de orden'}).ids,[],file+': filtro combinado sin coincidencia');
+ check(app.render({mode:'finished',type:'Reemplazo de orden'}).ids,[],file+': filtro requerimiento en finalizadas');
  check(app.render({mode:'finished',filter:'0'}).ids,['f1','f2'],file+': finalizadas sin cambios');
  check(app.render({query:'CLIENTE R2'}).ids,['r2'],file+': búsqueda por cliente');
  check(app.render({query:'inexistente'}).ids,[],file+': búsqueda vacía');
