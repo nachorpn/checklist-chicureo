@@ -446,13 +446,15 @@ function clearAccessWatch(){
  clearTimeout(accessTimer);accessTimer=null;accessDeadline=0;accessTimeout=null;
 }
 function clearAccessTimers(){clearAccessWatch();clearTimeout(accessAutoTimer);accessAutoTimer=null;}
-function checkAccessDeadline(){
- if(!accessTimeout||Date.now()<accessDeadline)return;
+function expireAccessWatch(){
+ if(!accessTimeout)return;
  const expired=accessTimeout;clearAccessWatch();expired();
 }
+function checkAccessDeadline(){if(accessTimeout&&Date.now()>=accessDeadline)expireAccessWatch();}
 function watchAccess(onTimeout){
  clearAccessWatch();accessDeadline=Date.now()+ACCESS_TIMEOUT_MS;accessTimeout=onTimeout;
- accessTimer=setTimeout(checkAccessDeadline,ACCESS_TIMEOUT_MS);
+ // El temporizador vence aunque el reloj del dispositivo haya cambiado.
+ accessTimer=setTimeout(()=>{if(accessTimeout===onTimeout)expireAccessWatch();},ACCESS_TIMEOUT_MS);
 }
 // Los reintentos invalidan la generación antes de cerrar suscripciones. Una lectura
 // tardía nunca puede abrir una bandeja ni reemplazar la sesión de otro usuario.
@@ -478,7 +480,8 @@ function retryAccess(automatic=false){
 }
 function queueAccessRetry(){
  if(!canAutoAccessRetry()||accessAutoTimer!==null)return;
- accessAutoTimer=setTimeout(()=>{accessAutoTimer=null;retryAccess(true);},ACCESS_RETRY_DELAY_MS);
+ const token=epoch,uid=accessUid;
+ accessAutoTimer=setTimeout(()=>{if(epoch!==token||accessUid!==uid)return;accessAutoTimer=null;retryAccess(true);},ACCESS_RETRY_DELAY_MS);
 }
 function offerAccessRetry(token,uid,message){
  if(!accessCurrent(token,uid)||ready)return;

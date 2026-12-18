@@ -8,6 +8,10 @@ const lock=src.slice(src.indexOf('function setLocked('),src.indexOf('function fa
 const models=src.slice(src.indexOf('function allowedGestionesProfile('),src.indexOf('let novaOfficeConfirmed='));
 const controller=src.slice(src.indexOf('// V69.18 ·'),src.indexOf('// También ofrecemos recuperación'));
 const mock=`
+// Aislamos la condición de red y visibilidad de la pestaña headless: la prueba
+// unitaria cubre estados offline y suspensión del temporizador.
+Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true});
+Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>"visible"});
 const $=id=>document.getElementById(id),COL='cases',db={},auth={currentUser:{uid:'test'}};
 let epoch=0,actor=null,ready=false,blocked=false,finalizing=false,flushTask=null,saving=false,profileUnsub=null,unsub=null,stopCancellation=null,saveErrorOverlay=null,dirtyTimer,
  cases=[],known=new Map(),directory=[],directoryLoading=null,directoryState='idle',remote=null,predictors=[],novaOfficeConfirmed=null,officeMotionConfirmed=null,liveConfirmSeq=0,quick=false;
@@ -15,7 +19,7 @@ const cancelControl=document.createElement('button'),requests=[],listeners=[];
 const resetTrash=()=>{},novaOfficeClear=()=>{},novaOfficeRefresh=()=>{},novaOfficeSnapshot=()=>{},closePanel=()=>{},startTrash=()=>{},startInbox=()=>{},renderList=()=>{},setStatus=()=>{},reconcile=()=>{},GestarkOperations={mountCancellation:()=>()=>{}};
 const F={doc:(db,col,id)=>({col,id}),collection:(db,col)=>({col}),getDocFromServer:()=>new Promise(resolve=>requests.push(resolve)),onSnapshot:(ref,opts,cb,error)=>{const l={ref,cb,error,closed:false};listeners.push(l);return()=>{l.closed=true}}};
 const snapshotCases=s=>new Map(s.rows.map(c=>[String(c.id),{revision:1,data:c}]));
-window.testAccess={start:()=>onGestionesAuth(auth.currentUser),resolve:(i)=>requests[i]({data:()=>({active:true,role:'user',username:'AGCH'}),metadata:{fromCache:false,hasPendingWrites:false}}),cases:(i,cached)=>listeners[i].cb({metadata:{fromCache:cached,hasPendingWrites:false},rows:[{id:13,createdAt:1}]}),state:()=>({ready,phase:accessPhase,requests:requests.length,active:listeners.filter(x=>!x.closed).length,caseIds:cases.map(c=>c.id)})};
+window.testAccess={start:()=>onGestionesAuth(auth.currentUser),resolve:(i)=>requests[i]({data:()=>({active:true,role:'user',username:'AGCH'}),metadata:{fromCache:false,hasPendingWrites:false}}),cases:(i,cached)=>listeners[i].cb({metadata:{fromCache:cached,hasPendingWrites:false},rows:[{id:13,createdAt:1}]}),state:()=>({ready,phase:accessPhase,requests:requests.length,active:listeners.filter(x=>!x.closed).length,autoQueued:accessAutoTimer!==null,online:navigator.onLine,visibility:document.visibilityState,caseIds:cases.map(c=>c.id)})};
 `;
 const engines=[['chromium',chromium],['webkit',webkit]].filter(([name])=>!process.env.GESTARK_ENGINE||name===process.env.GESTARK_ENGINE);
 let n=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);n++},ok=(v,m)=>{assert.ok(v,m);n++};
@@ -36,7 +40,8 @@ for(const [name,engine] of engines){
    ok((await msg.textContent()).includes('sin cerrar sesión'),'clear feedback');
    const dims=await page.locator('.gs-access form').evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,limit:document.documentElement.clientWidth}));
    ok(dims.left>=0&&dims.right<=dims.limit,'responsive access card');
-   await page.clock.runFor(1200);eq((await page.evaluate(()=>testAccess.state())).requests,2,'automatic retry');
+   const waiting=await page.evaluate(()=>testAccess.state());ok(waiting.autoQueued,'automatic attempt scheduled: '+JSON.stringify(waiting));
+   await page.clock.runFor(2000);eq((await page.evaluate(()=>testAccess.state())).requests,2,'automatic retry');
    await page.evaluate(()=>testAccess.resolve(0));eq((await page.evaluate(()=>testAccess.state())).active,0,'late profile ignored');
    await page.evaluate(()=>testAccess.resolve(1));await page.waitForFunction(()=>testAccess.state().active===2);
    await page.evaluate(()=>testAccess.cases(1,true));eq((await page.evaluate(()=>testAccess.state())).ready,false,'cache does not authorize');
