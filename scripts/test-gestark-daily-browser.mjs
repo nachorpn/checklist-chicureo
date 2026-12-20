@@ -31,10 +31,18 @@ for(const engine of [chromium,webkit]){
   const page=await b.newPage({viewport:{width:360,height:720}});page.setDefaultTimeout(4000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-   await page.route('**/*',r=>r.abort());
+   const origin='https://gestark.invalid/';
    const html=read(file).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'');
-   await page.setContent(html);await page.evaluate(()=>document.documentElement.classList.add('gestark-unlocked'));
-   await page.addScriptTag({content:'(()=>{'+src+'\n})()'});
+   // El portal requiere scripts externos del mismo origen. Servir ambos recursos en memoria.
+   await page.route('**/*',r=>{
+    const url=r.request().url();
+    if(url===origin+file)return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
+    if(url===origin+'fixture.js')return r.fulfill({contentType:'text/javascript; charset=utf-8',body:'(()=>{'+src+'\n})()'});
+    return r.abort()
+   });
+   if(file==='calendario.html')await page.clock.setFixedTime(new Date('2026-12-20T15:00:00Z'));
+   await page.goto(origin+file);await page.evaluate(()=>document.documentElement.classList.add('gestark-unlocked'));
+   await page.addScriptTag({url:origin+'fixture.js'});
    assert.deepEqual(errors,[]);await check(page);assert.deepEqual(errors,[]);
    console.log('OK jornada',engine.name(),file)
   }finally{await page.close()}
@@ -66,8 +74,8 @@ for(const engine of [chromium,webkit]){
    await p.fill('#of','123.456.789');assert.equal(await p.inputValue('#of'),'123456789');
    await p.fill('#of','1234567890');assert.equal(await p.inputValue('#of'),'1234567890');assert.equal(await p.locator('#of').evaluate(e=>e.validity.valid),false);
   });
-  const roster=read('gestark-clientes-ui.js').replace("!location.pathname.endsWith('/entregas-clientes.html')","false");
-  await test('entregas-clientes.html',"$('view-history').hidden=false;".replace("$('view-history')","document.getElementById('view-history')")+"const localStorage={getItem:k=>JSON.stringify(k.includes('rosters')?[{id:'a',at:1800000000000,client:'Prueba',orders:[{of:'123456789'}]}]:{'a:123456789':true})};"+roster,async p=>{
+  const roster=read('gestark-clientes-ui.js');
+  await test('entregas-clientes.html',"document.getElementById('view-history').hidden=false;const localStorage={getItem:k=>JSON.stringify(k.includes('rosters')?[{id:'a',at:1800000000000,client:'Prueba',orders:[{of:'123456789'}]}]:{'a:123456789':true})};"+roster,async p=>{
    await p.fill('#gs-order-search','123.456.789');await p.getByText('Ver en Archivo (1)').click();
    assert.match(await p.innerText('#gs-orders-list'),/Prueba/);assert.equal(await p.inputValue('#gs-order-search'),'123.456.789')
   });

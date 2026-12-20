@@ -11,3 +11,5 @@ Corte B. La revisión 15f63a39 pasó la validación de apertura, el emulador y l
 Pendiente de verificar la regresión ampliada y promover en un bloque. Mantener como punto de restauración 855ee34b.
 
 Corte C. Comprobado el retorno a la lista completa al desactivar Solo pendientes. El control de regresión ahora distingue el total de tareas del subconjunto inicial pendiente y comprueba la conservación de las marcas. Se protege un nuevo acceso tras desmontar la portada y se exige que los recursos críticos de arranque estén presentes antes de sustituir la caché anterior. Pendiente del segundo recorrido de pruebas de jornada.
+
+Corte D. El portal rechazó el guion de prueba en línea de acuerdo con su política CSP. El navegador de prueba ahora recibe los recursos en memoria desde un único origen ficticio. Se mantiene íntegra la política publicada. Pendiente de completar el recorrido ampliado.
