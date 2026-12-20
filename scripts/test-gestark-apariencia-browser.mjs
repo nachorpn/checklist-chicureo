@@ -40,7 +40,7 @@ for(const engine of [chromium,webkit]){
  const home=p.frameLocator('#frame-home'),heading=home.locator('h1');
  await heading.waitFor();
  await p.locator('#native-header img').evaluate(img=>img.decode());
- assert.ok(await p.locator('#native-header img').evaluate(img=>img.naturalWidth>0&&img.src.endsWith('/identidad/v72/compacto.svg')));
+ assert.ok(await p.locator('#native-header img').evaluate(img=>img.naturalWidth>0&&img.src.endsWith('/identidad/v72/compacto.svg?v=72b')));
  const load=async()=>home.locator('#gs37-home').evaluate(h=>{
   const d=h.ownerDocument;
   for(const [id,value] of Object.entries({'gs37-date':'20 de diciembre','gs37-month':'diciembre','go-home-count':'2','gs37-pending':'16','go-month-sale':'$ 38.192.500','go-month-goal':'Meta $ 60.000.000','go-month-pct':'63,7%'}))d.getElementById(id).textContent=value;

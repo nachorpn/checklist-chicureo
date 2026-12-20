@@ -194,7 +194,7 @@ function mountShell() {
   screen.id = 'gestark-login';
   if(launch?.isConnected)screen.className=launch.className;
   screen.innerHTML = `<div class="ga-card">
-    <img class="ga-logo" src="./identidad/v72/gestark.svg" alt="">
+    <img class="ga-logo" src="./identidad/v72/gestark.svg?v=72b" alt="">
     <div class="ga-title">Gestark</div>
     <div class="ga-sub">Greenbox · Acceso de trabajadores</div>
     <div class="ga-spinner" aria-hidden="true"></div>

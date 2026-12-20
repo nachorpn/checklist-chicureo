@@ -38,11 +38,11 @@ main.wrap{padding-bottom:calc(125px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(86px + env(safe-area-inset-bottom))}
 .water-external-help{font-size:11px;line-height:1.45;color:#6a8072;margin:-5px 15px 13px}
 </style>
-<link rel="manifest" href="./manifest.webmanifest?v=72a">
+<link rel="manifest" href="./manifest.webmanifest?v=72b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Gestark">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=72a">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=72b">
 <style id="gestark-native-feel">
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,a,summary,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -50,7 +50,7 @@ input,textarea,select{touch-action:manipulation}
 @media(pointer:coarse){input:not([type="checkbox"]):not([type="radio"]),select,textarea{font-size:max(16px,1em)!important}}
 @media(display-mode:standalone){html,body{min-height:100%}body{overscroll-behavior-y:contain}}
 </style>
-<link rel="icon" type="image/x-icon" href="./identidad/v72/favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="./identidad/v72/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./identidad/v72/favicon-16.png"></head>
+<link rel="icon" type="image/x-icon" href="./identidad/v72/favicon.ico?v=72b"><link rel="icon" type="image/png" sizes="32x32" href="./identidad/v72/favicon-32.png?v=72b"><link rel="icon" type="image/png" sizes="16x16" href="./identidad/v72/favicon-16.png?v=72b"></head>
 <body>
 <header class="hero"><div class="wrap" style="padding-bottom:0;padding-top:0"><div class="kicker">AGENCIA CHICUREO</div><h1>Repositorio de Links</h1><p>Accesos rápidos, instrucciones y datos de uso frecuente.</p></div></header>
 <main class="wrap">
@@ -189,7 +189,7 @@ $('filter').addEventListener('input',e=>{let visible=0;const q=e.target.value.tr
 (() => {
  const u=document.createElement('script');
  u.src='./usuarios.js?actualizacion='+Date.now();
- u.onload=()=>{const auth=document.createElement('script');auth.src='./gestark-auth.js?v=72a';auth.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el acceso de Gestark. Comprueba tu conexión.</div>')};document.body.appendChild(auth)};
+ u.onload=()=>{const auth=document.createElement('script');auth.src='./gestark-auth.js?v=72b';auth.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el acceso de Gestark. Comprueba tu conexión.</div>')};document.body.appendChild(auth)};
  u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el catálogo de usuarios. Comprueba tu conexión.</div>')};
  document.body.appendChild(u);
 })();

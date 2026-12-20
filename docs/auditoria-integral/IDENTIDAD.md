@@ -1,10 +1,16 @@
-# Gestark V72 · Identidad corporativa
+# Gestark V72b · Identidad corporativa
+
+[Abrir Gestark](https://nachorpn.github.io/checklist-chicureo/gestark-app.html?actualizar=72b#home) · [Guía vigente](marca-v72/Guia-de-marca.md)
+
+V72b retira el visto bueno inferior del monograma GS y prolonga el marco con el mismo radio de las otras esquinas. Las tres estrellas, las letras y los colores permanecen intactos. La variante de 16 px utiliza una línea inferior continua. Se actualizaron los vectores, firmas, PNG, ICO, avisos y referencias de caché de la identidad. El punto de retorno es [3f6740f1](https://github.com/nachorpn/checklist-chicureo/commit/3f6740f184c5a620d1cb56a3ce2efc5881c99a6a).
+
+## Registro histórico de V72a
 
 20 de diciembre de 2026 · [Abrir Gestark](https://nachorpn.github.io/checklist-chicureo/gestark-app.html?actualizar=72a#home) · [Cambio de identidad](https://github.com/nachorpn/checklist-chicureo/commit/22276aa5a9ce9b5fafc50cd789d72cd4eae8b53d)
 
 | V71b | V72 |
 |---|---|
-| <img src="https://raw.githubusercontent.com/nachorpn/checklist-chicureo/2bf2dfa67273185f313d15f66bc958bb4b47807f/icon-192.png" width="160" alt="Icono anterior de Gestark"> | <img src="../../identidad/v72/gestark.svg" width="160" alt="Monograma GS con tres estrellas en el marco y visto bueno"> |
+| <img src="https://raw.githubusercontent.com/nachorpn/checklist-chicureo/2bf2dfa67273185f313d15f66bc958bb4b47807f/icon-192.png" width="160" alt="Icono anterior de Gestark"> | <img src="https://raw.githubusercontent.com/nachorpn/checklist-chicureo/3f6740f184c5a620d1cb56a3ce2efc5881c99a6a/identidad/v72/gestark.svg" width="160" alt="Monograma GS con tres estrellas en el marco y visto bueno"> |
 
 ## Decisión
 

@@ -7,13 +7,15 @@ const dir='identidad/v72/';
 const manifest=JSON.parse(source('manifest.webmanifest'));
 assert.deepEqual([manifest.id,manifest.start_url,manifest.scope],['./','./gestark-app.html','./']);
 for(const icon of manifest.icons){
- assert.ok(icon.src.endsWith('?v=72a'));
+ assert.ok(icon.src.endsWith('?v=72b'));
  assert.ok(source('gestark-sw.js').includes("'"+icon.src+"'"));
  assert.equal(bytes(icon.src.split('?')[0]).readUInt32BE(16)+'',icon.sizes.split('x')[0]);
 }
 for(const name of readdirSync(new URL('../'+dir,import.meta.url)).filter(n=>n.endsWith('.svg'))){
  const svg=source(dir+name);
  assert.doesNotMatch(svg,/<image|<script|<text|<foreignObject|data:|href=/i);
+ assert.doesNotMatch(svg,/M317 386L356 425|M10 13.7L11.2/);
+ if(name!=='micro.svg')assert.ok(svg.includes('H374C419 424 449 394 449 349V163'));
  if(name!=='micro.svg')assert.equal(svg.split('id="firma">')[1].match(/<path /g).length,3,name);
  if(name.startsWith('mono-'))assert.equal(new Set(svg.match(/#[a-f0-9]{6}/gi)).size,1);
 }
