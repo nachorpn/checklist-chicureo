@@ -47,10 +47,12 @@ for(const engine of [chromium,webkit]){
    await p.click('#gs-launcher');await p.keyboard.press('Escape');assert.ok(await p.isHidden('#gs-quick'));
   });
   await test('checklist.html',mock+part(read('checklist.html'),'const tasks=[','</script>'),async p=>{
+   const total=await p.locator('#groups li:visible').count();assert.equal(total,14);
    await p.click('#pending-only');const before=await p.locator('#groups li:visible').count();
    await p.locator('#groups button.task:visible').first().click();
    assert.equal(await p.locator('#groups li:visible').count(),before-1);
-   await p.click('#pending-only');assert.equal(await p.locator('#groups li:visible').count(),before)
+   await p.click('#pending-only');assert.equal(await p.locator('#groups li:visible').count(),total);
+   assert.equal(await p.locator('#groups li.daily-complete').count(),total-before+1)
   });
   const calendar=read('calendario.html');
   await test('calendario.html',calendar.split('<script>').find(t=>t.includes('function chileNow()')).split('</script>')[0],async p=>{

@@ -192,7 +192,7 @@ function mountShell() {
   if(stalled)stalled.hidden=true;
   screen = document.createElement('div');
   screen.id = 'gestark-login';
-  if(launch)screen.className=launch.className;
+  if(launch?.isConnected)screen.className=launch.className;
   screen.innerHTML = `<div class="ga-card">
     <img class="ga-logo" src="./icon-192.png" alt="">
     <div class="ga-title">Gestark</div>
@@ -210,7 +210,7 @@ function mountShell() {
     <button type="button" class="ga-link" id="ga-reset" hidden>¿Olvidaste tu contraseña?</button>
     <div class="ga-foot" id="ga-foot" hidden>Usa tu usuario habitual. En un dispositivo nuevo, escribe tu correo Firebase una sola vez. Acceso protegido con Firebase.</div>
   </div>`;
-  if(launch){
+  if(launch?.isConnected){
     const card=screen.querySelector('.ga-card');
     card.querySelector('.ga-logo').replaceWith(launch.querySelector('.gs-crest'));
     card.querySelector('.ga-title').remove();card.querySelector('.ga-sub').remove();
