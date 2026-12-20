@@ -58,6 +58,38 @@ for(const [input,expected] of [['$ 12.500',12500],['1 200 000',1200000],['999999
  check('CLP '+input,moneyA(input)===expected&&moneyB(input)===expected);
 }
 check('80 characters after whitespace normalization',!holder('a'.repeat(78)+'   b')&&!!holder('a'.repeat(81))&&!!holder('  '));
+const sumSource=extract(transfer,'async function sumAndShare(','async function resendTransfer(');
+async function whileSaving(nextValue,repaint){
+ let resolve,updates=0,messages=0;
+ const gate=new Promise(done=>resolve=done);
+ const original={value:'500'},current=repaint?{value:'500'}:original;
+ const row={dataset:{payment:'x'},querySelector:()=>current};
+ const state={busy:false,online:true,db:{},user:{uid:'u'},fs:{
+  doc:()=>1,serverTimestamp:()=>1,runTransaction:async(_,work)=>work({
+   get:async()=>{await gate;return {exists:()=>true,data:()=>({client:'Prueba',amount:100})}},
+   update:(_,fields)=>{assert.equal(fields.amount,600);updates++}
+  })
+ }};
+ const f=new Function('state','amountParse','$','shareConfirmedTransfer',
+ "const COLLECTION='c',nameKey=String,toast=()=>{},activeSession=()=>true,checkPayment=()=>{},requireOnline=()=>{},reserveTransferTab=()=>null;"+sumSource+"return sumAndShare;")(state,moneyA,()=>({children:[row]}),async()=>{messages++});
+ const job=f({id:'x',client:'Prueba'},original,{});
+ current.value=nextValue;resolve();await job;
+ assert.equal(updates,1);assert.equal(messages,1);
+ return current.value;
+}
+for(const repaint of [false,true]){
+ check('next draft survives late sum '+repaint,await whileSaving('700',repaint)==='700');
+ check('confirmed draft clears '+repaint,await whileSaving('500',repaint)==='');
+}
+const authSource=read('gestark-auth.js');
+const listenerSource=extract(authSource,'if((!EMBEDDED||HOME_LOGIN)&&user.role===', "document.documentElement.classList.toggle('gestark-practicante'");
+const attachProfile=new Function('window','firebaseClient','user','sessionLost','const EMBEDDED=false,HOME_LOGIN=true,activeUser=user;'+listenerSource);
+let hideProfile,profileError,unsubProfile=0,ended=0;
+attachProfile({addEventListener:(event,cb)=>{if(event==='pagehide')hideProfile=cb}},async()=>({dbSDK:{doc:()=>1,onSnapshot:(ref,opts,cb,err)=>{profileError=err;return ()=>unsubProfile++}}}),{role:'user',username:'demo',uid:'synthetic'},()=>ended++);
+await Promise.resolve();
+hideProfile({persisted:true});check('profile stays subscribed in BFCache',unsubProfile===0);
+profileError({code:'permission-denied'});check('profile rejection ends local session',ended===1);
+hideProfile({persisted:false});check('profile unsubscribes on exit',unsubProfile===1);
 const logic=extract(transfer,'function paymentDenied(','function copyExcelText(')+extract(transfer,'async function clearBankData(','async function loadConfig(');
 const bankFn=new Function('state','activeSession','requireOnline',"const COLLECTION='mock';"+logic+'return {clearBankData,updateRecord,deleteRecord};');
 function bank({count=805,loseSession=false,failRead=false,denied=[]}={}){

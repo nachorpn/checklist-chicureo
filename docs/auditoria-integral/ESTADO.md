@@ -1,3 +1,3 @@
-# Estado
+# Estado de continuidad
 
-360b (0396036d) superó las tres suites CI. 360c añade validación cruzada de Entregas y Transferencias. Esperar la verificación de 360c antes de publicar. Restauración 5f5e2828. Sin cambios en reglas ni servicios.
+360c, commit 99909452, publicado en Pages 50648634020 y confirmado por navegador. Regresión en main 50648635472 aprobada. Se prepara 360d sobre ese punto de restauración para completar G08. Comprobar las tres suites antes de promover, verificar Pages y la referencia 20261220d1 de Pagos. Base general 5f5e2828.
