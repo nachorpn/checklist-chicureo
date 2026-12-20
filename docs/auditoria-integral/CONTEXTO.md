@@ -1,0 +1,3 @@
+# Gestark · Auditoría integral del 20-12-2026
+
+Base de recuperación [5f5e2828](https://github.com/nachorpn/checklist-chicureo/commit/5f5e28282dafd3d759522942bed6302612d00a5e). El árbol completo de trabajo coincide con Git (52c274b8a86fc2364d08a2ddee2448876ef0e421, 298 archivos). Publicación Pages 50563590588. Conservar la compatibilidad del BUILD global 2026.12.07.59 y versionar los recursos modificados. La aplicación reúne shell PWA, Oficina, Móvil, Analytics, Mis Viajes, portal, herramientas operativas y utilidades locales. Las reglas cotejadas coinciden con rules/test-v43-perfiles.rules. La documentación privada de continuidad conserva las fuentes operativas. Este registro público excluye datos de personas, credenciales y documentos internos.
