@@ -60,7 +60,7 @@ for(const engine of [chromium,webkit]){
   await page.setViewportSize({width:390,height:820});
   await page.locator('.invoice-toggle').click();assert.ok(await page.locator('.invoice-details').isVisible());
   await page.locator('.invoice-toggle').click();
-  await page.fill('#filter','incompleto');assert.equal(await page.locator('.entry').count(),1);assert.equal(await page.locator('[data-communicate]').count(),0);
+  await page.fill('#filter','incompleto');await page.waitForFunction(()=>document.querySelectorAll('#list .entry').length===1);assert.equal(await page.locator('.entry').count(),1);assert.equal(await page.locator('[data-communicate]').count(),0);
   await page.fill('#filter','');await whatsapp.click();
   await page.evaluate(()=>document.dispatchEvent(new Event('gestark:sessionlost')));
   assert.equal(await dialog.isVisible(),false);assert.deepEqual(await outside,[]);assert.deepEqual(errors,[]);
