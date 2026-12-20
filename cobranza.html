@@ -8,6 +8,7 @@ main{max-width:760px}header{margin-bottom:16px}#status{font-size:12px;margin:8px
 <p id="status" role="status" aria-live="polite">Conectando…</p>
 <section id="summary-card"><div class="line"><div><small>Total pendiente</small><div id="total" class="total">—</div><span id="count" class="muted"></span></div><button id="refresh" class="secondary" type="button">Actualizar</button></div><small id="last-sync" aria-live="polite"></small><p id="stale" class="warning" hidden></p><p id="info-text" class="muted">«Cobrado» indica una solicitud iniciada, no un pago confirmado.</p></section>
 <input type="search" id="search" placeholder="Buscar cliente" aria-label="Buscar cliente">
+<label style="display:flex;align-items:center;gap:12px;font-size:14px;color:#254c3d">Estado<select id="charge-state" style="min-height:44px;max-width:75%;flex:1;border:1px solid #cedfd5;background:white;font:16px system-ui;color:inherit;border-radius:12px;padding:8px"><option value="all">Todos los estados</option><option value="open">Por cobrar</option><option value="marked">Cobrado</option><option value="review">Revisión necesaria</option></select></label><p id="charge-info" class="muted" role="status"></p>
 <div id="customers" aria-live="polite"></div>
 <details class="panel" id="issues-box" hidden><summary id="issues-title">Requieren revisión</summary><p class="muted">No se cobran ni se descartan automáticamente las coincidencias dudosas. Las deudas antiguas se mantienen hasta su revisión específica.</p><ul id="issues"></ul></details>
 <details class="panel" id="technical-box" hidden><summary>Gestión técnica · Noah</summary><p id="coverage" class="muted"></p>
@@ -19,6 +20,6 @@ main{max-width:760px}header{margin-bottom:16px}#status{font-size:12px;margin:8px
 </details>
 <div id="generic-notice"><a href="./aviso-transferencia-chicureo.jpg?v=20261117-sobrio2" target="_blank" rel="noopener">Ver aviso general de transferencia</a></div>
 </main>
-<script src="./gestark-whatsapp-business.js?v=20261210apps2"></script><script src="./gestark-cobranza-core.js?v=20261209592a"></script><script src="./gestark-cobranza.js?v=20261210apps2"></script>
+<script src="./gestark-whatsapp-business.js?v=20261210apps2"></script><script src="./gestark-cobranza-core.js?v=20261209592a"></script><script src="./gestark-cobranza.js?v=70b"></script>
 <script>(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=2026113050';document.body.appendChild(a)};u.onerror=()=>{const p=document.createElement('p');p.textContent='No se pudo cargar el acceso de Gestark.';document.body.appendChild(p)};document.body.appendChild(u)})();</script>
 <noscript>Gestark necesita JavaScript para iniciar sesión.</noscript><script src="./gestark-updates.js?v=2026113050"></script><script src="./gestark-pwa.js?v=2026113050"></script></body></html>

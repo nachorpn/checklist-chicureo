@@ -66,7 +66,7 @@ button{font:inherit;cursor:pointer}
 <div class="month-toolbar"><button type="button" id="prev" aria-label="Mes anterior">‹</button><h1 id="month-name" aria-live="polite">NOVIEMBRE 2026</h1><button type="button" id="next" aria-label="Mes siguiente">›</button></div>
 <div class="calendar-grid" id="grid" role="group" aria-label="Días del mes">
 <div class="dow">LUN</div><div class="dow">MAR</div><div class="dow">MIÉ</div><div class="dow">JUE</div><div class="dow">VIE</div><div class="dow">SÁB</div><div class="dow">DOM</div>
-</div><div class="date-info" id="date-info" aria-live="polite">Toca un día para consultar si es feriado en Chile.</div>
+</div><div style="display:flex;justify-content:center;align-items:center;gap:10px;padding:6px;flex-wrap:wrap"><button type="button" id="jump-today" style="padding:8px 18px;min-height:44px;border:1px solid #bdd9c9;border-radius:12px;background:white;color:#17553f;font:600 14px system-ui">Hoy</button><input type="month" aria-label="Ir a mes" id="jump-month" min="2026-01" max="2027-12" style="max-width:100%;min-width:0;min-height:44px;padding:6px;border:1px solid #bdd9c9;border-radius:10px;background:white;color:#17553f;font:16px system-ui"></div><div class="date-info" id="date-info"  aria-live="polite">Toca un día para consultar si es feriado en Chile.</div>
 </section>
 <p class="mini-note">Domingos y feriados nacionales en rojo · Calendario Chile 2026–2027</p>
 </main>
@@ -110,7 +110,7 @@ function chileNow(){
  parts.forEach(p=>{if(p.type==='year'||p.type==='month'||p.type==='day')vals[p.type]=Number(p.value)});
  return {y:vals.year,m:vals.month-1,d:vals.day};
 }
-const today=chileNow();
+let today=chileNow();
 let year=Math.min(lastYear,Math.max(firstYear,today.y));
 let month=today.y<firstYear?firstMonth:today.y>lastYear?lastMonth:today.m;
 let selected=iso(year,month,(year===today.y&&month===today.m)?today.d:1);
@@ -126,7 +126,10 @@ function info(date){
  else if(dayOfWeek===0){let h=document.createElement('span');h.className='holiday-label';h.textContent=' · Domingo';root.appendChild(h)}
 }
 function draw(){
+ today=chileNow();
  const monthKey=ym(year,month);
+ el('jump-month').value=monthKey;
+ el('jump-today').disabled=today.y<firstYear||today.y>lastYear;
  const path=photoMap[monthKey]||'generica.webp';
  el('month-photo').src='./imagenes-calendario/'+path;
  el('month-photo').alt=photoMap[monthKey]?`Fotografía de ${MONTHS[month].toLowerCase()} de ${year}`:'Fotografía genérica de una bodega logística';
@@ -153,7 +156,7 @@ function draw(){
   btn.disabled=!current;
   btn.setAttribute('aria-label',`${cd} de ${MONTHS[cm].toLowerCase()} de ${cy}${holiday?', feriado '+holiday:''}`);
   btn.setAttribute('aria-pressed',String(current&&date===selected));
-  if(current)btn.addEventListener('click',()=>{selected=date;draw()});
+  if(current)btn.addEventListener('click',()=>{selected=date;draw();el('grid').querySelector('.day.selected')?.focus({preventScroll:true})});
   grid.appendChild(btn);
  }
  if(!selected.startsWith(monthKey))selected=iso(year,month,1);
@@ -164,6 +167,19 @@ function shift(delta){
  if(y<firstYear||(y===firstYear&&m<firstMonth)||y>lastYear||(y===lastYear&&m>lastMonth))return;
  year=y;month=m;selected=iso(year,month,(year===today.y&&month===today.m)?today.d:1);draw();
 }
+el('jump-today').onclick=()=>{today=chileNow();if(today.y<firstYear||today.y>lastYear)return;year=today.y;month=today.m;selected=iso(year,month,today.d);draw()};
+el('jump-month').onchange=e=>{
+ const value=e.target.value;
+ if(!/^202[67]-(0[1-9]|1[0-2])$/.test(value)){e.target.value=ym(year,month);return}
+ const [y,m]=value.split('-').map(Number);today=chileNow();shift((y-year)*12+m-1-month);
+};
+el('grid').addEventListener('keydown',e=>{
+ if(!e.target.matches('button.day:not(:disabled)')||e.altKey||e.metaKey||e.ctrlKey)return;
+ const n={ArrowRight:1,ArrowLeft:-1,ArrowDown:7,ArrowUp:-7}[e.key];if(!Number.isInteger(n))return;
+ e.preventDefault();const d=new Date(Date.UTC(year,month,Number(e.target.textContent)+n));
+ if(d.getUTCFullYear()<firstYear||d.getUTCFullYear()>lastYear)return;
+ year=d.getUTCFullYear();month=d.getUTCMonth();selected=iso(year,month,d.getUTCDate());draw();el('grid').querySelector('.day.selected')?.focus({preventScroll:true});
+});
 el('prev').addEventListener('click',()=>shift(-1));
 el('next').addEventListener('click',()=>shift(1));
 draw();

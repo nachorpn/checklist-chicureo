@@ -49,6 +49,7 @@ function groupRows(source){
 function matchSearch(r,q){
  if(!q)return true;
  const norm=searchKey(q);
+ if(/^[\d. -]+$/.test(q)&&q.replace(/\D/g,'').length===9&&r.of===q.replace(/\D/g,''))return true;
  if(r.of.includes(norm)||searchKey(r.client).includes(norm)||searchKey(r.clientRef?.alias).includes(norm))return true;
  const compact=rutKey(q);
  return !!r.clientRef&&/^[0-9K]+$/.test(compact)&&rutKey(r.clientRef.rut).includes(compact);
@@ -175,7 +176,7 @@ function mount(){
  for(const [value,title] of [['pending','Por cerrar'],['archived','Archivo']]){const b=button('',title);b.dataset.mode=value;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(mode===value));b.addEventListener('click',()=>{mode=value;page=PAGE_SIZE;dateFilter='all';render();});modes.append(b)}main.append(modes);
  const tools=el('div','gs-tools');const searchLabel=el('label','gs-field','Buscar cliente, RUT u O.F.');searchLabel.setAttribute('for','gs-order-search');const input=el('input');input.type='search';input.id='gs-order-search';input.placeholder='Nombre, RUT o número de O.F.';input.autocomplete='off';input.addEventListener('input',()=>{search=input.value.trim();collapsed.clear();page=PAGE_SIZE;render()});searchLabel.append(input);tools.append(searchLabel);
  const dateLabel=el('label','gs-field','Fecha de archivo');dateLabel.id='gs-date-label';dateLabel.setAttribute('for','gs-date-filter');const select=el('select');select.id='gs-date-filter';select.addEventListener('change',()=>{dateFilter=select.value;page=PAGE_SIZE;render()});dateLabel.append(select);tools.append(dateLabel);main.append(tools);
- const countLine=el('div','gs-countline');countLine.id='gs-count-line';main.append(countLine);
+ const countLine=el('div','gs-countline');countLine.id='gs-count-line';countLine.setAttribute('role','status');main.append(countLine);
  const list=el('div','gs-list');list.id='gs-orders-list';main.append(list);const feedback=el('div');feedback.id='gs-rut-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');main.append(feedback);
  const more=button('gs-more','Ver más órdenes');more.id='gs-order-more';more.hidden=true;more.addEventListener('click',()=>{page+=PAGE_SIZE;render()});main.append(more);
  const foot=el('p','gs-foot','Cerrada = cierre administrativo confirmado. Las O.F. archivadas permanecen en Firebase; puedes reabrirlas si corresponde.');main.append(foot);root.append(main);
@@ -252,7 +253,15 @@ function render(){
  else filtered.sort((a,b)=>b.archivedAt-a.archivedAt||b.at-a.at||a.of.localeCompare(b.of));
  const countLine=$('gs-count-line');countLine.replaceChildren(el('strong','',mode==='pending'?'Por cerrar':'Archivo de órdenes cerradas'),el('span','',numFmt.format(filtered.length)+' O.F.'));
  const target=$('gs-orders-list');target.replaceChildren();let shown=0;
- if(!filtered.length){const empty=el('div','gs-empty');empty.append(el('strong','',mode==='pending'?'Sin pendientes':'Sin órdenes archivadas'),el('span','',source.length===0?(mode==='pending'?'Todo al día. Las órdenes cerradas están en el Archivo.':'Al confirmar una O.F. como cerrada, aparecerá aquí organizada por fecha.'):'Ninguna O.F. coincide con la búsqueda o fecha.'));target.append(empty)}
+ if(!filtered.length){const empty=el('div','gs-empty');empty.append(el('strong','',mode==='pending'?'Sin pendientes':'Sin órdenes archivadas'),el('span','',source.length===0?(mode==='pending'?'Todo al día. Las órdenes cerradas están en el Archivo.':'Al confirmar una O.F. como cerrada, aparecerá aquí organizada por fecha.'):'Ninguna O.F. coincide con la búsqueda o fecha.'));if(search||dateFilter!=='all'){
+   empty.querySelector('strong').textContent='Sin coincidencias en esta vista';
+   const reset=button('gs-more','Limpiar búsqueda y fecha');reset.onclick=()=>{search='';$('gs-order-search').value='';page=PAGE_SIZE;dateFilter='all';render();$('gs-order-search').focus()};empty.append(reset);
+   const other=mode==='pending'?archived:pending;
+   const alternative=search?other.filter(r=>matchSearch(r,search)).length:0;
+   if(alternative){const go=button('gs-more','Ver en '+(mode==='pending'?'Archivo':'Por cerrar')+' ('+alternative+')');
+    go.onclick=()=>{mode=mode==='pending'?'archived':'pending';dateFilter='all';page=PAGE_SIZE;collapsed.clear();render();document.querySelector('#gs-clientes-ui [data-mode][aria-selected=true]')?.focus()};empty.append(go)}
+  }
+  target.append(empty)}
  else{
   // La paginación nunca parte una agrupación: el cliente conserva juntas todas sus O.F.
   for(const day of groupRows(filtered)){

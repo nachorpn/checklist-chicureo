@@ -212,7 +212,7 @@ main#directory{max-width:1080px;padding:19px 15px 42px}
 </head>
 <body>
 <main id="directory" aria-label="Directorio de clientes">
-  <header class="top"><div><h1>Directorio de clientes</h1><div id="total">Cargando…</div></div><div class="actions"><button id="open-export" class="secondary" type="button">Exportar Excel</button><button id="open-add" class="primary" type="button">+ Contacto</button></div></header>
+  <header class="top"><div><h1>Directorio de clientes</h1><div id="total" role="status">Cargando…</div></div><div class="actions"><button id="open-export" class="secondary" type="button">Exportar Excel</button><button id="open-add" class="primary" type="button">+ Contacto</button></div></header>
   <input id="filter" type="search" placeholder="Buscar nombre, alternativo, RUT o teléfono" autocomplete="off" aria-label="Buscar clientes">
   <div id="status" role="status" aria-live="polite">Conectando con Firebase…</div>
   <div class="list" id="list" aria-label="Contactos"></div>
@@ -256,7 +256,7 @@ main#directory{max-width:1080px;padding:19px 15px 42px}
   </div>
 </dialog>
 <script src="./gestark-auth.js?v=2026112946" defer></script>
-<script src="./directorio-clientes.js?v=2026112946" defer></script>
+<script src="./directorio-clientes.js?v=70b" defer></script>
 <noscript>Gestark requiere JavaScript.</noscript>
 </body>
 </html>

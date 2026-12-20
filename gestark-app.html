@@ -138,9 +138,22 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #pull-status{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:19;display:flex;align-items:center;gap:7px;background:#f4faf5;border:1px solid #cfebdc;border-radius:14px;padding:8px 13px;color:#215f44;font-size:12px;font-weight:650;box-shadow:0 3px 10px #11332614;pointer-events:none;white-space:nowrap}
 #pull-status span:first-child{font-size:19px;line-height:1}
 </style>
-<style>#frame-home{background:#061e20}</style></head>
+<style>#frame-home{background:#061e20}</style><style>
+#gs-launcher,#gs-dismiss{flex:none;width:44px;height:44px;display:grid;place-items:center;background:transparent;color:#1b614b;border:0;border-radius:13px}
+#gs-launcher:hover,#gs-quick button:hover,#gs-quick button:focus-visible{background:#e6f5ee}
+#gs-quick{padding:16px;border:1px solid #d5e9de;border-radius:22px;width:min(92vw,460px);color:#173f34;max-height:88dvh;margin:auto;box-shadow:0 22px 70px #04171040}
+#gs-quick::backdrop{background:#09251e88}
+#gs-quick>div{display:flex;align-items:center;gap:6px}
+#gs-dismiss{font-size:24px}
+#gs-find{flex:1;min-width:0;height:46px;border:1px solid #aecabc;border-radius:12px;font:16px system-ui;padding:8px 12px}
+#gs-tools{overflow:auto;max-height:min(52vh,440px);max-height:min(52dvh,440px);overscroll-behavior:contain}
+#gs-tool-count{font-size:13px;color:#4d695d;margin:11px 8px}
+#gs-tools button{width:100%;text-align:left;padding:12px;min-height:46px;border:none;background:white;color:inherit;font:600 15px system-ui;border-radius:10px}
+#gs-tools button[aria-current]::after{content:'Actual';float:right;font:500 12px system-ui;color:#16654e}
+</style></head>
 <body>
-<header id="native-header"><div class="header-brand"><img src="./icon-192.png" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label"></div><div class="brand-agency">Agencia Chicureo</div></div></div></header>
+<header id="native-header"><div class="header-brand"><img src="./icon-192.png" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label"></div><div class="brand-agency">Agencia Chicureo</div></div></div><button type="button" id="gs-launcher" aria-label="Buscar herramientas" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="Buscar herramientas (Ctrl o ⌘ + K)"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></header>
+<dialog id="gs-quick" aria-label="Buscar herramientas"><div><input id="gs-find" type="search" aria-label="Buscar por nombre o tarea" placeholder="Buscar una herramienta" autocomplete="off" enterkeyhint="go"><button type="button" id="gs-dismiss" aria-label="Cerrar">×</button></div><p role="status" id="gs-tool-count"></p><section id="gs-tools"></section></dialog>
 <main id="app-body">
  <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026120759" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
  <section class="pane" id="pane-checklist" aria-label="Checklist"></section>
@@ -255,6 +268,56 @@ function markTab(key){const selected=core.has(key)?key:key==='more'?'more':'more
 function frameFor(key){if(frames[key])return frames[key];const data=available[key];if(!data)return null;const frame=document.createElement('iframe');frame.id='frame-'+key;frame.title=data.title;frame.src=data.path;frame.loading='eager';frame.setAttribute('allow','camera; microphone; clipboard-write');frame.setAttribute('referrerpolicy','same-origin');frames[key]=frame;frame.addEventListener('load',()=>attach(key,frame));if(core.has(key)){panes[key].replaceChildren(frame)}else{$('extra-slot').append(frame);frame.hidden=true;}return frame;}
 function showExtra(key){const frame=frameFor(key);if(!frame)return;$('extra-title').textContent=available[key].title;for(const [k,f] of Object.entries(frames))if(!core.has(k))f.hidden=k!==key;}
 const permissionKey={checklist:'checklist',clients:'entregas',transfers:'pagos',cobranza:'cobranza',repositorio:'repositorio',contingencias:'contingencias',calendario:'calendario',directorio:'directorio'};
+function mayOpen(key){
+ return !!profile&&!signingOut&&(Object.prototype.hasOwnProperty.call(available,key)||key==='more')&&!((profile.deniedPermissions||[]).includes(permissionKey[key])||(key==='admin'&&profile.username!=='CIBC')||(profile.accessProfile==='practicante'&&key==='repositorio')||(available[key]?.admin&&profile.role!=='admin')||(key==='traslados'&&profile.username!=='SCMN'));
+}
+// Buscador local de herramientas. Nunca busca contenido de expedientes o personas.
+const quick=$('gs-quick'),fieldQuick=$('gs-find'),resultsQuick=$('gs-tools');
+const shortcuts=[
+ ['home','Inicio','resumen ventas avance'],['checklist','Checklist','tareas pendientes diario historias'],
+ ['clients','Entregar','entregas rápidas retiro nómina cierre archivo'],['transfers','Pagos','transferencias efectivo excel'],
+ ['cobranza','Cobranza','deudas saldos'],['directorio','Directorio de clientes','contactos teléfono rut factura'],
+ ['contingencias','Entregas contingentes','firma comprobante'],['calendario','Calendario','feriados fechas'],
+ ['repositorio','Repositorio','enlaces'],['admin','Administración','usuarios perfiles'],['traslados','Mis viajes','marcaje traslados'],['more','Más herramientas','cuenta instalar actualizar']
+];
+function listTools(){
+ const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const terms=norm(fieldQuick.value).trim().split(/\s+/);
+ resultsQuick.replaceChildren();
+ for(const [key,name,tags] of shortcuts){
+  if(!mayOpen(key)||!terms.every(q=>norm(name+' '+tags).includes(q)))continue;
+  const b=document.createElement('button');b.type='button';b.textContent=name;
+  if(active===key)b.setAttribute('aria-current','page');
+  b.onclick=()=>{quick.close();if(mayOpen(key))select(key)};
+  resultsQuick.append(b);
+ }
+ const n=resultsQuick.children.length;
+ $('gs-tool-count').textContent=n?(n===1?'1 herramienta':n+' herramientas'):'Sin resultados. Prueba con otro nombre.';
+ resultsQuick.scrollTop=0;
+}
+function openTools(){
+ if(!profile||signingOut||quick.open||document.querySelector('dialog[open]'))return;
+ try{if(frames[active]?.contentDocument?.querySelector('dialog[open]'))return}catch{return}
+ if(!quick.showModal){select('more');return}
+ fieldQuick.value='';listTools();quick.showModal();fieldQuick.focus();
+}
+function searchKey(e){
+ if(!profile||e.defaultPrevented||e.isComposing||e.repeat||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k'||e.target.closest?.('input,textarea,select,[contenteditable],dialog'))return;
+ e.preventDefault();openTools();
+}
+$('gs-launcher').onclick=openTools;
+document.addEventListener('keydown',searchKey);
+$('gs-dismiss').onclick=()=>quick.close();
+fieldQuick.oninput=listTools;
+quick.addEventListener('close',()=>{fieldQuick.value='';resultsQuick.replaceChildren()});
+quick.addEventListener('keydown',e=>{
+ if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+ const buttons=[...resultsQuick.children],i=buttons.indexOf(e.target);
+ if(e.target===fieldQuick&&e.key==='Enter'){e.preventDefault();if(buttons.length===1)buttons[0].click();else buttons[0]?.focus();return}
+ if(!buttons.length||!['ArrowDown','ArrowUp'].includes(e.key)||(i<0&&e.target!==fieldQuick))return;
+ e.preventDefault();if(e.key==='ArrowUp'&&i===0)fieldQuick.focus();
+ else buttons[e.key==='ArrowDown'?(i+1)%buttons.length:i<0?buttons.length-1:i-1].focus();
+});
 // V63 microzoom: nunca esperar la animación para navegar o habilitar el módulo.
 let menuMotion=null,menuDelay=null,menuSlow=null,menuPending=null;
 function clearMenuTransition(){
@@ -280,10 +343,11 @@ function finishMenuTransition(key,frame){
  if(menuPending?.key!==key||menuPending.frame!==frame||active!==key)return;
  clearMenuTransition();revealMenu(key);
 }
+
 function select(key,push=true){
  if(!profile||signingOut)return;
- if(!Object.hasOwn(available,key)&&key!=='more')return;
- if((profile.deniedPermissions||[]).includes(permissionKey[key])||(key==='admin'&&profile.username!=='CIBC')||(profile.accessProfile==='practicante'&&key==='repositorio')||(available[key]?.admin&&profile.role!=='admin')||(key==='traslados'&&profile.username!=='SCMN')){showToast('No tienes permiso para esta sección.');return}
+ if(!Object.prototype.hasOwnProperty.call(available,key)&&key!=='more')return;
+ if(!mayOpen(key)){showToast('No tienes permiso para esta sección.');return}
  if(key==='traslados'){location.assign('./mis-viajes/index.html');return;}
  if(key===active){if(key==='more')$('more-view').scrollTop=0;if(key==='home')recoverHome();return}
  stopCamera(active);
@@ -295,7 +359,7 @@ function select(key,push=true){
  if(push)history.pushState({tab:key},'', '#'+key);
  beginMenuTransition(key);
 }
- function freeze(){clearMenuTransition();try{frames.home?.contentWindow?.GestarkNova?.clear();frames.home?.contentWindow?.GestarkHomeMotion?.clear()}catch(_){}signingOut=true;profile=null;window.__gestarkPendingPushUser=null;window.GestarkReadHub?.reset();directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');for(const p of Object.values(panes))p.style.visibility='hidden';}
+ function freeze(){if(quick.open)quick.close();clearMenuTransition();try{frames.home?.contentWindow?.GestarkNova?.clear();frames.home?.contentWindow?.GestarkHomeMotion?.clear()}catch(_){}signingOut=true;profile=null;window.__gestarkPendingPushUser=null;window.GestarkReadHub?.reset();directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');for(const p of Object.values(panes))p.style.visibility='hidden';}
 async function signOut(){
  if(signingOut)return;
  // No aparentar una salida exitosa cuando el iframe de Inicio se descargó de memoria.
@@ -355,7 +419,7 @@ function hideEmbeddedChrome(d){
  }
 }
 function attach(key,frame){
- let d;try{d=frame.contentDocument}catch(_){return};if(!d||d.URL==='about:blank'||attachedDocuments.has(d))return;attachedDocuments.add(d);
+ let d;try{d=frame.contentDocument}catch(_){return};if(!d||d.URL==='about:blank'||attachedDocuments.has(d))return;attachedDocuments.add(d);d.addEventListener('keydown',searchKey);
   // Predictor v29: carga segura tambien desde el shell para evitar caches antiguas.
   if((key==='clients'||key==='transfers')&&!d.getElementById('gs-client-predictor-native-v25')){
     const predictor=d.createElement('script');

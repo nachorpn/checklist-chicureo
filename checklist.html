@@ -168,7 +168,13 @@ input, textarea, select { touch-action: manipulation; }
   body { overscroll-behavior-y: contain; }
 }
 </style>
-</head>
+<style>
+.daily-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 8px;color:#245442;font:600 13px system-ui}
+#pending-only{border-radius:14px;min-height:44px;background:white;border:1px solid #c3dfd2;padding:8px 14px;font:600 14px system-ui;color:#205841}
+#pending-only[aria-pressed=true]{background:#186149;color:white}
+@media screen{#groups.only-pending .daily-complete{display:none}#groups.only-pending.done-all{display:none}}
+@media print{.daily-filters{display:none}}
+</style></head>
 <body>
 <div class="app">
 <header class="hero">
@@ -183,7 +189,8 @@ input, textarea, select { touch-action: manipulation; }
 </header>
 <main>
  <div class="section-header"><h2>Actividades del día</h2><span>14 actividades</span></div>
- <div class="groups" id="groups" aria-label="Actividades del día en el orden original"></div>
+ <div class="daily-filters"><button type="button" id="pending-only" aria-pressed="false">Solo pendientes</button><span id="daily-feedback" role="status"></span></div>
+ <div class="groups" id="groups"  aria-label="Actividades del día en el orden original"></div>
  <div class="section-header"><h2>Resumen de producción</h2></div>
  <div class="metrics">
   <div class="metric"><label for="ofs">OF realizadas</label><input id="ofs" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="OF realizadas"></div>
@@ -345,7 +352,12 @@ function renderClients(){
  });
 }
 
+let pendingOnly=false;
+$('pending-only').onclick=()=>{pendingOnly=!pendingOnly;render()};
 function render(){
+ const previous=document.activeElement?.closest('#groups [data-index]');
+ const restoreIndex=previous?Number(previous.dataset.index):-1;
+ const side=previous&&Array.from(previous.querySelectorAll('button')).indexOf(document.activeElement);
  const marked=tasks.reduce((n,_,i)=>n+(state.done[i]?1:0),0);
  $('progress-number').textContent=`${marked}/${tasks.length}`;
  $('progress-bar').style.width=`${marked/tasks.length*100}%`;
@@ -354,6 +366,9 @@ function render(){
  $('progress-pending').textContent=`${tasks.length-marked} pendientes`;
  renderClients();
  const mount=$('groups');mount.replaceChildren();
+ mount.classList.toggle('only-pending',pendingOnly);mount.classList.toggle('done-all',marked===tasks.length);
+ $('pending-only').setAttribute('aria-pressed',String(pendingOnly));
+ $('daily-feedback').textContent=marked===tasks.length?'Todas las tareas listas':pendingOnly?(tasks.length-marked)+' por completar':'';
  const box=document.createElement('section');box.className='group';
  const list=document.createElement('ul');list.className='task-list';
  for(let i=0;i<tasks.length;i++){
@@ -393,7 +408,17 @@ function render(){
    btn.addEventListener('click',()=>{state.done[i]=!state.done[i];save();render()});
    li.append(btn);list.append(li);
  }
+ for(const [i,item] of [...list.children].entries()){
+  item.dataset.index=i;item.classList.toggle('daily-complete',!!state.done[i]);
+ }
  box.append(list);mount.append(box);
+ if(restoreIndex>=0){
+  const visible=[...list.children].filter(x=>!pendingOnly||!x.classList.contains('daily-complete'));
+  const row=visible.find(x=>Number(x.dataset.index)>=restoreIndex)||visible.at(-1);
+  const choices=row?[...row.querySelectorAll('button')]:[];
+  const focus=choices[side]&&!choices[side].disabled?choices[side]:choices.find(x=>!x.disabled);
+  (focus||$('pending-only')).focus({preventScroll:true});
+ }
 }
 $('date').addEventListener('change',()=>{autoDate=false;load()});
 $('today').addEventListener('click',()=>{autoDate=true;$('date').value=localDate();load()});

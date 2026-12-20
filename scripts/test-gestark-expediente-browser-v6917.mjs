@@ -17,6 +17,10 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  await page.addScriptTag({content:js});
  const ids=()=>page.locator('#list button.case').evaluateAll(els=>els.map(el=>Number(el.dataset.id)));
  eq(await ids(),[12,14,11,13,16],mode+' priority');
+ await page.locator('#query').fill('redestinacion 700.000.012');
+ eq(await ids(),[12],mode+' búsqueda compuesta sin tildes');
+ await page.locator('#query').press('Enter');eq(await page.evaluate(()=>selected),12,mode+' entrada directa');
+ await page.evaluate(()=>{closePanel();$('query').value='';renderList()});
  await page.locator('#requirement-filter').selectOption('Reemplazo de orden');eq(await ids(),[14,13],mode+' filtro tipo');
  await page.evaluate(()=>{$('filter').value='0';renderList()});eq(await ids(),[14],mode+' filtro combinado');
  await page.evaluate(()=>{$('filter').value='all';renderList()});

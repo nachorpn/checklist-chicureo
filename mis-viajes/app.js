@@ -8,7 +8,7 @@ function elem(tag,txt,cls){const x=document.createElement(tag);if(txt!==undefine
 function button(txt,fn,cls='secondary'){const b=elem('button',txt,cls);b.type='button';b.disabled=busy;b.onclick=fn;return b}
 function panel(){const p=elem('div',undefined,'panel');screen.append(p);return p}
 function currentMonth(){const m=todayCL().slice(0,7);return CAL[m]?m:Object.keys(CAL).filter(x=>x<=m).at(-1)||Object.keys(CAL)[0]}
-function previousMissing(){return Object.keys(CAL).flatMap(m=>missing(m,months.get(m),todayCL()).map(d=>isoDay(m,d)))}
+function previousMissing(){return Object.keys(CAL).filter(m=>!months.get(m)?.closed).flatMap(m=>missing(m,months.get(m),todayCL()).map(d=>isoDay(m,d)))}
 function dateSelect(p,dates){const sel=elem('select');sel.setAttribute('aria-label','Fecha del viaje');for(const d of dates){const o=elem('option',dateName(d));o.value=d;sel.append(o)}sel.value=dates.includes(pick)?pick:dates[0];pick=sel.value;sel.onchange=()=>{pick=sel.value;editing='';render()};p.append(sel)}
 function monthSelect(p){const sel=elem('select');sel.setAttribute('aria-label','Mes');for(const m of Object.keys(CAL).filter(x=>x<=todayCL().slice(0,7)).reverse()){const o=elem('option',monthName(m));o.value=m;sel.append(o)}sel.value=selected||currentMonth();sel.onchange=()=>{selected=sel.value;render()};p.append(sel)}
 function row(p,title,sub,right){const r=elem('div',undefined,'row'),left=elem('div');left.append(elem('b',title),elem('small',sub));r.append(left,elem('span',right));p.append(r);return r}
@@ -43,6 +43,16 @@ function render(){if(!ready||!actor)return;screen.replaceChildren();for(const b 
   p.append(elem('div',money(doc?.total||0),'total'),elem('p',count+' de '+req.length+' días registrados · '+(closed?'Total definitivo':'Total provisional'),'muted'));
 
   if(tab==='report'){row(p,'Ida','Tramos',String(doc?.ida||0));row(p,'Vuelta','Tramos',String(doc?.vuelta||0));row(p,'Tarifa','Por tramo',money(RATE));row(p,'Sin viajar','Registrados explícitamente',String(Object.values(marks).filter(x=>x.trip===0).length));row(p,'Por regularizar','Días vencidos sin registro',String(missing(m,doc,today,true).length));
+   if(!closed){
+    const gaps=missing(m,doc,today,true);
+    if(gaps.length){
+     const firstGap=isoDay(m,gaps[0]);
+     p.append(button('Ir al primer día sin marcar · '+dateName(firstGap),()=>{
+      if(busy||months.get(m)?.closed)return;
+      tab='mark';retro=true;pick=firstGap;editing='';render();
+     }));
+    }
+   }
    if(closed){p.append(elem('p','Cerrado: '+formatTime(doc.closedAt),'muted'),button('Imprimir / guardar PDF',()=>printReport(m,doc),'primary'));if(actor.admin&&!doc.paidAt)p.append(button('Confirmar pago',()=>{if(confirm('¿Confirmar pago de '+money(doc.total)+'?'))void pay(m)}));if(doc.paidAt)p.append(elem('p','Pago confirmado: '+formatTime(doc.paidAt),'notice success'));}
    else p.append(elem('p','El informe definitivo se genera al registrar todos los días del período, incluido el último día hábil de lunes a sábado.','muted'));
   }else{calendar(m,doc,today);screen.insertBefore(screen.lastElementChild,p);for(const d of req){const x=marks[d],date=isoDay(m,d);const txt=x?LABELS[x.trip]:date>today?'Por llegar':'Sin marcar';const meta=x?formatTime(x.at)+(x.history.length?' · '+x.history.length+' corrección(es)':''):'';

@@ -5,3 +5,7 @@ Base 855ee34b, árbol a1d7b3541a1d522d3d47544327524a2c4447c657. Se conserva 360d
 Corte A en rama de trabajo. Apertura contextual para Inicio, Analytics, Oficina y Móvil. El halo horizontal rodea el icono oficial, el nombre del producto conserva la jerarquía y la firma vectorial cierra la composición. El estado cambia con la verificación de la cuenta, el perfil y la bandeja. No se espera el fin de una animación. Movimiento reducido y modo simplificado en equipos de pocos recursos. Se mantiene el período de sincronización de sesión entre ventanas.
 
 Siguiente acción pendiente de las pruebas aisladas de acceso y regresión. Continuar con búsquedas, tareas, calendario y prevención de errores antes de promover. Sin despliegue en este corte.
+
+Corte B. La revisión 15f63a39 pasó la validación de apertura, el emulador y las pruebas offline. La búsqueda de herramientas filtra rutas por autorización y tarea. Gestiones acepta texto combinado y Enter sobre coincidencia única. Checklist filtra pendientes. Calendario salta a un mes y conserva selección. Directorio localiza números sin formato. Nómina permite ir a la otra vista con la búsqueda intacta. Cobranza separa estados sin alterar el saldo. Analytics mejora navegación y actualización. Viajes lleva al día pendiente. Administración protege cambios sin guardar en Volver. Portal comprueba la longitud de la orden sin recortarla a nueve dígitos.
+
+Pendiente de verificar la regresión ampliada y promover en un bloque. Mantener como punto de restauración 855ee34b.

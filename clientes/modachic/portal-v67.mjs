@@ -6,8 +6,23 @@ let api=null,retry=null,busy=false,uncertain=false;
 const status=s=>{$('connection').textContent=s;};
 const error=s=>{$('formError').textContent=s;$('formError').hidden=!s;};
 function toggle(){$('urgentbox').hidden=!$('urgent').checked;$('reason').disabled=!$('urgent').checked;$('reason').required=$('urgent').checked;if(!$('urgent').checked)$('reason').value='';}
-function availability(){button.disabled=!api||busy||!navigator.onLine;}
-$('urgent').addEventListener('change',toggle);$('of').addEventListener('input',()=>{$('of').value=$('of').value.replace(/\D/g,'').slice(0,9);});
+function availability(){
+ button.disabled=!api||busy||!navigator.onLine;
+ if(!navigator.onLine&&!busy&&api&&!form.hidden)status('Sin conexión. Conserva esta pestaña abierta para enviar cuando vuelva la red.');
+ else if(api&&!busy&&!form.hidden&&$('connection').textContent.startsWith('Sin conexión.'))status('Conexión recuperada. Revisa los datos antes de enviar.');
+}
+$('urgent').addEventListener('change',toggle);function checkOrder(){
+ const field=$('of'),raw=field.value.trim();
+ const digits=raw.replace(/[.\s-]/g,'');
+ if(/^[0-9]{9}$/.test(digits)&&/^\d[\d.\s-]*\d$/.test(raw))field.value=digits;
+ const ok=/^[0-9]{9}$/.test(field.value);
+ const message=ok?'9 dígitos completos.':raw?'Revisa la orden. Debe tener exactamente 9 dígitos.':'Ingresa los 9 dígitos de tu orden.';
+ $('ofhelp').textContent=message;
+ field.setCustomValidity(raw&&!ok?message:'');
+}
+$('of').addEventListener('input',checkOrder);
+$('of').addEventListener('change',checkOrder);
+form.addEventListener('reset',()=>queueMicrotask(checkOrder));
 window.addEventListener('online',availability);window.addEventListener('offline',availability);
 form.addEventListener('submit',async e=>{e.preventDefault();if(!api||busy||!navigator.onLine)return;const p={of:$('of').value,recipient:$('recipient').value,description:$('description').value,urgent:$('urgent').checked,reason:$('reason').value};const msg=validateForm(p);if(msg){error(msg);return;}if(uncertain&&!retry.matches(p)){error('No se pudo confirmar el envío anterior. Restablece sus datos para reintentar sin crear otra solicitud.');return;}
  const body=retry.body(p);busy=true;availability();error('');status('Enviando solicitud…');

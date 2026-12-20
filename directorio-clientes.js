@@ -101,7 +101,13 @@ function matched(){
  const words=fold($('filter').value).split(/\s+/).filter(Boolean);
  return !words.length?contacts:contacts.filter(c=>{
   const line=fold(FIELDS.map(([key])=>key==='factura'?(c.factura?'sí factura':'no factura'):c[key]).join(' '));
-  return words.every(w=>line.includes(w));
+  const numbers=[c.telefono,c.rut,c.rutFactura].filter(Boolean).map(v=>fold(v).replace(/[^0-9k]/g,''));
+  return words.every(w=>{
+   if(line.includes(w))return true;
+   if(!/^[+()\d.k-]+$/.test(w))return false;
+   const digits=w.replace(/[^0-9k]/g,'');
+   return digits.length>=3&&numbers.some(v=>v.includes(digits));
+  });
  });
 }
 function el(tag,className,text){const e=document.createElement(tag);if(className)e.className=className;if(text!==undefined)e.textContent=text;return e}
@@ -131,7 +137,7 @@ function invoiceToggleState(row,open){
 }
 function render(){
  renderQueued=false;
- const matches=matched();t('total',contacts.length+' clientes');
+ const matches=matched();t('total',($('filter').value.trim()?matches.length+' de ':'')+contacts.length+' clientes');
  const host=$('list');host.replaceChildren();
  if(!matches.length){host.append(el('div','empty',loaded?'No hay clientes que coincidan.':'Cargando contactos…'));return}
  const head=el('div','head');['Nombre','RUT','Teléfono','Factura',''].forEach(s=>head.append(el('span','',s)));host.append(head);
@@ -361,6 +367,12 @@ function setup(){
  $('open-add').addEventListener('click',addContact);
  $('open-export').addEventListener('click',openExport);
  $('filter').addEventListener('input',queueRender);
+ $('filter').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||!e.target.value.trim())return;
+  e.preventDefault();render();
+  const rows=$('list').querySelectorAll('.entry');
+  if(rows.length===1){rows[0].tabIndex=-1;rows[0].focus();rows[0].scrollIntoView({block:'nearest'})}
+ });
  $('contact-form').addEventListener('submit',saveContact);
  $('invoice-enabled').addEventListener('change',invoiceVisibility);
  for(const [input,hint] of [['rut','rut-hint'],['invoice-rut','invoice-rut-hint']]){

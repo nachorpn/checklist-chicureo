@@ -11,7 +11,7 @@ const active=()=>!!identity&&window.GestarkAuth?.getUser?.()?.uid===identity.uid
 const mayResolve=()=>active()&&identity.role==='admin';
 const mayImport=()=>active()&&(identity.role==='admin'||identity.username==='AGCH');
 const status=(s,err=false)=>{$('status').textContent=s;$('status').className=err?'warning':'muted';};
-function stop(){$('technical-box').open=false;$('technical-box').hidden=true;$('import-box').open=false;$('resolve-box').open=false;$('coverage').textContent='';$('last-sync').textContent='';clearResolution();$('resolve-box').hidden=true;renderSeq++;pendingDraft=null;localFeedback=null;identity=null;ledgers={};marks={};ledgerOnline=markOnline=false;for(const u of unsubs)u();unsubs=[];clearInterval(clock);$('customers').replaceChildren();$('history-list').replaceChildren();$('issues').replaceChildren();$('classified-list').replaceChildren();$('classified-box').hidden=true;$('month-inputs').replaceChildren();$('search').value='';$('complete').checked=false;clearPreview();$('workspace').hidden=true;initialized=false;}
+function stop(){$('technical-box').open=false;$('technical-box').hidden=true;$('import-box').open=false;$('resolve-box').open=false;$('coverage').textContent='';$('last-sync').textContent='';clearResolution();$('resolve-box').hidden=true;renderSeq++;pendingDraft=null;localFeedback=null;identity=null;ledgers={};marks={};ledgerOnline=markOnline=false;for(const u of unsubs)u();unsubs=[];clearInterval(clock);$('customers').replaceChildren();$('history-list').replaceChildren();$('issues').replaceChildren();$('classified-list').replaceChildren();$('classified-box').hidden=true;$('month-inputs').replaceChildren();$('search').value='';$('charge-state').value='all';$('charge-info').textContent='';$('complete').checked=false;clearPreview();$('workspace').hidden=true;initialized=false;}
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');}
 function decode(d){
  const x=d.data();if(x.month!==d.id||!Number.isSafeInteger(x.revision)||x.revision<1||typeof x.payload!=='string'||!x.updatedAt?.toMillis)throw Error('Registro de Cobranza inválido.');
@@ -34,7 +34,8 @@ async function render(){
  if(!active())return;
  try{
  const ms=core.months(),result=core.summarize(ledgers,eligibleMonths(ledgers)),ready=isReady();
- const filter=core.nameKey($('search').value),g=result.groups;
+ const fold=s=>core.nameKey(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const filter=fold($('search').value).split(/\s+/).filter(Boolean),scope=$('charge-state').value,g=result.groups;
  const total=g.reduce((s,r)=>s+r.total,0);if(!Number.isSafeInteger(total))throw Error('Total fuera de rango.');
  $('total').textContent=Object.keys(ledgers).length?core.money(total):'—';
  $('count').textContent=g.length+(g.length===1?' cliente pendiente':' clientes pendientes')+(g.some(r=>r.blocked)?' · '+g.filter(r=>r.blocked).length+' requieren revisión':'');
@@ -57,9 +58,10 @@ async function render(){
  $('issues-box').hidden=!issues.length;$('issues-title').textContent='Requieren revisión · '+issues.length;
  const issueList=document.createDocumentFragment();for(const i of issues)issueList.append(el('li',[i.month,i.row?'fila '+i.row:'',i.client||'Sin cliente',i.reason,i.evidence?JSON.stringify(i.evidence):''].filter(Boolean).join(' · ')));
  const fragment=document.createDocumentFragment();
- for(const q of g.filter(x=>!filter||core.nameKey(x.client).includes(filter))){
+ for(const q of g.filter(x=>filter.every(term=>fold(x.client).includes(term)))){
   const id=await markId(q),sig=await signature(q);if(seq!==renderSeq||!active())return;
   const marked=marks[id]?.signature===sig;
+  if(scope!=='all'&&scope!==(q.blocked?'review':marked?'marked':'open'))continue;
   const card=el('article'),top=el('div',undefined,'line');top.append(el('strong',q.client,'customer'),el('strong',core.money(q.total)));card.append(top);
   const badge=el('span',q.blocked?'Revisión necesaria':marked?'Cobrado':'Por cobrar','tag '+(q.blocked?'block':marked?'ok':'wait'));card.append(badge);
   if(marked)card.append(el('p','Solicitud iniciada '+(marks[id].at?.toMillis?fmt(marks[id].at.toMillis()):'')+' · '+marks[id].username,'muted'));
@@ -77,7 +79,9 @@ async function render(){
   }
   fragment.append(card);
  }
- if(!fragment.childNodes.length)fragment.append(el('p',!Object.keys(ledgers).length?'Todavía no hay una revisión válida.':g.length?'No hay coincidencias para esta búsqueda.':'No hay cargos pendientes registrados.','muted'));
+ if(seq!==renderSeq||!active())return;
+ $('charge-info').textContent=filter.length||scope!=='all'?fragment.childNodes.length+' de '+g.length+' clientes. El total superior incluye todos los estados.':'';
+ if(!fragment.childNodes.length)fragment.append(el('p',!Object.keys(ledgers).length?'Todavía no hay una revisión válida.':g.length?'Sin coincidencias. Revisa la búsqueda o el estado.':'No hay cargos pendientes registrados.','muted'));
  if(seq!==renderSeq||!active())return;
  $('customers').replaceChildren(fragment);$('issues').replaceChildren(issueList);
  }catch(e){$('customers').replaceChildren();$('total').textContent='—';status('Cobranza bloqueada: '+e.message,true);}
@@ -248,6 +252,7 @@ async function init(u){
  }catch(e){status('No se pudo iniciar Cobranza: '+e.message,true);}
 }
 $('resolve-form').addEventListener('input',clearResolution);$('resolve-form').addEventListener('submit',saveResolution);$('resolve-preview').addEventListener('click',validateResolution);
+$('charge-state').addEventListener('change',()=>void render());
 $('search').addEventListener('input',()=>void render());
 $('refresh').addEventListener('click',async()=>{try{ledgers=await readServer();void render();status('Saldo consultado en Firebase.');}catch(e){status(e.message,true);}});
 $('import-form').addEventListener('input',clearPreview);$('import-form').addEventListener('submit',save);$('preview-btn').addEventListener('click',validate);$('history-btn').addEventListener('click',history);
