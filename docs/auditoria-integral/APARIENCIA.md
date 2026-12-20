@@ -6,3 +6,5 @@
 - El selector de apariencia usa la preferencia del dispositivo por defecto y permite forzar Claro u Oscuro. La preferencia y el movimiento reducido se guardan en este navegador. Los módulos comparten la misma clave local. Impresión y recursos de marca se preservan.
 - Acceso, pagos, contactos, nómina, gestiones, contingencias, marcajes, informes y alertas distinguen mejor operaciones pendientes de confirmadas.
 - Próximo paso. Validación de navegadores y recorridos con datos sintéticos, revisión de contrastes y autorización por perfil antes de avanzar main. No se ha publicado este corte.
+
+Corte de pruebas sobre 8c8af5e2. Se añaden recorridos de temas y contraste, preferencias y marcos, así como validación en oscuro en expedientes, pagos y Analytics. Pendiente de inspección visual y regresión completa.

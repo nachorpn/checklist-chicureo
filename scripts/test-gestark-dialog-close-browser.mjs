@@ -1,3 +1,4 @@
+await import('./test-gestark-apariencia-browser.mjs');
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chromium,webkit} from 'playwright';

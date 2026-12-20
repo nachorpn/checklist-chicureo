@@ -36,6 +36,8 @@ for(const engine of [chromium,webkit]){
      window.testRender=render;
      window.pendingDemo=()=>{state.queue=[{method:'transfer',of:'123456789'}];state.profile.deniedPermissions=['pagosCrear','pagosEditar','pagosEliminar'];render()};
     })();`);
+    await page.addStyleTag({content:read('gestark-apariencia.css')});
+    await page.evaluate(t=>document.documentElement.dataset.gsTheme=t,(width===320||width===1366)?'dark':'light');
     await page.addScriptTag({content:script});
     await page.getByText('+ Sumar monto',{exact:true}).click();
     const add=page.locator('.add-form input');await add.fill('8300');await page.evaluate(()=>window.testRender());assert.equal(await add.inputValue(),'8300');
