@@ -153,7 +153,7 @@ async function open(){
   if(!Number.isInteger(to))return;
   e.preventDefault();list[to].focus();list[to].scrollIntoView({block:'nearest',inline:'nearest'});
  });
- const appearance=button('Apariencia',()=>{});appearance.dataset.gsAppearance='';appearance.setAttribute('aria-haspopup','dialog');toolbar.append(appearance,refresh);content.replaceChildren(nav,workspace);await render();if(!valid())return;watch();clock=setInterval(()=>{if(!valid())return;const t=today();if(t===lastDay)return;const previous=lastDay.slice(0,7);lastDay=t;if(previous!==t.slice(0,7)){if(selected===previous)selected=t.slice(0,7);watch();}cache.clear();void render();},60000);
+ const appearance=el('button','Apariencia');appearance.type='button';appearance.dataset.gsAppearance='';appearance.setAttribute('aria-haspopup','dialog');toolbar.append(appearance,refresh);content.replaceChildren(nav,workspace);await render();if(!valid())return;watch();clock=setInterval(()=>{if(!valid())return;const t=today();if(t===lastDay)return;const previous=lastDay.slice(0,7);lastDay=t;if(previous!==t.slice(0,7)){if(selected===previous)selected=t.slice(0,7);watch();}cache.clear();void render();},60000);
  }catch(e){if(valid())status.textContent='No pudimos abrir Analytics. Comprueba tu acceso de administrador y vuelve a intentarlo.';}
 }
 function ready(){const mount=$('analytics-root');if(!mount)return;if(allowed()){void open();}else if(root.GestarkAuth?.getUser()){clear();mount.hidden=false;const n=el('div',undefined,'ga-denied');n.append(el('h1','Acceso restringido'),el('p','Analytics es exclusivo del administrador autorizado.'));const a=el('a','Volver a Gestark');a.href='./gestark-app.html#home';n.append(a);mount.replaceChildren(n);}}

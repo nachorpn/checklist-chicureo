@@ -103,3 +103,14 @@
  html[data-gs-theme=dark][data-gs-page=portal] :is(.labbar,.case,.formcard,.metric,.pill,.receipt){background:var(--g-surface)!important;color:var(--g-ink)!important}
 }
 @media print{.gs-appearance-toggle,#gs-appearance,[data-gs-appearance]{display:none!important}}
+@media screen{
+ html[data-gs-theme=dark] :is(#gestark-cloud-clientes,#gestark-cloud-clientes button,.gs-client-predict-main,.gs-client-predict-alt,.gs-client-predict-empty,.gs-push-option,#gs-appearance .ap-heading button){color:var(--g-ink)!important;background:var(--g-raised)!important;border-color:var(--g-line)!important}
+ html[data-gs-theme=dark] #gestark-cloud-clientes[data-warning=true]{color:var(--g-warn)!important;background:var(--g-wash)!important}
+ html[data-gs-theme=dark] #gs-push-status[data-error=true]{color:var(--g-danger)!important}
+ #gs-appearance .ap-heading button{border-radius:50%}
+}
+@media screen{
+ html[data-gs-theme=dark] #analytics-root .ga-tabs button[aria-pressed=true]{background:var(--g-primary)!important;color:var(--g-on)!important}
+ html[data-gs-theme=dark] #analytics-root .ga-workspace button.ga-quick-emergency:not(:disabled){background:var(--g-alert)!important;color:var(--g-danger)!important}
+ html[data-gs-theme=dark] #analytics-root .ga-quick-emergency :is(.ga-quick-icon,.ga-quick-text,b,small){background:transparent!important;color:var(--g-danger)!important}
+}

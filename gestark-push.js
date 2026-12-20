@@ -12,12 +12,18 @@ const $=id=>document.getElementById(id);
 const DEVICE_KEY='gestark:push:device:v1';
 const OWNER_KEY='gestark:push:owner:v1';
 let profile=null,client=null,operation=false;
-const configureMessage='Falta configurar la clave pública VAPID en gestark-push-config.json.';
-function feedback(s,bad=false){const x=$('gs-push-status');if(x){x.textContent=s;x.style.color=bad?'#9f4238':'#376e56';}}
+const configureMessage='Los avisos aún no están disponibles. Consulta al administrador.';
+function explainNotice(e){
+ if(e?.code==='permission-denied')return 'Tu cuenta no tiene permiso para cambiar los avisos.';
+ if(e?.name==='NotAllowedError')return 'Revisa el permiso para notificaciones en este dispositivo.';
+ if(e?.name==='Error'&&!e.code&&/^(Los avisos|Activa primero|No pudimos|En iPhone|No se otorgó|El navegador|Este navegador|Entra primero|Servicio de notificaciones|Sesión aún)/.test(e.message))return e.message;
+ return 'Comprueba la conexión y los permisos del dispositivo.';
+}
+function feedback(s,bad=false){const x=$('gs-push-status');if(x){x.textContent=s;x.dataset.error=String(bad);x.style.color=bad?'#9f4238':'#376e56';}}
 function appInstalled(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
 function supported(){return window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&'crypto' in window;}
 function decodeVapid(s){const str=(s||'').replace(/-/g,'+').replace(/_/g,'/');const bytes=atob(str.padEnd(Math.ceil(str.length/4)*4,'='));return Uint8Array.from(bytes,ch=>ch.charCodeAt(0));}
-async function config(){const response=await fetch('./gestark-push-config.json?actualizar='+V.replace(/\D/g,''),{cache:'no-store'});if(!response.ok)throw Error('No se pudo leer configuración Web Push.');const value=await response.json();if(!value.vapidPublicKey||value.vapidPublicKey.startsWith('REEMPLAZAR_'))throw Error(configureMessage);return value;}
+async function config(){const response=await fetch('./gestark-push-config.json?actualizar='+V.replace(/\D/g,''),{cache:'no-store'});if(!response.ok)throw Error('No pudimos preparar los avisos. Revisa la conexión.');const value=await response.json();if(!value.vapidPublicKey||value.vapidPublicKey.startsWith('REEMPLAZAR_'))throw Error(configureMessage);return value;}
 function deviceId(){let id=localStorage.getItem(DEVICE_KEY);if(id&&!/^[A-Za-z0-9_-]{12,80}$/.test(id))id=null;
  if(!id){id=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem(DEVICE_KEY,id);}return id;}
 function refFor(){return client.fs.doc(client.db,COLLECTION,'push_'+profile.uid+'_'+deviceId());}
@@ -46,7 +52,7 @@ async function refresh(){
   if(!doc.exists()){feedback('Pulsa Activar para registrar este dispositivo.',true);return;}
   const d=doc.data();$('gs-push-checklist').checked=d.checklistEnabled!==false;$('gs-push-orders').checked=d.ordersEnabled!==false;
   feedback('Notificaciones activas en este dispositivo.');
- }catch(e){feedback('No se pudo verificar: '+String(e.message||e),true);}
+ }catch(e){feedback('No se pudo verificar: '+explainNotice(e),true);}
 }
 async function enable(){if(operation)return;btnMode(true);feedback('Activando notificaciones…');try{
  if(!supported())throw Error('Este navegador no admite notificaciones.');
@@ -61,7 +67,7 @@ async function enable(){if(operation)return;btnMode(true);feedback('Activando no
  const changedOwner=localStorage.getItem(OWNER_KEY)&&localStorage.getItem(OWNER_KEY)!==profile.uid;
  if(changedOwner&&subscription)await subscription.unsubscribe();
  const sub=(!changedOwner&&subscription)||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapid(cfg.vapidPublicKey)});
- const json=sub.toJSON();if(!json.endpoint||!json.keys?.p256dh||!json.keys?.auth)throw Error('Suscripción incompleta del navegador.');
+ const json=sub.toJSON();if(!json.endpoint||!json.keys?.p256dh||!json.keys?.auth)throw Error('El navegador no pudo activar los avisos. Inténtalo de nuevo.');
  const c=await firebaseClient(),ref=refFor(),existing=await c.fs.getDoc(ref);
  const data={uid:profile.uid,endpoint:json.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,
    checklistEnabled:$('gs-push-checklist').checked,ordersEnabled:$('gs-push-orders').checked,updatedAt:c.fs.serverTimestamp()};
@@ -69,18 +75,18 @@ async function enable(){if(operation)return;btnMode(true);feedback('Activando no
  await c.fs.setDoc(ref,data,{merge:true});
  localStorage.setItem(OWNER_KEY,profile.uid);
  feedback('Notificaciones activadas.');
- }catch(e){feedback('No fue posible activar: '+String(e.message||e),true);}finally{btnMode(false);}}
+ }catch(e){feedback('No fue posible activar: '+explainNotice(e),true);}finally{btnMode(false);}}
 async function savePreferences(){if(operation)return;btnMode(true);try{
  const c=await firebaseClient(),ref=refFor(),doc=await c.fs.getDoc(ref);
  if(!doc.exists())throw Error('Activa primero las notificaciones en este dispositivo.');
  await c.fs.updateDoc(ref,{checklistEnabled:$('gs-push-checklist').checked,ordersEnabled:$('gs-push-orders').checked,updatedAt:c.fs.serverTimestamp()});
  feedback('Preferencias guardadas.');
- }catch(e){feedback('Error al guardar: '+String(e.message||e),true);}finally{btnMode(false);}}
+ }catch(e){feedback('Error al guardar: '+explainNotice(e),true);}finally{btnMode(false);}}
 async function disable(){if(operation)return;btnMode(true);try{
  const c=await firebaseClient(),ref=refFor();const found=await c.fs.getDoc(ref);if(found.exists())await c.fs.deleteDoc(ref);
  const {subscription}=await getSubscription();if(subscription)await subscription.unsubscribe();
  feedback('Notificaciones desactivadas en este dispositivo.');
- }catch(e){feedback('No se pudo desactivar: '+String(e.message||e),true);}finally{btnMode(false);}}
+ }catch(e){feedback('No se pudo desactivar: '+explainNotice(e),true);}finally{btnMode(false);}}
 function setup(){const more=document.querySelector('#more-view .more-inner');if(!more)return;
  const action=document.createElement('button');action.type='button';action.className='menu-row';action.id='gs-push-action';action.innerHTML='<span class="menu-glyph">🔔</span><span class="menu-copy">Notificaciones</span><span class="menu-chevron">›</span>';
  const groups=more.querySelectorAll('.menu-group');(groups[1]||groups[0]||more).append(action);

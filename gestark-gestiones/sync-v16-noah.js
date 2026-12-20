@@ -407,7 +407,7 @@ async function reopenCase(c){
  await flush();if(epoch!==token||!ready||blocked)throw Error('Sesión cambió');const base=known.get(id);if(!base||base.data.state!==3)throw Error('La gestión ya cambió.');
  const ref=F.doc(db,COL,id);const result=await F.runTransaction(db,async tx=>{if(epoch!==token||!ready||blocked)throw Error('Sesión cambió');const snap=await tx.get(ref);if(!snap.exists()||snap.data().revision!==base.revision||snap.data().data.state!==3)throw Error('La gestión cambió en otro dispositivo.');const old=snap.data();const data=cleanCase(reopenData(old.data,reason,identity,Date.now()));const revision=old.revision+1;tx.set(ref,{data,revision,createdBy:old.createdBy,updatedBy:identity.uid,updatedAt:F.serverTimestamp()});return {data,revision};});
  if(epoch!==token||!ready||blocked)return;known.set(id,result);cases=cases.map(x=>String(x.id)===id?structuredClone(result.data):x);if(snapshotBehindKnown(known,remote))remote=null;finalizing=false;showView('pending');selectCase(result.data.id);toast('Gestión reabierta correctamente.');context();
- }catch(e){if(epoch===token&&ready&&!blocked)toast(e.code==='permission-denied'?'No tienes permiso para reabrir este expediente. No hubo cambios.':e.message||'No se pudo reabrir.');}finally{reopenBusy=false;finalizing=false;}
+ }catch(e){if(epoch===token&&ready&&!blocked)toast(e.code==='permission-denied'?'No tienes permiso para reabrir este expediente. No hubo cambios.':e.code?'No pudimos reabrir. Revisa la conexión y el estado del expediente.':e.message||'No se pudo reabrir.');}finally{reopenBusy=false;finalizing=false;}
 }
 const renderReopenBase=renderDetail;
 renderDetail=function(direction){renderReopenBase(direction);const c=getCase();if(!c||!ready||blocked)return;

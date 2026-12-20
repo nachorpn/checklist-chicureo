@@ -89,7 +89,7 @@ function setStatus(message, warning=false){
  if(!indicator)makeStatus();
  indicator.textContent=message;
  const el=$('gestark-cloud-clientes');
- el.style.background=warning?'#fff5e5':'#eef8f2';el.style.borderColor=warning?'#f0d39f':'#cfe5d8';el.style.color=warning?'#795019':'#215943';
+ el.dataset.warning=String(warning);el.style.background=warning?'#fff5e5':'#eef8f2';el.style.borderColor=warning?'#f0d39f':'#cfe5d8';el.style.color=warning?'#795019':'#215943';
 }
 function exportBackup(){
  const data={version:VERSION,createdAt:new Date().toISOString(),history:localArr(HISTORY_KEY),closure:localObj(STATUS_KEY),closureDates:localObj(ARCHIVE_DATES_KEY),pending:queue};
@@ -311,7 +311,7 @@ async function loadConfig(){
  if(window.GestarkFirebaseConfig)return window.GestarkFirebaseConfig;
  return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./gestark-firebase-config.js?v=2026.11.21.43';
   s.onload=()=>window.GestarkFirebaseConfig?resolve(window.GestarkFirebaseConfig):reject(Error('No se pudo abrir la nómina'));
-  s.onerror=()=>reject(Error('No se pudo cargar Firebase'));document.head.append(s)})
+  s.onerror=()=>reject(Error('No se pudo abrir la nómina'));document.head.append(s)})
 }
 async function boot(){
  makeStatus();

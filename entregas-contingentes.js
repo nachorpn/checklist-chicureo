@@ -422,14 +422,14 @@
    if(!dbEnabled()){
      dbState('Las entregas se guardan solo en este dispositivo.','Local');dbPanelUI();return;
    }
-   if(!dbAvailable()){dbState('La base central está activada, pero falta una URL o llave pública válida. No se permitirán registros locales hasta corregirla.','Error configuración','bad');$('db-login').hidden=true;$('db-help').textContent='Revisa gestark-db-config.js. Nunca uses una llave secreta.';return}
+   if(!dbAvailable()){dbState('El historial compartido no está disponible. No podrás registrar entregas hasta recuperar el acceso. Avisa al administrador.','Acceso pendiente','bad');$('db-login').hidden=true;$('db-help').textContent='Revisa gestark-db-config.js. Nunca uses una llave secreta.';return}
    dbState('Preparando el historial…','Conectando');
    try{
      dbProfile=await window.GestarkDB.authorize(currentUser);
      dbReady=!!dbProfile;
      if(dbReady){operatorName=dbProfile.display_name;$('reg-operator').value=operatorName;await loadDatabaseRecords()}
      else dbState('Base configurada. Ingresa con una cuenta de Supabase Auth autorizada para Gestark.','Sin sesión');
-   }catch(err){dbReady=false;dbProfile=null;dbState('Acceso a base pendiente: '+err.message,'Sin sesión','bad')}
+   }catch(err){dbReady=false;dbProfile=null;dbState('Vuelve a ingresar para consultar el historial compartido.','Sin sesión','bad')}
    dbPanelUI();
  }
  async function connectDB(event){
@@ -442,7 +442,7 @@
      dbProfile=await window.GestarkDB.signIn(email,password,currentUser);
      dbReady=true;operatorName=dbProfile.display_name;$('reg-operator').value=operatorName;
      $('db-password').value='';dbPanelUI();await loadDatabaseRecords();
-   }catch(err){dbReady=false;dbProfile=null;dbState('No se pudo conectar: '+err.message,'Sin sesión','bad')}
+   }catch(err){dbReady=false;dbProfile=null;dbState('No pudimos conectar el historial. Revisa tu cuenta y la conexión.','Sin sesión','bad')}
    finally{$('db-connect').disabled=false;dbPanelUI()}
  }
  async function disconnectDB(){
@@ -461,7 +461,7 @@
      const entry={record:{...rec},data:{order:rec.of,name:ev.receiver_name,rut:ev.receiver_rut},
        operator:rec.operator||rec.user,signature:ev.signature_png,pdfGenerated:false};
      printQueue.push(entry);updatePrintQueue();toast('Comprobante preparado para PDF');
-   }catch(err){regStatus('No fue posible recuperar el comprobante: '+err.message,'bad')}
+   }catch(err){regStatus('No pudimos recuperar el comprobante. Revisa tu acceso al historial.','bad')}
  }
  function canUse(){return active && document.documentElement.classList.contains('gestark-unlocked')}
  function status(text,kind=''){const e=$('scan-status');if(e){e.textContent=text;e.className='stat '+kind}}
@@ -849,7 +849,7 @@
    if(records.some(r=>r.of===data.order)||(!dbEnabled()&&allLocalDeliveryRecords().some(r=>r.of===data.order))){regStatus('Esta O.F. ya tiene un registro confirmado en este dispositivo. Verifica antes de continuar.','bad');return}
    let record={id:makeRecordId(),of:data.order,at:Date.now(),user:currentUser,status:'pending',reason,site:site.slice(0,90),payment:{...payment,photoHash:payment.photoHash||''},invoiceRequested:billing.invoice.requested,contactStored:!!billing.email};
    // No conectar evidencia bancaria al esquema central antiguo: requiere migración segura explícita.
-   if(dbEnabled()&&(payment.method!=='none'||billing.email||billing.invoice.requested)){regStatus('La base central requiere una migración para pagos, correo y factura. Para evitar datos incompletos, no se confirma esta entrega con la configuración actual.','bad');return}
+   if(dbEnabled()&&(payment.method!=='none'||billing.email||billing.invoice.requested)){regStatus('El historial compartido aún no admite pagos, correo ni factura. No se confirmó la entrega. Consulta al administrador.','bad');return}
    if(!dbEnabled()&&(payment.method==='transfer'||billing.email||billing.invoice.requested)){
      try{await writeLocalAttachments(record.id,payment,billing)}
      catch(err){regStatus('No fue posible guardar el respaldo, correo o datos de facturación en este dispositivo. Revisa el almacenamiento antes de confirmar.','bad');return}
@@ -857,15 +857,15 @@
    const signatureData=exportSignatureInk();
    if(dbEnabled()){
      dbBusy=true;$('reg-save').disabled=true;
-     regStatus('Guardando entrega y firma en la base central…');
+     regStatus('Guardando entrega y firma…');
      try{
        record=await window.GestarkDB.confirm(record,data,signatureData,$('reg-notes').value.trim());
        // La confirmación válida proviene del servidor, nunca del almacenamiento local.
-       records=[...records,record];renderRecords();dbState('Entrega registrada en base central · O.F. '+record.of,'Conectada','ok');
+       records=[...records,record];renderRecords();dbState('Entrega guardada · OF '+record.of,'Conectada','ok');
      }catch(err){
        $('reg-save').disabled=false;
        const duplicate=err.message?.includes('duplicate key')||err.message?.includes('contingency_deliveries_of_key');
-       regStatus(duplicate?'Esta O.F. ya existe en la base central. Actualiza el historial.':'No se confirmó la entrega. Revisa el historial antes de volver a intentarlo.','bad');
+       regStatus(duplicate?'Esta OF ya figura en el historial compartido. Actualiza el historial.':'No se confirmó la entrega. Revisa el historial antes de volver a intentarlo.','bad');
        await loadDatabaseRecords();return;
      }finally{dbBusy=false}
    }else{
@@ -1028,7 +1028,7 @@
      if(!dbReady){regStatus('Necesitas conexión autorizada para regularizar.','bad');return}
      dbBusy=true;
      try{await window.GestarkDB.regularize(id);await loadDatabaseRecords();toast('Estado regularizado guardado en la base')}
-     catch(err){regStatus('No se pudo regularizar en la base: '+err.message,'bad')}
+     catch(err){regStatus('No se confirmó el cierre. Revisa el historial antes de repetirlo.','bad')}
      finally{dbBusy=false}
    }else if(storeRecords(records.map(x=>x.id===id?{...x,status:'regularized',regularizedAt:Date.now()}:x)))toast('Marcada como regularizada manualmente');
  }

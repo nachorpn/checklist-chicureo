@@ -8,3 +8,5 @@
 - Próximo paso. Validación de navegadores y recorridos con datos sintéticos, revisión de contrastes y autorización por perfil antes de avanzar main. No se ha publicado este corte.
 
 Corte de pruebas sobre 8c8af5e2. Se añaden recorridos de temas y contraste, preferencias y marcos, así como validación en oscuro en expedientes, pagos y Analytics. Pendiente de inspección visual y regresión completa.
+
+Corte de comunicación y contraste. Ajustes de notificaciones y contingencias, y separación de las referencias de color claro y oscuro en Analytics tras detectar que el control de V68 exigía su paleta clara en ambos modos. Se conservan las tres verificaciones en cada tema.
