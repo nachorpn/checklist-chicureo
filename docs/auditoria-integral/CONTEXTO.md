@@ -1,6 +1,6 @@
 # Gestark · Continuidad técnica · 20 de diciembre de 2026
 
-La entrega vigente se documenta en [EVOLUCION.md](EVOLUCION.md), con el detalle de V70, sus pruebas, publicación y reversión.
+La entrega vigente es [V71 · Mi jornada](APARIENCIA.md). Incluye los cambios de apariencia, pruebas, publicación verificada y reversión. El [informe de V70](EVOLUCION.md) conserva la etapa anterior.
 
 ## Corte histórico de la auditoría 360
 
