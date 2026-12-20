@@ -23,7 +23,7 @@ function ratio(a,b){
  const l=x=>x.match(/[\d.]+/g).slice(0,3).map(t=>Number(t)/255).map(t=>t<=.04045?t/12.92:((t+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
  return (Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05)
 }
-async function shot(p,tag){
+export async function shot(p,tag){
  if(process.env.GITHUB_REF_NAME!=='optimizacion-segura-gestark-auditoria-inicio-v71-20261220')return;
  const s=(await p.screenshot({type:'jpeg',quality:60})).toString('base64');
  for(const chunk of s.match(/.{1,5500}/g))console.log('SHOT71 '+tag+' '+chunk);
@@ -53,6 +53,7 @@ for(const engine of [chromium,webkit]){
  assert.equal(await home.locator('#go-home-cancel').getAttribute('data-queue'),'pending');
  assert.equal(await p.locator('html').getAttribute('data-gs-theme'),'light');
  if(engine===chromium)await shot(p,'dia');
+ assert.equal(await home.locator('.new-operation').getAttribute('href'),'./gestark-gestiones/movil.html?nueva=1');
  const trigger=p.locator('#native-header [data-gs-appearance]');
  await trigger.click();
  await p.getByLabel('Oscuro',{exact:true}).check();
@@ -69,6 +70,7 @@ for(const engine of [chromium,webkit]){
   for(const mode of ['dark','light']){
    await trigger.click();await p.getByLabel(mode==='dark'?'Oscuro':'Claro',{exact:true}).check();await p.keyboard.press('Escape');
    await home.locator('html[data-gs-theme='+mode+']').waitFor({state:'attached'});
+   if(width===1280&&engine===chromium&&mode==='light')await shot(p,'wide');
    const metrics=await home.locator('#gs37-home').evaluate(h=>{
     const d=h.ownerDocument,style=n=>d.defaultView.getComputedStyle(n);
     return [d.documentElement.scrollWidth<=d.defaultView.innerWidth+1,[...h.querySelectorAll('button,a,summary')].filter(n=>n.offsetHeight).every(n=>n.getBoundingClientRect().height>=44),

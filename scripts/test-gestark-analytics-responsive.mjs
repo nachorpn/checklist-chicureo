@@ -1,4 +1,4 @@
-await import('./test-gestark-apariencia-browser.mjs');
+import {shot} from './test-gestark-apariencia-browser.mjs';
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
 import { createServer } from 'node:http';
@@ -24,6 +24,7 @@ for(const [name,engine,widths] of [['chromium',chromium,[320,390,768,1024,1440]]
   const dark=width===320||width===1440;const context=await browser.newContext({viewport:{width,height:width<500?844:900},colorScheme:dark?'dark':'light',acceptDownloads:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{window.__canvasText=[];const original=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...args){window.__canvasText.push(String(t));return original.call(this,t,...args);};const NativeDate=Date;Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.__shared={text:data.text,name:data.files[0].name,size:data.files[0].size};}});Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:['2026-12-08T20:00:00Z']));}static now(){return NativeDate.parse('2026-12-08T20:00:00Z');}};});
   await page.route('https://www.gstatic.com/firebasejs/12.11.0/*',r=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:sdk[r.request().url().split('/').at(-1)]||'export {};'}));
   await page.goto(address+'/gestark-analytics.html');await page.getByText('¿Cuánto debemos vender al día?').waitFor();await page.waitForFunction(()=>document.querySelector('.ga-body')?.getAttribute('aria-busy')==='false');
+  if(name==='chromium'&&width===320)await shot(page,'analitica');
   const firstNav=page.locator('.ga-tabs button').first();
   await firstNav.focus();await firstNav.press('ArrowRight');
   assert.ok(await page.locator('.ga-tabs button').nth(1).evaluate(e=>document.activeElement===e));

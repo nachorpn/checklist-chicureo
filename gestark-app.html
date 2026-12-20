@@ -233,7 +233,7 @@ let toastTimeout=null;
   }catch(_){}return false;
  }
  function updateDirectoryFab(){
-   const blocked=!profile||signingOut||(profile.deniedPermissions||[]).includes('directorio')||['directorio','contingencias','laboratorio'].includes(active)||activeInputOrCamera();
+   const blocked=!profile||signingOut||(active==='home'&&frames.home?.contentDocument?.querySelector('.new-operation'))||(profile.deniedPermissions||[]).includes('directorio')||['directorio','contingencias','laboratorio'].includes(active)||activeInputOrCamera();
    if(blocked){if(!directoryFab.hidden)directoryFab.hidden=true;return;}
    const b=fabBounds(),hidden=b.max<b.min;
    if(directoryFab.hidden!==hidden)directoryFab.hidden=hidden;

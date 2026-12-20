@@ -29,9 +29,9 @@ html.gestark-v37-home.gestark-unlocked,html.gestark-v37-home.gestark-unlocked :i
 #gs37-home #go-home-cancel[data-queue=pending] .gs37-tileicon{background:var(--g-wash)}
 #gs37-home .day-queue button:before,#gs37-home .gs37-tool:before{content:"";order:3;width:7px;height:7px;border:solid var(--g-muted);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:4px;flex:none}
 #gs37-home .gs37-ops{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
-#gs37-home .gs37-ops .gs37-tile{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;border-radius:14px;min-height:54px;padding:10px;flex:1 1 120px;background:var(--g-soft);color:var(--g-accent)}
+#gs37-home .gs37-ops .gs37-tile{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;border-radius:14px;min-height:54px;padding:10px;flex:1 1 0;flex-direction:column;background:var(--g-soft);color:var(--g-accent)}
 #gs37-home .gs37-ops .gs37-tileicon{color:inherit}
-#gs37-home .gs37-ops a.gs37-tile{background:var(--g-primary);color:var(--g-on)}
+#gs37-home .gs37-ops a.gs37-tile.new-operation{background:var(--g-primary);color:var(--g-on)}
 #gs37-home .gs37-ops strong{font-size:.9rem}
 #gs37-home #go-sales-banner{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:14px;margin-top:18px;padding:18px;border-radius:18px;background:#103e36;color:#f4fffa}
 #gs37-home .gs37-metric{flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere}
@@ -54,3 +54,12 @@ html[data-gs-theme=dark] #gs37-home .nova-wordmark{filter:brightness(0) invert(1
 @media(max-width:359px){#gs37-home .day-queue{padding-inline:9px}#gs37-home .day-queue button{gap:9px}#gs37-home #go-sales-banner{padding:12px;gap:8px}#gs37-home .gs37-ops .gs37-tile{padding:8px;gap:5px}}
 @media(min-width:520px) and (max-width:749px){#gs37-home .gs37-tools{grid-template-columns:1fr 1fr;column-gap:22px}}
 @media(min-width:750px){#gs37-home .day-layout{grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:clamp(26px,4vw,50px);margin-top:24px}#gs37-home .day-side{border-left:1px solid var(--g-line);padding-left:clamp(22px,3vw,38px)}#gs37-home .day-queue button{min-height:89px}#gs37-home #go-sales-banner{padding:24px}#gs37-home .gs37-ops .gs37-tile{min-height:60px}#gs37-home .gs37-ops strong{font-size:1rem}}
+
+#gs37-home .gs37-ops .gs37-tile{min-height:78px;padding:12px 6px;gap:6px;justify-content:flex-start}
+#gs37-home .gs37-ops strong{font-size:.88rem;line-height:1.3}
+#gs37-home .gs37-ops .gs37-tileicon{height:24px}
+#gs37-home .gn64-card{background:none!important}
+#gs37-home .day-queue [data-queue=waiting] :is(#go-home-count,#gs37-pending){font-size:0!important}
+#gs37-home .day-queue [data-queue=waiting] :is(#go-home-count,#gs37-pending):after{content:'—';font-size:1.35rem}
+@media(min-width:420px){#gs37-home .gs37-ops .gs37-tile{min-height:72px;justify-content:center}}
+@media(max-width:359px){#gs37-home .gs37-ops .gs37-tile{padding-inline:3px}#gs37-home .gs37-ops strong{font-size:.82rem}}

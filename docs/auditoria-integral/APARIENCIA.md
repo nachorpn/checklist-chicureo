@@ -10,3 +10,5 @@
 Corte de pruebas sobre 8c8af5e2. Se añaden recorridos de temas y contraste, preferencias y marcos, así como validación en oscuro en expedientes, pagos y Analytics. Pendiente de inspección visual y regresión completa.
 
 Corte de comunicación y contraste. Ajustes de notificaciones y contingencias, y separación de las referencias de color claro y oscuro en Analytics tras detectar que el control de V68 exigía su paleta clara en ambos modos. Se conservan las tres verificaciones en cada tema.
+
+Corte de inspección visual. El portal rechazó correctamente el estilo externo. Se incluye su variante en el documento sin modificar la política de seguridad. Correcciones de contraste en navegación y calendario. Nueva gestión y Directorio sustituyen en Inicio a los accesos flotantes para no tapar los totales.

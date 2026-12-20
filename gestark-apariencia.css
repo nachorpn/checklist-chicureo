@@ -99,8 +99,6 @@
  html[data-gs-theme=dark] :is(.error,.danger,.bad,.hint.bad,.stat.bad,.tag.block,.menu-row.account-danger,.gs-alert-critical,.history-delete,.gs-remove,.remove,.client-remove,.bank-clear-button,.gs-trash-delete,.gestark-cloud-status.err,#feedback.error,#status[data-error=true],#online-pill.offline,.gs-alert-critical button){color:var(--g-danger)!important;background:var(--g-alert)!important}
  html[data-gs-theme=dark] :is(.field-error,.ga-err,.account-danger .menu-copy,.gs-alert-critical strong,.account-danger .menu-glyph,.hint.bad,#status.bad){color:var(--g-danger)!important}
  html[data-gs-theme=dark] :is(.ok,.tag.ok,.success,.delivery-status.done,.stat.ok,.successmark){color:var(--g-accent)!important;background:var(--g-soft)!important}
- html[data-gs-theme=dark][data-gs-page=portal]{--brand:#efb39a;--paper:var(--g-base);--office:var(--g-accent);--purple:#d3b6ef}
- html[data-gs-theme=dark][data-gs-page=portal] :is(.labbar,.case,.formcard,.metric,.pill,.receipt){background:var(--g-surface)!important;color:var(--g-ink)!important}
 }
 @media print{.gs-appearance-toggle,#gs-appearance,[data-gs-appearance]{display:none!important}}
 @media screen{
@@ -113,4 +111,26 @@
  html[data-gs-theme=dark] #analytics-root .ga-tabs button[aria-pressed=true]{background:var(--g-primary)!important;color:var(--g-on)!important}
  html[data-gs-theme=dark] #analytics-root .ga-workspace button.ga-quick-emergency:not(:disabled){background:var(--g-alert)!important;color:var(--g-danger)!important}
  html[data-gs-theme=dark] #analytics-root .ga-quick-emergency :is(.ga-quick-icon,.ga-quick-text,b,small){background:transparent!important;color:var(--g-danger)!important}
+}
+@media screen{
+ html[data-gs-theme] #native-tabs button:not([data-tab=clients]){--tab-color:var(--g-muted);--tab-bg:var(--g-soft);font-size:.72rem}
+ html[data-gs-theme] #native-tabs button[aria-selected=true]{color:var(--g-accent)}
+ html[data-gs-theme=dark] #native-tabs [data-tab=clients]:before{background:var(--g-surface);border-color:var(--g-line)}
+ html[data-gs-theme=dark] #native-tabs [data-tab=clients] svg{box-shadow:0 0 0 3px var(--g-surface);background:#19755b!important}
+ html[data-gs-theme=dark] #gs-tools button{background:var(--g-surface)}
+ html[data-gs-theme=dark] #gs-tools button[aria-current]::after{color:var(--g-accent)}
+ html[data-gs-theme=dark] :is(.sales-stat,.sales-review,.sales-today,.sales-empty,.sales-record,.sales-line,.sales-hero,.sales-success,.sales-check,.sales-stats,.sales-dots,.sales-record-value,.sales-head,.sales-sub,.go-dialog .go-row,.go-dialog .go-count){background:var(--g-raised)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important}
+ html[data-gs-theme=dark] .go-dialog :is(.go-primary,button.go-primary) *{color:inherit!important}
+}
+
+@media screen{
+ html[data-gs-theme=dark] :is(#grid .day.today,#jump-today:active){color:var(--g-on)!important;background:var(--g-primary)!important}
+ html[data-gs-theme=dark] #grid .day.other{background:var(--g-base)!important;color:#859d97!important}
+ html[data-gs-theme=dark] #grid :is(.day.sun,.day.holiday):not(.today,.other){color:var(--g-danger)!important}
+ html[data-gs-theme=dark] #grid .day.holiday:not(.today):after{background:var(--g-danger)}
+ html[data-gs-theme=dark] #grid .day.holiday.today:after{background:var(--g-on)}
+ html[data-gs-theme=dark] :is(.section-header span,.bottom-nav a,.daily-filters span,.gs-group-count,.day.other){color:var(--g-muted)!important}
+ html[data-gs-theme=dark] .bottom-nav a.active{color:var(--g-accent)!important;background:var(--g-soft)!important}
+ html[data-gs-theme=dark] .photo{background:var(--g-raised)}
+ html[data-gs-theme=dark] #analytics-root .ga-workspace button.ga-quick-advance:not(:disabled){background:var(--g-soft)!important}
 }
