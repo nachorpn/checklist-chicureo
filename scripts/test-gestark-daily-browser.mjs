@@ -75,7 +75,7 @@ for(const engine of [chromium,webkit]){
    await p.fill('#of','1234567890');assert.equal(await p.inputValue('#of'),'1234567890');assert.equal(await p.locator('#of').evaluate(e=>e.validity.valid),false);
   });
   const roster=read('gestark-clientes-ui.js');
-  await test('entregas-clientes.html',"document.getElementById('view-history').hidden=false;const localStorage={getItem:k=>JSON.stringify(k.includes('rosters')?[{id:'a',at:1800000000000,client:'Prueba',orders:[{of:'123456789'}]}]:{'a:123456789':true})};"+roster,async p=>{
+  await test('entregas-clientes.html',"document.getElementById('workspace').hidden=false;document.getElementById('view-history').hidden=false;const localStorage={getItem:k=>JSON.stringify(k.includes('rosters')?[{id:'a',at:1800000000000,client:'Prueba',orders:[{of:'123456789'}]}]:{'a:123456789':true})};"+roster,async p=>{
    await p.fill('#gs-order-search','123.456.789');await p.getByText('Ver en Archivo (1)').click();
    assert.match(await p.innerText('#gs-orders-list'),/Prueba/);assert.equal(await p.inputValue('#gs-order-search'),'123.456.789')
   });

@@ -13,3 +13,5 @@ Pendiente de verificar la regresión ampliada y promover en un bloque. Mantener 
 Corte C. Comprobado el retorno a la lista completa al desactivar Solo pendientes. El control de regresión ahora distingue el total de tareas del subconjunto inicial pendiente y comprueba la conservación de las marcas. Se protege un nuevo acceso tras desmontar la portada y se exige que los recursos críticos de arranque estén presentes antes de sustituir la caché anterior. Pendiente del segundo recorrido de pruebas de jornada.
 
 Corte D. El portal rechazó el guion de prueba en línea de acuerdo con su política CSP. El navegador de prueba ahora recibe los recursos en memoria desde un único origen ficticio. Se mantiene íntegra la política publicada. Pendiente de completar el recorrido ampliado.
+
+Corte E. El portal validó ambas longitudes en Chromium. El escenario de Entregas ahora reproduce la apertura del contenedor de trabajo que efectúa entregas-clientes.js al iniciar. Sin cambios adicionales de aplicación desde C. Pendiente de validación final.
