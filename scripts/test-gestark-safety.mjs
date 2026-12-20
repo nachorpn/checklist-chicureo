@@ -6,6 +6,10 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 let passed=0;
 function check(name,v){assert.ok(v,name);passed++;console.log('OK '+name);}
 function extract(s,from,to){const a=s.indexOf(from),b=s.indexOf(to,a);assert.ok(a>=0&&b>a,from);return s.slice(a,b);}
+const parseRoute=new Function('location','available',extract(read('gestark-app.html'),'function parseHash()','function stopCamera(')+'return parseHash();');
+for(const [hash,target] of [['#%zz','home'],['#constructor','home'],['#more','more'],['#%63lients','clients']]){
+ check('route '+hash,parseRoute({hash},{clients:{}})===target);
+}
 const g=read('gestark-gestiones/sync-v16-noah.js');
 new Function(g);
 const helper=extract(g,'const LISTENER_GRACE_MS','const fields=')+extract(g,'function confirmedTrashResult(','async function changeTrash(');

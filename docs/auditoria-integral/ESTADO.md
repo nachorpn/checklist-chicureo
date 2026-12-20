@@ -1,3 +1,3 @@
 # Estado de la auditoría
 
-Candidato 360a en validación desde 5f5e2828. Cambios de Pagos, sesión, acceso, caché y pruebas. Pendiente CI de navegador y revisión final antes de promover.
+Segundo candidato desde b49f81b7. Verificar navegador tras ajustar la sesión del entorno de prueba antes de promover el árbol probado. Los dos flujos de notificaciones de GitHub constan deshabilitados manualmente. No se han reactivado.

@@ -445,7 +445,10 @@ setTimeout(()=>{
  try{access=!!home.contentDocument?.querySelector('#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry')}catch{}
  if(!access)recovery.hidden=false;
 },18000);
-home.addEventListener('load',()=>attach('home',home));home.src=home.dataset.src;
+home.addEventListener('load',()=>{
+ attach('home',home);
+ if(home.contentDocument?.querySelector('#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry'))recovery.hidden=true;
+});home.src=home.dataset.src;
 for(const b of document.querySelectorAll('#native-tabs button'))b.addEventListener('click',()=>select(b.dataset.tab));
 for(const b of document.querySelectorAll('[data-open]'))b.addEventListener('click',()=>select(b.dataset.open));
 $('back-more').addEventListener('click',()=>select('more'));

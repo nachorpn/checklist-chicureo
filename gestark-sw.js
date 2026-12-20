@@ -49,7 +49,8 @@ self.addEventListener('fetch',event=>{
  const url=new URL(req.url);
  if(url.origin!==BASE.origin||!url.pathname.startsWith(BASE.pathname)||!(url.pathname.endsWith('/')||STATIC.test(url.pathname)))return;
  event.respondWith((async()=>{
-  const cache=await caches.open(CACHE);
+  let cache;
+  try{cache=await caches.open(CACHE)}catch{return fetch(req)}
   const key=canonical(url);
   const force=url.searchParams.has('actualizar')||url.searchParams.has('refresh-gestark')||['reload','no-store','no-cache'].includes(req.cache);
   const isPage=req.mode==='navigate'||url.pathname.endsWith('.html')||url.pathname.endsWith('/');

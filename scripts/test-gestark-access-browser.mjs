@@ -29,7 +29,7 @@ for(const engine of [chromium,webkit]){
     assert.ok(await page.locator('#native-tabs button').evaluateAll(els=>els.every(e=>{const b=e.getBoundingClientRect();return b.x>=-1&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1&&b.height>=44})), 'menú '+width);
     await page.setContent(markup('notas-transferencias.html'));
     const script=read('notas-transferencias.js').replace(/initEvents\(\);\s*\}\)\(\);\s*$/, `initEvents();
-     state.profile={deniedPermissions:[]};state.online=true;
+     document.documentElement.classList.add('gestark-unlocked');state.profile={deniedPermissions:[]};state.online=true;
      state.items=[{id:'a',client:'Prueba de nombre largo',amount:123456789,status:'no',source:'manual',date:'2026-12-20'}];
      $('workspace').hidden=false;$('manual-panel').hidden=false;render();
      window.testRender=render;

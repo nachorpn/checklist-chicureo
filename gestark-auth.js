@@ -178,6 +178,8 @@ html.gestark-checking body::before{content:'';position:fixed;top:0;left:0;height
 `;document.head.append(style);
 }
 function mountShell() {
+  const stalled=document.getElementById('gestark-native-error');
+  if(stalled)stalled.hidden=true;
   screen = document.createElement('div');
   screen.id = 'gestark-login';
   screen.innerHTML = `<div class="ga-card">

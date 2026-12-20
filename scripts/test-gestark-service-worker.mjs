@@ -12,7 +12,7 @@ const tag=/gestark-read-hub\.js\?v=(\d+)/.exec(source)?.[1];
 assert.ok(tag,'read hub version must be explicitly cached');
 let passed=0;
 function check(name,v){assert.ok(v,name);passed++;console.log('OK '+name);}
-function setup({stalled=false,status=200,missing='',staleHome=false,windows=[]}={}){
+function setup({storageBlocked=false,stalled=false,status=200,missing='',staleHome=false,windows=[]}={}){
  const handlers=new Map(),cache=new Map(),deleted=[],notices=[],opened=[],network=[];
  let skipped=0,claimed=0,offline=false;
  const response=(content='ok')=>({ok:true,type:'basic',text:async()=>content,clone:()=>response(content)});
@@ -27,7 +27,7 @@ function setup({stalled=false,status=200,missing='',staleHome=false,windows=[]}=
   addEventListener:(k,f)=>handlers.set(k,f),
   skipWaiting:async()=>{skipped++},
   clients:{claim:async()=>{claimed++},matchAll:async()=>windows,openWindow:async u=>{opened.push(u);return {url:u};}}};
- const caches={open:async()=>store,keys:async()=>['gestark-pwa-old',cacheName,'mis-viajes-cache','unrelated'],delete:async k=>{deleted.push(k);return true;}};
+ const caches={open:async()=>{if(storageBlocked)throw Error("storage disabled");return store},keys:async()=>['gestark-pwa-old',cacheName,'mis-viajes-cache','unrelated'],delete:async k=>{deleted.push(k);return true;}};
  const fetch=async(req,options)=>{network.push({url:req.url,options});if(offline)throw Error('offline');if(stalled)return new Promise(()=>{});return {...response('network'),status,ok:status===200};};
  new Function('self','caches','fetch','URL','Request','Response',source)(self,caches,fetch,URL,Request,Response);
  function dispatch(name,extra={}){let promise;handlers.get(name)({...extra,waitUntil:p=>{promise=p;},respondWith:p=>{promise=p;}});return promise;}
@@ -64,6 +64,9 @@ check('notification does not replace other applications',visits.length===0&&h.op
 h=setup({windows:[client(base+'mis-viajes/index.html'),client(base+'gestark-app.html')]});
 await h.dispatch('notificationclick',{notification:{close:()=>{},data:{target:'clients'}}});
 check('notification reuses only existing Gestark shell',visits.length===1&&visits[0][0]===base+'gestark-app.html'&&focuses[0]===base+'gestark-app.html#clients'&&h.opened.length===0);
+h=setup({storageBlocked:true});
+r=await h.dispatch('fetch',{request:req(base+'gestark-app.html')});
+check('storage blocked still allows online navigation',await r.text()==='network'&&h.network.length===1);
 h=setup({status:503});await h.dispatch('install');
 r=await h.dispatch('fetch',{request:req(base+'gestark-app.html')});
 check('temporary server error uses cached shell',(await r.text()).includes("const BUILD='"+version+"'"));
