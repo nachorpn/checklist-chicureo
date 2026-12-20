@@ -29,3 +29,4 @@ for(const [name,engine,widths] of [['chromium',chromium,[320,1440]],['webkit',we
 // El mismo entorno ya incluye los dos navegadores y no requiere credenciales.
 await import('./test-gestark-access-browser.mjs');
 await import('./test-gestark-expediente-browser-v6917.mjs');
+await import('./test-gestark-ux-browser.mjs');

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="es-CL" class="gestark-v37-home">
-<head>
+<html lang="es-CL" data-launch="70a" class="gestark-v37-home">
+<head><script>document.documentElement.classList.add("gs-start")</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f2f5f2"><title>Gestark · Inicio</title>
 <script>if(window.top===window){location.replace('./gestark-app.html#home');}</script>
 <style>
-html:not(.gestark-unlocked) body>*:not(#gestark-login):not(#gestark-native-retry):not(#gestark-native-error):not(noscript){display:none!important}
+html:not(.gestark-unlocked) body>*:not(#gs-intro):not(#gestark-login):not(#gestark-native-retry):not(#gestark-native-error):not(noscript){display:none!important}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,sans-serif}button,a{touch-action:manipulation}
 
 html.gestark-v37-home,html.gestark-v37-home body{background:#f2f5f2!important;color:#25382e}
@@ -55,15 +55,6 @@ body.cobro-modal-open{overflow:hidden}
 #gs37-home .go-pct-line{display:flex;align-items:flex-start;gap:3px 5px;min-width:0;flex-wrap:wrap}#gs37-home #go-month-pct{flex:0 0 auto}#gs37-home #go-overachievement{display:inline-flex;align-items:center;align-self:flex-start;margin-top:1px;background:#cde9b9;color:#315724;border-radius:999px;padding:3px 5px;line-height:1.1;white-space:nowrap;max-width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums}#gs37-home #go-overachievement[hidden]{display:none!important}#gs37-home #go-overachievement b{font-size:10px;font-weight:650;letter-spacing:-.15px}@media(max-width:380px){#gs37-home .go-pct-line{gap:2px}#gs37-home #go-month-pct{font-size:21px}#gs37-home #go-overachievement{padding:3px 4px}#gs37-home #go-overachievement b{font-size:9px}}
 #gs37-home #go-sales-banner{border:0;width:100%;text-align:left;font:inherit;cursor:pointer;box-sizing:border-box}#gs37-home #go-sales-banner:focus-visible{outline:3px solid #85b798;outline-offset:3px}#gs37-home #go-sales-banner .gs37-metric{display:flex;min-width:0}
 
-/* V62 · Apertura decorativa, no bloquea la comprobación de sesión. */
-@supports selector(body:has(#gestark-login)){
- html:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::after{
-  content:"Gestark · Un producto de";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(72vw,260px);height:170px;box-sizing:border-box;padding-top:88px;text-align:center;color:#52665a;font:600 13px/1.3 system-ui,sans-serif;pointer-events:none;
-  background:url('./icon-192.png') center 0/72px 72px no-repeat,url('./nova-arkon/apertura-v3.svg') center 125px/min(100%,164px) auto no-repeat;
- }
- html.gestark-checking:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::before{display:none}
- @media(prefers-reduced-motion:reduce){html:not(.gestark-unlocked) body:not(:has(#gestark-login,#gestark-native-error:not([hidden]),#gestark-native-retry:not([hidden])))::after{background-image:url('./icon-192.png'),url('./nova-arkon/firma-vector-v62b.svg')}}
-}
 #gs37-home .nova-signature{display:flex;flex-direction:column;align-items:center;gap:5px;margin:18px auto 0;padding:2px 0;color:#66736f;text-align:center;font:500 9px/1.3 system-ui,sans-serif;pointer-events:none}
 #gs37-home .nova-signature .nova-wordmark{display:block;width:128px;max-width:65%;height:auto;image-rendering:auto}
 #gs37-home .nova-signature .nova-star-pulse{position:relative;display:grid;place-items:center;width:16px;height:16px;flex:none;isolation:isolate;color:#164cff}
@@ -74,7 +65,7 @@ body.cobro-modal-open{overflow:hidden}
 @keyframes nova-star-light-v62d{0%,100%{transform:scale(1);color:#164cff}42%{transform:scale(1.24);color:#70a6ff}52%{transform:scale(1.30);color:#fff}68%{transform:scale(1.12);color:#427cff}}
 @keyframes nova-star-halo-v62d{0%,100%{opacity:0;transform:scale(.55)}42%{opacity:.65;transform:scale(.95)}52%{opacity:.9;transform:scale(1.1)}68%{opacity:.25;transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){#gs37-home .nova-signature .nova-star-core,#gs37-home .nova-signature .nova-star-pulse::before{animation:none;transform:none}#gs37-home .nova-signature .nova-star-pulse::before{opacity:0}}
-</style></head><body>
+</style><link rel="stylesheet" href="./gestark-apertura.css?v=70a"></head><body><div id="gs-intro" class="gs-dawn"><div class="gs-stage"><div class="gs-crest"><div class="gs-orbit"><img width="84" height="84" src="./icon-192.png" alt=""></div><span class="gs-word">Gestark</span></div><span role="status" style="margin-top:20px;font-size:14px">Iniciando Gestark…</span><span class="gs-wave" aria-hidden="true"></span><img class="gs-sign" src="./nova-arkon/firma-vector-v62b.svg" alt="NOVA ARKON"><button type="button" class="gs-retry" hidden onclick="location.reload()">Reintentar conexión</button></div></div><script>(()=>{const el=document.getElementById('gs-intro');if((navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=2||navigator.connection?.saveData)el.classList.add('gs-lite');setTimeout(()=>{if(!el.isConnected)return;el.querySelector('[role=status]').textContent=navigator.onLine===false?'Sin conexión. Revisa la red.':'El acceso está tardando más de lo habitual.';el.querySelector('button').hidden=false},15000)})();</script>
 <div id="inicio"><section id="gs37-home" data-gestark-home="2026.12.07.59" aria-label="Inicio" inert>
 <div class="gs37-head"><h1>Inicio</h1><span class="gs37-date" id="gs37-date"></span></div>
 <button id="go-sales-banner" type="button" class="gs37-summary" aria-label="Ver avance de ventas e historial diario" style="grid-template-columns:1.2fr .8fr"><span class="gs37-metric"><small>Venta acumulada · <span id="gs37-month"></span></small><strong id="go-month-sale" aria-live="polite">—</strong><em id="go-month-goal">Sin sincronización</em></span><span class="gs37-metric"><small>Avance de meta</small><span class="go-pct-line"><strong id="go-month-pct">—</strong><span id="go-overachievement" title="Sobrecumplimiento de la meta" hidden><b id="go-over-value"></b></span></span><span style="display:block;height:6px;background:#628773;border-radius:5px;overflow:hidden"><span id="go-progress-bar" style="display:block;height:100%;width:0;background:#c7e5d1;border-radius:5px"></span></span><span style="display:block;font-size:10px;margin-top:5px;opacity:.85">Ver detalle ›</span></span></button>
@@ -150,7 +141,7 @@ body.cobro-modal-open{overflow:hidden}
 // También cubre la espera de scripts anteriores a la inicialización de Firebase.
 setTimeout(()=>{
  const error=document.getElementById('gestark-native-error');
- if(error&&!document.documentElement.classList.contains('gestark-unlocked')&&!document.getElementById('gestark-login'))error.hidden=false;
+ if(error&&!document.getElementById('gs-intro')&&!document.documentElement.classList.contains('gestark-unlocked')&&!document.getElementById('gestark-login'))error.hidden=false;
 },16000);
 document.addEventListener('gestark:ready',()=>{setTimeout(()=>{if(document.getElementById('gs37-home').inert)document.getElementById('gs-home-retry').hidden=false},1800)});
 </script>
@@ -159,6 +150,6 @@ document.addEventListener('gestark:ready',()=>{setTimeout(()=>{if(document.getEl
 <script src="./nova/gestark-motion-v65.js?v=20261212v65b"></script>
 <script src="./gestark-operations-v38-noah.js?v=20261212v65a"></script>
 <script src="./gestark-analytics-entry.js?v=20261209a1"></script>
-<script src="./gestark-auth.js?v=2026113050" onerror="document.getElementById('gestark-native-error').hidden=false"></script>
+<script src="./gestark-auth.js?v=70a" onerror="document.getElementById('gestark-native-error').hidden=false"></script>
 <noscript>Gestark necesita JavaScript para iniciar sesión.</noscript>
 <script src="./gestark-dialog-close.js?v=20261214close1"></script></body></html>

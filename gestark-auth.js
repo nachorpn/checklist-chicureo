@@ -24,6 +24,16 @@ const HOME_LOGIN = EMBEDDED && window.frameElement?.id === 'frame-home';
 let activeUser = null;
 let clientPromise = null;
 let screen = null;
+const launch=document.getElementById('gs-intro');
+function phase(message){
+ const label=$('#ga-loading');
+ if(label&&!label.hidden){label.dataset.phase=message;label.textContent=navigator.onLine===false?'Sin conexión. Revisando la sesión…':message;}
+}
+function connectivity(){const label=$('#ga-loading');if(label)phase(label.dataset.phase||'Verificando sesión…')}
+function stopLaunch(){
+ window.removeEventListener('online',connectivity);window.removeEventListener('offline',connectivity);
+ document.documentElement.classList.remove('gs-start');
+}
 let topSessionMonitor = null;
 const $ = selector => screen?.querySelector(selector) || null;
 
@@ -182,6 +192,7 @@ function mountShell() {
   if(stalled)stalled.hidden=true;
   screen = document.createElement('div');
   screen.id = 'gestark-login';
+  if(launch)screen.className=launch.className;
   screen.innerHTML = `<div class="ga-card">
     <img class="ga-logo" src="./icon-192.png" alt="">
     <div class="ga-title">Gestark</div>
@@ -199,6 +210,15 @@ function mountShell() {
     <button type="button" class="ga-link" id="ga-reset" hidden>¿Olvidaste tu contraseña?</button>
     <div class="ga-foot" id="ga-foot" hidden>Usa tu usuario habitual. En un dispositivo nuevo, escribe tu correo Firebase una sola vez. Acceso protegido con Firebase.</div>
   </div>`;
+  if(launch){
+    const card=screen.querySelector('.ga-card');
+    card.querySelector('.ga-logo').replaceWith(launch.querySelector('.gs-crest'));
+    card.querySelector('.ga-title').remove();card.querySelector('.ga-sub').remove();
+    const wave=launch.querySelector('.gs-wave');card.querySelector('#ga-loading').after(wave);
+    card.append(launch.querySelector('.gs-sign'));
+    launch.remove();
+    window.addEventListener('online',connectivity);window.addEventListener('offline',connectivity);
+  }
   document.body.append(screen);
   $('#ga-form').addEventListener('submit',handleSubmit);
   $('#ga-reset').addEventListener('click',resetPassword);
@@ -207,6 +227,7 @@ function showLogin(message='') {
   // Construir el login solo cuando Firebase confirma que no hay sesión
   // o cuando la verificación del servidor falla.
   if (!screen) mountShell();
+  screen.classList.add('gs-entry');
   $('.ga-spinner').hidden = true;
   $('#ga-loading').hidden = true;
   $('#ga-form').hidden = false;
@@ -218,9 +239,10 @@ function showLogin(message='') {
 async function handleSubmit(event) {
   event.preventDefault();
   const button=$('#ga-submit');
+  if(button.disabled)return;
   button.disabled = true;
   $('#ga-error').textContent='';
-  button.textContent='Comprobando Firebase…';
+  button.textContent='Verificando acceso…';
   const login=$('#ga-email').value.trim();
   const password=$('#ga-pass').value;
   try {
@@ -228,6 +250,7 @@ async function handleSubmit(event) {
     const client=await firebaseClient();
     await client.authSDK.setPersistence(client.auth,client.authSDK.browserLocalPersistence);
     const credentials=await client.authSDK.signInWithEmailAndPassword(client.auth,email,password);
+    button.textContent='Verificando permisos…';
     const profile=await authorizedIdentity(client,credentials.user);
     if (!login.includes('@') && profile.username !== login.toUpperCase())
       throw Error('El usuario ingresado no coincide con la cuenta Firebase. Usa tu correo una vez para actualizar el acceso.');
@@ -238,6 +261,7 @@ async function handleSubmit(event) {
   } catch (error) {
     $('#ga-pass').value='';
     $('#ga-error').textContent=errorMessage(error);
+    $('#ga-pass').focus();
     // Si el inicio de sesión se completó pero falta el perfil, evitar dejar un usuario no autorizado.
     try {
       const client=await firebaseClient();
@@ -288,6 +312,7 @@ function showAuthenticated(user) {
   activeUser = user;
   // Al restablecer una sesión, no duplicar la barra ni el saludo anterior.
   document.querySelectorAll('.gestark-account-bar,.gestark-greeting').forEach(node=>node.remove());
+  stopLaunch();
   if (screen) {screen.remove();screen=null;}
   document.getElementById('gestark-native-error')?.remove();
   const restricted=user.accessProfile==='practicante';
@@ -392,7 +417,7 @@ async function waitForNativeSession(client) {
       retryTimer=setTimeout(()=>{if(!offerHomeLogin())warning('No se ha podido recuperar la sesión de esta sección. Puedes reintentar sin volver a escribir tu contraseña.');},6500);
       return;
     }
-    clearWarning();
+    clearWarning();phase('Verificando permisos…');
     try {
       const profile=await authorizedIdentity(client,firebaseUser);
       if(current!==change)return;
@@ -424,11 +449,12 @@ async function start() {
   document.documentElement.classList.add('gestark-checking');
   // Solo Inicio: indicar progreso si la restauración tarda, sin tocar
   // la navegación silenciosa de módulos ni la ruta rápida de sesión válida.
+  if(launch&&(HOME_LOGIN||!EMBEDDED)){mountShell();phase('Conectando con Firebase…')}
   if(HOME_LOGIN||!EMBEDDED){
     setTimeout(()=>{if(!activeUser&&!screen)mountShell();},900);
     setTimeout(()=>{
       if(activeUser||!screen||$('#ga-loading')?.hidden)return;
-      $('#ga-loading').textContent='La conexión está tardando. Puedes reintentar sin borrar tus datos.';
+      phase('La conexión está tardando. Puedes reintentar sin borrar tus datos.');
       const retry=document.createElement('button');retry.id='ga-start-retry';retry.type='button';retry.className='ga-link';
       retry.textContent='Reintentar conexión';retry.addEventListener('click',()=>location.reload());
       $('#ga-loading').after(retry);
@@ -448,6 +474,7 @@ async function start() {
   }
   try {
     const client=await firebaseClient();
+    phase('Recuperando sesión…');
     if(EMBEDDED){
       await waitForNativeSession(client);
       return;
@@ -459,6 +486,7 @@ async function start() {
       },err=>{if(finished)return;finished=true;unsubscribe();reject(err);});
     });
     if (!firebaseUser) {showLogin();return;}
+    phase('Verificando permisos…');
     const profile=await authorizedIdentity(client,firebaseUser);
     rememberAlias(profile,firebaseUser);
     showAuthenticated(profile);

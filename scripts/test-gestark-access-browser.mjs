@@ -14,10 +14,11 @@ for(const engine of [chromium,webkit]){
    try{
     for(const mode of ['oficina','movil']){
      await page.setContent(markup('gestark-gestiones/'+mode+'.html'));
+     await page.addStyleTag({content:read('gestark-apertura.css')});
      const access=read('gestark-gestiones/sync-v16-noah.js').split('const syncLabel=')[0];
      await page.addScriptTag({content:"(()=>{const $=id=>document.getElementById(id);let ready=false;let run;const setTimeout=fn=>{run=fn;return 1};"+access+"run();})()"});
      assert.ok(await page.getByText('Reintentar conexión',{exact:true}).isVisible());
-     await page.evaluate(()=>{document.getElementById('gs-login-fields').hidden=false;document.querySelector('.gs-access button[type=button]').hidden=true;});
+     await page.evaluate(()=>{document.querySelector('.gs-access').classList.add('gs-entry');document.getElementById('gs-login-fields').hidden=false;document.querySelector('.gs-access button[type=button]').hidden=true;});
      const box=page.locator('.gs-access');
      assert.ok(await box.evaluate(e=>e.scrollWidth<=e.clientWidth+1),mode+' acceso '+width);
      const submit=box.locator('[type=submit]');await submit.scrollIntoViewIfNeeded();

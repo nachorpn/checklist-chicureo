@@ -1,0 +1,51 @@
+/* Apertura V70. Los efectos no controlan la disponibilidad del contenido. */
+html.gs-start:not(.gestark-unlocked),html.gs-start:not(.gestark-unlocked) body{background:#061e20!important;margin:0}
+html.gs-start:not(.gestark-unlocked) body:before{display:none!important}
+html.gs-start:not(.gestark-unlocked) body>#gs-intro{display:flex!important}
+html.gestark-unlocked #gs-intro,.gs-dawn[hidden],.gs-dawn [hidden]{display:none!important}
+#gs-intro.gs-dawn,#gestark-login.gs-dawn,.gs-access.gs-dawn{
+ position:fixed;inset:0;z-index:99999;isolation:isolate;box-sizing:border-box;display:flex;overflow:auto;
+ align-items:stretch;justify-content:flex-start;overscroll-behavior:contain;min-height:0;min-width:0;
+ padding:max(24px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+ font:500 15px/1.45 system-ui,-apple-system,sans-serif;color:#f5fffb;text-align:center;
+ background:radial-gradient(ellipse 80% 67% at 50% 0%,#175347 0%,transparent 88%),radial-gradient(ellipse at 90% 100%,#0a3538,transparent 62%),#061e20;
+}
+.gs-dawn .gs-stage,.gs-access.gs-dawn form,#gestark-login.gs-dawn .ga-card{
+ position:relative;margin:auto;width:min(100%,360px);padding:0;border:0;border-radius:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:stretch;gap:0;
+ min-width:0;color:inherit;text-align:center;box-sizing:border-box}
+.gs-dawn .gs-crest{position:relative;width:100%;display:grid;justify-items:center;isolation:isolate;gap:13px}
+.gs-dawn .gs-orbit{position:relative;display:grid;place-items:center;width:100%;height:90px}
+.gs-dawn .gs-orbit:before,.gs-dawn .gs-orbit:after{position:absolute;content:"";pointer-events:none;z-index:-1}
+.gs-dawn .gs-orbit:before{width:min(90vw,480px);height:1px;background:linear-gradient(90deg,transparent,#7ff9d699,#eefff7,#7ff9d699,transparent);animation:gs-rise .86s cubic-bezier(.2,.7,.2,1) both}
+.gs-dawn .gs-orbit:after{width:min(92vw,520px);height:200px;background:radial-gradient(ellipse 50% 20%,#72ffd43b,transparent),radial-gradient(closest-side,#3bdca722,transparent);animation:gs-aura 1.1s ease-out both}
+.gs-dawn .gs-orbit img{display:block;width:84px;height:84px;object-fit:contain;max-width:none;filter:none}
+.gs-dawn .gs-word{font:680 36px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:-1.35px;color:#f6fffc}
+.gs-dawn .gs-product{font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:650;color:#a9dfd1;margin-top:-6px}
+.gs-dawn .gs-sign{display:block;width:120px;height:auto;align-self:center;filter:brightness(0) invert(1);opacity:.72;margin:34px auto 0}
+.gs-dawn #ga-loading,.gs-dawn #gs-access-msg{font:500 14px/1.5 system-ui;color:#c3e8de;margin:20px auto 0;max-width:32ch;overflow-wrap:anywhere}
+.gs-dawn .ga-spinner{display:none}
+.gs-dawn .gs-wave{display:block;width:5px;height:5px;border-radius:50%;align-self:center;margin:18px 0 0;background:#9cf3d6;box-shadow:-12px 0 #82d7be66,12px 0 #82d7be66;animation:gs-breathe 1.65s ease-in-out 8}
+.gs-dawn.gs-entry .gs-wave,.gs-dawn.gs-entry .ga-spinner{display:none}
+.gs-dawn .ga-form,.gs-access.gs-dawn #gs-login-fields{display:grid;text-align:left;margin:23px 0 0;gap:8px;min-width:0}
+.gs-dawn .ga-form label,.gs-access.gs-dawn label{font:600 14px/1.5 system-ui;color:#e2f4ef;display:grid;gap:6px}
+.gs-dawn input,.gs-dawn button{box-sizing:border-box;max-width:100%;font:inherit;touch-action:manipulation}
+#gestark-login.gs-dawn input,.gs-access.gs-dawn input{background:#f8fcfa;color:#15342e;border:1px solid #d7eae3;padding:12px 14px;min-height:48px;font:400 16px system-ui;border-radius:13px;min-width:0;width:100%}
+.gs-dawn button[type=submit],.gs-dawn #ga-start-retry,.gs-access.gs-dawn button,.gs-dawn .gs-retry{display:block;font:700 15px system-ui;padding:13px 16px;min-height:48px;border:0;border-radius:13px;background:#a2f1d3;color:#063a2f;margin-top:10px;cursor:pointer}
+.gs-dawn button:disabled{opacity:.68;cursor:wait}
+.gs-dawn button:active:not(:disabled){transform:translateY(1px)}
+.gs-dawn #ga-error{color:#ffdbce;font:550 14px/1.4 system-ui}
+.gs-dawn #ga-error:empty{display:none}
+.gs-dawn #ga-reset,.gs-access.gs-dawn a{display:flex;align-items:center;justify-content:center;margin:8px auto 0;min-height:44px;color:#bfebdf;font:600 14px system-ui;text-underline-offset:4px}
+.gs-dawn #ga-foot{font:400 13px/1.45 system-ui;color:#bad9d2;margin:4px 8px}
+.gs-dawn :is(button,input,a):focus-visible{outline:3px solid #77e7d4;outline-offset:3px}
+.gs-dawn.gs-entry .gs-orbit,.gs-dawn.gs-entry .gs-orbit img{height:64px}
+.gs-dawn.gs-entry .gs-orbit img{width:64px}
+.gs-dawn.gs-entry .gs-word{font-size:30px}
+.gs-dawn.gs-entry .gs-sign{margin-top:20px;width:108px}
+@keyframes gs-rise{from{opacity:.35;transform:scaleX(.18)}to{opacity:1;transform:scaleX(1)}}
+@keyframes gs-aura{from{opacity:.3;transform:scale(.84)}to{opacity:1;transform:none}}
+@keyframes gs-breathe{50%{opacity:.35}}
+@media(max-height:600px){.gs-dawn.gs-entry .gs-crest{gap:8px}.gs-dawn.gs-entry .gs-orbit,.gs-dawn.gs-entry .gs-orbit img{height:44px}.gs-dawn.gs-entry .gs-orbit img{width:44px}.gs-dawn.gs-entry .gs-word{font-size:24px}.gs-dawn.gs-entry #gs-access-msg,.gs-dawn.gs-entry #gs-login-fields,.gs-dawn.gs-entry .ga-form{margin-top:12px}}
+@media(prefers-reduced-motion:reduce),(update:slow){.gs-dawn .gs-wave,.gs-dawn .gs-orbit:before,.gs-dawn .gs-orbit:after{animation:none!important}}
+.gs-dawn.gs-lite .gs-wave,.gs-dawn.gs-lite .gs-orbit:before,.gs-dawn.gs-lite .gs-orbit:after{animation:none}
+.gs-dawn.gs-lite .gs-orbit:after{display:none}
