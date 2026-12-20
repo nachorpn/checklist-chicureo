@@ -39,6 +39,29 @@ for(const engine of [chromium,webkit]){
  await p.goto(origin+'gestark-app.html');
  const home=p.frameLocator('#frame-home'),heading=home.locator('h1');
  await heading.waitFor();
+ assert.deepEqual(await home.locator('.gs37-ops > :is(a,button)').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['Nueva gestión','Directorio','Gestiones']);
+ assert.equal(await home.locator('.day-side .gs37-tools #go-home-sale').count(),1);
+ assert.equal(await home.locator('.day-side [data-home-action=directorio]').count(),0);
+
+ // Simular detección de iOS instalado sin contactar Firebase ni recargar registros.
+ const header=p.locator('#native-header');
+ const oldTop=await header.locator('.header-brand').evaluate(n=>n.getBoundingClientRect().top);
+ await p.locator('html').evaluate(root=>root.classList.add('gs-ios-installed'));
+ assert.equal(await header.evaluate(n=>getComputedStyle(n).paddingTop),'26px');
+ assert.ok(await header.locator('.header-brand').evaluate(n=>n.getBoundingClientRect().top)>=oldTop+20);
+ assert.ok(await header.evaluate(n=>getComputedStyle(n).filter==='none'&&n.getBoundingClientRect().bottom<=document.getElementById('app-body').getBoundingClientRect().top+1));
+ await p.setViewportSize({width:820,height:390});
+ assert.equal(await header.evaluate(n=>getComputedStyle(n).paddingTop),'0px');
+ await p.setViewportSize({width:390,height:820});
+ await p.locator('html').evaluate(root=>root.classList.remove('gs-ios-installed'));
+ const iconWiring=read('gestark-app.html').split("const iconDialog=$('gs-icon-update')")[1].split("$('install-help').addEventListener")[0];
+ await p.addScriptTag({content:"(()=>{const $=id=>document.getElementById(id);const refreshApp=manual=>{window.iconRefreshManual=manual};const iconDialog=$('gs-icon-update')"+iconWiring+"})()"});
+ await p.locator('#update-icon').evaluate(n=>n.click());
+ await p.locator('#gs-icon-update[open]').waitFor();
+ assert.ok(await p.locator('#gs-icon-guide').innerText());
+ await p.locator('#gs-icon-refresh').click();
+ assert.ok(await p.evaluate(()=>window.iconRefreshManual===true));
+ assert.equal(await p.locator('#gs-icon-update[open]').count(),0);
  await p.locator('#native-header img').evaluate(img=>img.decode());
  assert.ok(await p.locator('#native-header img').evaluate(img=>img.naturalWidth>0&&img.src.endsWith('/identidad/v72/compacto.svg?v=72b')));
  const load=async()=>home.locator('#gs37-home').evaluate(h=>{

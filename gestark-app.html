@@ -4,19 +4,25 @@
 <meta charset="utf-8"><script src="./gestark-apariencia.js?v=71a"></script><link rel="stylesheet" href="./gestark-apariencia.css?v=71a">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f6f4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Gestark">
 <meta name="application-name" content="Gestark">
 <meta name="description" content="Gestark · Operaciones Sucursal Chicureo">
 <title>Gestark · App</title>
-<link rel="manifest" href="./manifest.webmanifest?v=72b">
+<link rel="manifest" href="./manifest.webmanifest?v=72c">
 
-<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=72b">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=72c">
 <script>
 // Android solamente: no alterar la ruta de renderizado de iOS ni escritorio.
 if (/\bAndroid\b/i.test(navigator.userAgent)) document.documentElement.classList.add('gestark-android-render');
+// La barra del sistema de iOS puede difuminar unos píxeles más allá del área segura.
+const gsAppleMobile=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(gsAppleMobile&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)){
+ document.documentElement.classList.add('gs-ios-installed');
+}
+
 </script>
 <style>
 html.gs-deny-checklist :is([data-tab="checklist"],a[href*="checklist.html"]){display:none!important}
@@ -136,6 +142,19 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .brand-title{font-size:18px;font-weight:700}.brand-sub{font-size:12px;font-weight:550;margin-top:2px}.brand-agency{color:#809387;font-size:10px;line-height:1.25;margin-top:1px}
 .account-danger{color:#b52e36}.account-danger .menu-glyph{background:#fce3e3;color:#b52e36}.account-info{cursor:default}
 #pull-status{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:19;display:flex;align-items:center;gap:7px;background:#f4faf5;border:1px solid #cfebdc;border-radius:14px;padding:8px 13px;color:#215f44;font-size:12px;font-weight:650;box-shadow:0 3px 10px #11332614;pointer-events:none;white-space:nowrap}
+/* Reservar espacio opaco para el efecto de borde de iOS en la PWA instalada. */
+html.gs-ios-installed{background:var(--g-base)}
+html.gs-ios-installed body{background:var(--g-base)}
+html.gs-ios-installed #native-header{padding-top:calc(env(safe-area-inset-top,0px) + 26px);min-height:calc(52px + env(safe-area-inset-top,0px) + 26px);background:var(--g-base);z-index:10}
+@media(orientation:landscape){html.gs-ios-installed #native-header{padding-top:env(safe-area-inset-top,0px);min-height:calc(52px + env(safe-area-inset-top,0px))}}
+#native-header,#native-header *{filter:none;-webkit-filter:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#gs-icon-update{box-sizing:border-box;width:min(92vw,420px);max-height:90dvh;margin:auto;padding:22px;color:var(--g-ink);background:var(--g-surface);border:1px solid var(--g-line);border-radius:22px}
+#gs-icon-update::backdrop{background:#09251e88}
+#gs-icon-update img{display:block;width:64px;height:64px;border-radius:14px;margin-bottom:12px}
+#gs-icon-update h2{font-size:20px;margin:0 0 10px}
+#gs-icon-update p{font-size:14px;line-height:1.55;color:var(--g-muted)}
+#gs-icon-update button{width:100%;min-height:44px;margin-top:8px;border:0;border-radius:12px;padding:8px;background:var(--g-soft);color:var(--g-accent);font-weight:650}
+#gs-icon-update #gs-icon-refresh{background:var(--g-primary);color:var(--g-on)}
 #pull-status span:first-child{font-size:19px;line-height:1}
 </style>
 <style>#frame-home{background:#061e20}</style><style>
@@ -153,6 +172,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </style><link rel="icon" type="image/x-icon" href="./identidad/v72/favicon.ico?v=72b"><link rel="icon" type="image/png" sizes="32x32" href="./identidad/v72/favicon-32.png?v=72b"><link rel="icon" type="image/png" sizes="16x16" href="./identidad/v72/favicon-16.png?v=72b"></head>
 <body>
 <header id="native-header"><div class="header-brand"><img src="./identidad/v72/compacto.svg?v=72b" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label"></div><div class="brand-agency">Agencia Chicureo</div></div></div><button type="button" class="gs-appearance-toggle" data-gs-appearance aria-haspopup="dialog" aria-label="Apariencia" title="Apariencia"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 1 0 0 18Z"/></svg></button><button type="button" id="gs-launcher" aria-label="Buscar herramientas" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="Buscar herramientas (Ctrl o ⌘ + K)"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></header>
+<dialog id="gs-icon-update" aria-labelledby="gs-icon-heading"><img src="./icon-192.png?v=72c" width="64" height="64" alt=""><h2 id="gs-icon-heading">Actualizar icono de Gestark</h2><p id="gs-icon-guide"></p><button type="button" id="gs-icon-refresh">Actualizar aplicación</button><form method="dialog"><button type="submit">Listo</button></form></dialog>
 <dialog id="gs-quick" aria-label="Buscar herramientas"><div><input id="gs-find" type="search" aria-label="Buscar por nombre o tarea" placeholder="Buscar una herramienta" autocomplete="off" enterkeyhint="go"><button type="button" id="gs-dismiss" aria-label="Cerrar">×</button></div><p role="status" id="gs-tool-count"></p><section id="gs-tools"></section></dialog>
 <main id="app-body">
  <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026120759" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
@@ -174,6 +194,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  </div><div class="section-label">Aplicación y cuenta</div><div class="menu-group">
  <div class="menu-row account-info"><span class="menu-glyph">●</span><span class="menu-copy" id="menu-user">Mi cuenta</span><span id="online-pill" aria-label="Estado de conectividad"><span class="status-dot"></span><span id="online-label">En línea</span></span></div>
  <button class="menu-row" data-gs-appearance aria-haspopup="dialog"><span class="menu-glyph" aria-hidden="true">◐</span><span class="menu-copy">Apariencia</span><span class="menu-chevron">›</span></button>
+  <button class="menu-row" id="update-icon" type="button" aria-haspopup="dialog"><span class="menu-glyph" aria-hidden="true">↻</span><span class="menu-copy">Actualizar icono</span><span class="menu-chevron">›</span></button>
   <button class="menu-row" id="reload-app" type="button"><span class="menu-glyph">↻</span><span class="menu-copy">Actualizar aplicación</span><span class="menu-chevron">›</span></button>
  <a class="menu-row" href="./?modo=clasico" id="classic-link"><span class="menu-glyph">▤</span><span class="menu-copy">Vista clásica</span><span class="menu-chevron">›</span></a>
  <button class="menu-row" id="install-help" type="button"><span class="menu-glyph">↓</span><span class="menu-copy">Instalar aplicación</span><span class="menu-chevron">›</span></button>
@@ -199,6 +220,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 (() => {
 'use strict';
  const BUILD='2026.12.07.59';
+ const WEB_REVISION='72c';
 const base=new URL('./',location.href);
 const available={
  home:{path:'./gestark-inicio.html?v=2026120759',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},
@@ -361,7 +383,7 @@ function select(key,push=true){
  if(push)history.pushState({tab:key},'', '#'+key);
  beginMenuTransition(key);
 }
- function freeze(){if(quick.open)quick.close();clearMenuTransition();try{frames.home?.contentWindow?.GestarkNova?.clear();frames.home?.contentWindow?.GestarkHomeMotion?.clear()}catch(_){}signingOut=true;profile=null;window.__gestarkPendingPushUser=null;window.GestarkReadHub?.reset();directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');for(const p of Object.values(panes))p.style.visibility='hidden';}
+ function freeze(){if($('gs-icon-update').open)$('gs-icon-update').close();if(quick.open)quick.close();clearMenuTransition();try{frames.home?.contentWindow?.GestarkNova?.clear();frames.home?.contentWindow?.GestarkHomeMotion?.clear()}catch(_){}signingOut=true;profile=null;window.__gestarkPendingPushUser=null;window.GestarkReadHub?.reset();directoryFab.hidden=true;$('native-header').classList.remove('visible');$('native-tabs').classList.remove('visible');for(const p of Object.values(panes))p.style.visibility='hidden';}
 async function signOut(){
  if(signingOut)return;
  // No aparentar una salida exitosa cuando el iframe de Inicio se descargó de memoria.
@@ -483,7 +505,7 @@ function hasOpenWork(){if(hasOpenModalOrCamera())return true;for(const [key,f] o
 function pullStatus(text,show=true){$('pull-label').textContent=text;$('pull-status').hidden=!show;}
 async function refreshApp(manual=false){if(!profile||signingOut||checkingUpdate)return;if(!navigator.onLine){showToast('Sin conexión. No se recargó la aplicación.');return;}if(activeInputOrCamera()||hasOpenModalOrCamera()){showToast('Cierra el formulario o la cámara antes de actualizar.');return;}
  checkingUpdate=true;pullStatus('Comprobando actualizaciones…');
- try{const response=await fetch(new URL('gestark-version.json?actualizar='+Date.now(),base),{cache:'no-store'});if(!response.ok)throw Error('No se pudo consultar');const latest=await response.json();if(!/^\d{4}\.\d{2}\.\d{2}\.\d+$/.test(latest.version))throw Error('Versión inválida');const changed=latest.version!==BUILD;if(!profile||signingOut||hasOpenModalOrCamera()){showToast('Actualización detenida: hay un formulario abierto.');return;}
+ try{const response=await fetch(new URL('gestark-version.json?actualizar='+Date.now(),base),{cache:'no-store'});if(!response.ok)throw Error('No se pudo consultar');const latest=await response.json();if(!/^\d{4}\.\d{2}\.\d{2}\.\d+$/.test(latest.version))throw Error('Versión inválida');const changed=latest.version!==BUILD||(typeof latest.webRevision==='string'&&latest.webRevision!==WEB_REVISION);if(!profile||signingOut||hasOpenModalOrCamera()){showToast('Actualización detenida: hay un formulario abierto.');return;}
  if(!changed&&!manual){showToast('Ya tienes la última versión de Gestark.');return;}
  if(hasOpenWork()&&!manual){showToast('Hay trabajo abierto. Guarda tus cambios y actualiza desde Más.',4000);return;}
  if(hasOpenWork()&&!confirm('Hay formularios que se han utilizado. Confirma solo si ya guardaste todos tus cambios. ¿Actualizar Gestark?'))return;
@@ -535,6 +557,19 @@ $('back-more').addEventListener('click',()=>select('more'));
 bindPull(document,'shell');
 $('exit-account').addEventListener('click',()=>void signOut());
 $('reload-app').addEventListener('click',()=>void refreshApp(true));
+const iconDialog=$('gs-icon-update'),iconButton=$('update-icon');
+iconButton.addEventListener('click',()=>{
+ const apple=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ $('gs-icon-guide').textContent=apple
+ ?'El icono nuevo está disponible. iOS decide cuándo cambia el de la pantalla de inicio. Si sigue igual después de actualizar, guarda tus cambios y añade Gestark nuevamente desde Safari → Compartir → Agregar a pantalla de inicio. Comprueba primero que tengas acceso y tus registros estén guardados.'
+ :/Android/i.test(navigator.userAgent)
+ ?'Chrome comprobará el icono nuevo al abrir o actualizar Gestark. Si aparece una confirmación de cambio de icono, acéptala. Si aún ves el anterior, vuelve a comprobar más tarde.'
+ :'El navegador comprobará los recursos nuevos al actualizar. La renovación del icono instalado depende del sistema.';
+ iconDialog.showModal();
+});
+$('gs-icon-refresh').addEventListener('click',()=>{iconDialog.close();void refreshApp(true)});
+iconDialog.addEventListener('close',()=>iconButton.focus({preventScroll:true}));
+
 $('install-help').addEventListener('click',installHelp);
 window.addEventListener('online',setOnline);window.addEventListener('offline',setOnline);setOnline();
 window.addEventListener('popstate',()=>{if(profile){const key=parseHash();if(key!==active)select(key,false)}});

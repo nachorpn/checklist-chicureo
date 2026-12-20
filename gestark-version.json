@@ -9,5 +9,7 @@
   "clientsVersion": "2026.11.25.35",
   "directoryVersion": "2026.11.28.43",
   "safetyVersion": "2026.11.23.29",
-  "predictorVersion": "2026.11.28.41"
+  "predictorVersion": "2026.11.28.41",
+  "webRevision": "72c",
+  "iconRevision": "72c"
 }

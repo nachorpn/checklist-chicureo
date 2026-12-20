@@ -7,7 +7,7 @@ const dir='identidad/v72/';
 const manifest=JSON.parse(source('manifest.webmanifest'));
 assert.deepEqual([manifest.id,manifest.start_url,manifest.scope],['./','./gestark-app.html','./']);
 for(const icon of manifest.icons){
- assert.ok(icon.src.endsWith('?v=72b'));
+ assert.ok(icon.src.endsWith('?v=72c'));
  assert.ok(source('gestark-sw.js').includes("'"+icon.src+"'"));
  assert.equal(bytes(icon.src.split('?')[0]).readUInt32BE(16)+'',icon.sizes.split('x')[0]);
 }
