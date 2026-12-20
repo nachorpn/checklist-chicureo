@@ -17,7 +17,7 @@ const clean=value=>String(value||'').trim().replace(/\s+/g,' ');
 const fold=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-CL');
 const collator=new Intl.Collator('es-CL',{sensitivity:'base',numeric:true});
 let contacts=[],user=null,client=null,unsub=null,editingId=null,loaded=false,serverReady=false;
-let renderQueued=false;
+let renderQueued=false,pendingContact=null;
 function canDeleteContact(profile){return profile?.provider==='firebase'&&!!profile.uid&&profile.role==='admin'&&profile.username==='CIBC';}
 // Estado visual en memoria; no se modifica Firestore ni se guardan datos de factura localmente.
 const expandedInvoices=new Set();
@@ -55,6 +55,14 @@ function mobile(value){
  if(d.length===8)d='9'+d;
  if(!/^9[0-9]{8}$/.test(d))return null;
  return '+56 9 '+d.slice(1);
+}
+// No inferir dígitos al contactar: solo móviles completos y separadores conocidos.
+function contactDestination(value){
+ const raw=String(value||'').trim();
+ if(!/^[+0-9 ().-]+$/.test(raw))return null;
+ const match=raw.replace(/[ ().-]/g,'').match(/^(?:(?:\+56|0056|56))?(9\d{8})$/);
+ if(!match)return null;
+ return {digits:'56'+match[1],display:'+56 9 '+match[1].slice(1,5)+' '+match[1].slice(5)};
 }
 function phoneHint(message,valid=false){
  const field=$('phone'),hint=$('phone-hint');
@@ -135,6 +143,66 @@ function invoiceToggleState(row,open){
  const label=row.querySelector('.invoice-toggle-label');if(label)label.textContent=open?'Ocultar factura':'Ver factura';
  const badge=row.querySelector('.invoice-toggle');if(badge)badge.title=open?'Ocultar datos de facturación':'Mostrar datos de facturación';
 }
+function communicationIcon(kind){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+ for(const data of kind==='whatsapp'
+  ?['M21 11.7a9 9 0 0 1-9.2 9 9 9 0 0 1-4.1-1L3 21l1.3-4.5A9 9 0 1 1 21 11.7Z','M8.4 7.1c-.7.5-.8 1.3-.5 2.3.8 2.6 3.1 5 5.7 5.8 1 .3 1.8.2 2.3-.5l.4-.7-2.5-1.3-.7.8a6.6 6.6 0 0 1-3-3l.8-.7-1.3-2.5Z']
+  :['M7 3H4.5C3.7 3 3 3.7 3 4.5 3 13.6 10.4 21 19.5 21c.8 0 1.5-.7 1.5-1.5V17l-5-2-1.8 2a14 14 0 0 1-7.2-7.2L9 8Z']){
+  const path=document.createElementNS(ns,'path');path.setAttribute('d',data);svg.append(path);
+ }
+ return svg;
+}
+function phoneCell(c){
+ const cell=el('div','phone-cell cell'),destination=contactDestination(c.telefono);
+ cell.append(el('span','phone',c.telefono||'Sin teléfono'));
+ if(!destination)return cell;
+ const group=el('div','communication-actions');group.setAttribute('role','group');group.setAttribute('aria-label','Contactar a '+c.nombre);
+ for(const [kind,label] of [['whatsapp','WhatsApp'],['call','Llamar']]){
+  const b=el('button','communication-button');b.type='button';b.dataset.communicate=kind;b.dataset.contactId=c.id;
+  b.setAttribute('aria-label',label+' · '+c.nombre);b.setAttribute('aria-haspopup','dialog');b.title=label;
+  b.append(communicationIcon(kind),el('span','',label));group.append(b);
+ }
+ cell.append(group);return cell;
+}
+function requestCommunication(id,kind){
+ if(!user||!loaded||!['call','whatsapp'].includes(kind))return;
+ const c=contacts.find(x=>x.id===id),destination=c&&contactDestination(c.telefono);
+ if(!destination||$('communication-dialog').open)return;
+ const selection={id,kind,digits:destination.digits,name:c.nombre};pendingContact=selection;
+ const whatsapp=kind==='whatsapp';
+ t('communication-heading',whatsapp?'¿Abrir WhatsApp?':'¿Llamar a este contacto?');
+ t('communication-name',c.nombre);
+ t('communication-phone',destination.display);
+ t('communication-description',whatsapp?'Se abrirá el chat. No se enviará ningún mensaje automáticamente.':'Se abrirá el teléfono de tu dispositivo para realizar la llamada.');
+ t('communication-confirm',whatsapp?'Abrir WhatsApp':'Llamar');
+ t('communication-error','');
+ openDialog('communication-dialog');
+ $('communication-cancel').focus({preventScroll:true});
+ // Evita que un segundo toque accidental abra el destino al aparecer el diálogo.
+ $('communication-confirm').disabled=true;
+ setTimeout(()=>{if(pendingContact===selection&&$('communication-dialog').open)$('communication-confirm').disabled=false},400);
+}
+function clearCommunication(){
+ pendingContact=null;
+ t('communication-name','');t('communication-phone','');t('communication-error','');
+}
+function confirmCommunication(){
+ const pending=pendingContact;
+ if(!$('communication-dialog').open||!pending||$('communication-confirm').disabled)return;
+ const c=contacts.find(x=>x.id===pending.id),destination=c&&contactDestination(c.telefono);
+ // Revalidar el destinatario por si se cambió o eliminó durante la confirmación.
+ if(!user||!loaded||!destination||c.nombre!==pending.name||destination.digits!==pending.digits){
+  t('communication-error','El contacto cambió o ya no está disponible. Cancela y revisa su teléfono.');
+  return;
+ }
+ const a=el('a','');
+ a.href=pending.kind==='whatsapp'?'https://wa.me/'+destination.digits:'tel:+'+destination.digits;
+ if(pending.kind==='whatsapp'){a.target='_blank';a.rel='noopener noreferrer';}
+ // Solo el clic explícito del botón de confirmación puede abrir un destino externo.
+ pendingContact=null;closeDialog('communication-dialog');
+ a.hidden=true;document.body.append(a);a.click();a.remove();
+}
 function render(){
  renderQueued=false;
  const matches=matched();t('total',($('filter').value.trim()?matches.length+' de ':'')+contacts.length+' clientes');
@@ -150,7 +218,7 @@ function render(){
   nameStack.append(name);
   if(c.nombreAlternativo)nameStack.append(el('div','alternate-name','También: '+c.nombreAlternativo));
   row.append(nameStack,el('div','rut cell',c.rut));
-  const link=el('a','phone cell',c.telefono);link.href='tel:'+c.telefono.replace(/\s+/g,'');link.title='Llamar';row.append(link);
+  row.append(phoneCell(c));
   const badge=el(c.factura?'button':'div',c.factura?'tag is-invoice invoice-toggle':'tag',c.factura?undefined:'—');
   if(c.factura){
    badge.type='button';badge.dataset.invoiceToggle=c.id;badge.setAttribute('aria-controls','invoice-details-'+c.id);
@@ -385,6 +453,8 @@ function setup(){
  $('phone').addEventListener('change',()=>phoneChanged(false,true));
  $('phone').addEventListener('blur',()=>phoneChanged(false,true));
  $('list').addEventListener('click',ev=>{
+  const communication=ev.target.closest('[data-communicate]');
+  if(communication){requestCommunication(communication.dataset.contactId,communication.dataset.communicate);return;}
   const toggle=ev.target.closest('[data-invoice-toggle]');
   if(toggle){
    const id=toggle.dataset.invoiceToggle,row=toggle.closest('.entry');
@@ -395,13 +465,15 @@ function setup(){
   const edit=ev.target.closest('[data-edit]'),del=ev.target.closest('[data-delete]');
   if(edit)editContact(edit.dataset.edit);else if(del)void deleteContact(del.dataset.delete);
  });
+ $('communication-confirm').addEventListener('click',confirmCommunication);
+ $('communication-dialog').addEventListener('close',()=>{if(!$('communication-dialog').open)clearCommunication()});
  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeDialog(b.dataset.close)));
  $('select-all-fields').addEventListener('change',e=>{for(const c of $('export-fields').querySelectorAll('input'))c.checked=e.target.checked;syncSelectAll()});
  $('download').addEventListener('click',downloadExcel);
  document.addEventListener('gestark:ready',event=>{void init(event.detail)});
- document.addEventListener('gestark:sessionlost',()=>{unsub?.();unsub=null;user=null;contacts=[];expandedInvoices.clear();loaded=false;serverReady=false;queueRender();setStatus('Sesión finalizada.',true)});
+ document.addEventListener('gestark:sessionlost',()=>{unsub?.();unsub=null;user=null;contacts=[];expandedInvoices.clear();clearCommunication();if($('communication-dialog').open)closeDialog('communication-dialog');loaded=false;serverReady=false;queueRender();setStatus('Sesión finalizada.',true)});
  // Conservar el listener al suspender el documento mediante BFCache.
- window.addEventListener('pagehide',event=>{if(!event.persisted){unsub?.();unsub=null;}});
+ window.addEventListener('pagehide',event=>{clearCommunication();if($('communication-dialog').open)closeDialog('communication-dialog');if(!event.persisted){unsub?.();unsub=null;}});
  window.addEventListener('online',()=>{if(client&&!serverReady)setStatus('Recuperando la conexión…',false)});
  const existing=window.GestarkAuth?.getUser?.();if(existing)void init(existing);
  render();

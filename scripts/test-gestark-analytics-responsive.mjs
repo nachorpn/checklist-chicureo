@@ -1,4 +1,6 @@
 import './test-gestark-apariencia-browser.mjs';
+import "./test-gestark-directorio-browser.mjs";
+
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
 import { createServer } from 'node:http';

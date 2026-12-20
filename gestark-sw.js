@@ -2,11 +2,11 @@
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
 const VERSION='2026.12.07.59';
-const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71b-gs72c';
+const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71b-gs72d';
 const CORE=[
  './gestark-clientes-cloud.js?v=71a','./gestark-admin-v61.js?v=71a','./mis-viajes/app.js?v=71a','./entregas-clientes.js?v=71a',
 
- './gestark-pwa.js?v=71a','./gestark-clientes-ui.js?v=71a','./directorio-clientes.js?v=71a',
+ './gestark-pwa.js?v=71a','./gestark-clientes-ui.js?v=71a','./directorio-clientes.js?v=72d',
  './gestark-apertura.css?v=70a','./gestark-auth.js?v=72b','./gestark-gestiones/icons/oficina-v2/Gestark-Oficina.svg',
  './cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=20261209592a','./gestark-cobranza.js?v=71a',
  './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
@@ -29,6 +29,7 @@ const canonical=url=>{const key=new URL(url.origin+url.pathname);if(url.searchPa
 // No activar una versión incompleta: conservar el trabajador anterior hasta
 // que la pantalla principal y los scripts críticos estén disponibles.
 const ESSENTIAL=new Set([
+ './directorio-clientes.html','./directorio-clientes.js?v=72d',
  './identidad/v72/gestark.svg?v=72b','./identidad/v72/apertura.svg?v=72b','./identidad/v72/compacto.svg?v=72b',
  './icon-192.png?v=72c','./icon-512.png?v=72c','./icon-maskable-512.png?v=72c','./apple-touch-icon.png?v=72c','./manifest.webmanifest?v=72c',
  './gestark-apariencia.js?v=71a','./gestark-apariencia.css?v=71a','./gestark-jornada.js?v=71a','./gestark-jornada.css?v=71b',
@@ -41,7 +42,10 @@ self.addEventListener('install',event=>{
   const shell=await cache.match(new URL('gestark-app.html',BASE).href);
   const home=await cache.match(new URL('gestark-inicio.html?v=2026120759',BASE).href);
   const html=shell&&await shell.text(),inicio=home&&await home.text();
-  if(!html?.includes("const BUILD='"+VERSION+"'")||!inicio?.includes('data-gestark-home="'+VERSION+'"')||!html.includes('identidad/v72/compacto.svg?v=72b')||!inicio.includes('identidad/v72/apertura.svg?v=72b')||!html.includes("const WEB_REVISION='72c'")||!inicio.includes('data-home-action="directorio"')||!inicio.includes('class="gs37-tool" id="go-home-sale"'))throw Error('Gestark: versión de Inicio y contenedor no coinciden');
+  if(!html?.includes("const BUILD='"+VERSION+"'")||!inicio?.includes('data-gestark-home="'+VERSION+'"')||!html.includes('identidad/v72/compacto.svg?v=72b')||!inicio.includes('identidad/v72/apertura.svg?v=72b')||!html.includes("const WEB_REVISION='72d'")||!inicio.includes('data-home-action="directorio"')||!inicio.includes('class="gs37-tool" id="go-home-sale"'))throw Error('Gestark: versión de Inicio y contenedor no coinciden');
+  const directory=await cache.match(new URL('directorio-clientes.html',BASE).href);
+  const directoryScript=await cache.match(new URL('directorio-clientes.js?v=72d',BASE).href);
+  if(!(await directory?.text())?.includes('directorio-clientes.js?v=72d')||!(await directoryScript?.text())?.includes('function confirmCommunication()'))throw Error('Gestark: versión del Directorio incompleta.');
   await Promise.allSettled(CORE.filter(path=>!ESSENTIAL.has(path)).map(load));
   await self.skipWaiting();
  })());
