@@ -29,7 +29,7 @@ for(const file of ['gestark-app.html','gestark-inicio.html','gestark-gestiones/o
  for(const m of read(file).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))if(m[1].trim())new Function(m[1]);
 }
 for(const file of ['gestark-gestiones/sync-v16-noah.js','gestark-operations-v38-noah.js','gestark-sw.js'])new Function(read(file));
-assert.ok(read('gestark-sw.js').includes("nova64a-motion65b'"));
+assert.ok(read('gestark-sw.js').includes("nova64a-motion65b"));
 assert.ok(read('gestark-sw.js').includes('./nova/nova-v111.js?v=20261212v64a'));
 assert.ok(read('gestark-inicio.html').includes('./nova/gestark-nova-v64.js?v=20261212v65a'));
 assert.ok(read('gestark-gestiones/oficina.html').includes('../nova/gestark-nova-v64.js?v=20261212v64a'));

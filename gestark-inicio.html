@@ -147,6 +147,11 @@ body.cobro-modal-open{overflow:hidden}
 </script>
 <div id="gestark-native-error" hidden style="padding:24px">No se pudo cargar el acceso. <button type="button" onclick="location.reload()">Reintentar</button></div>
 <script>
+// También cubre la espera de scripts anteriores a la inicialización de Firebase.
+setTimeout(()=>{
+ const error=document.getElementById('gestark-native-error');
+ if(error&&!document.documentElement.classList.contains('gestark-unlocked')&&!document.getElementById('gestark-login'))error.hidden=false;
+},16000);
 document.addEventListener('gestark:ready',()=>{setTimeout(()=>{if(document.getElementById('gs37-home').inert)document.getElementById('gs-home-retry').hidden=false},1800)});
 </script>
 <script src="./nova/nova-v111.js?v=20261212v65a"></script>

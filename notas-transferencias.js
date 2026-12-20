@@ -23,6 +23,12 @@ function dateStr(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m
 function toast(msg,error=false){const e=$('feedback');if(!e)return;e.textContent=msg;e.classList.toggle('error',error);clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>{e.textContent='';e.classList.remove('error')},5500)}
 function errorText(e){return ({'permission-denied':'Firebase rechazó el permiso. Comprueba que ingresaste con una cuenta autorizada.','unavailable':'No se pudo comunicar con Firebase. Comprueba la conexión e inténtalo nuevamente.','failed-precondition':'No se puede completar la operación. Revisa la conexión y vuelve a intentarlo.','resource-exhausted':'Se alcanzó un límite de Firebase. Inténtalo más tarde.'})[e?.code]||e?.message||'No se pudo completar la operación.'}
 function notice(text,kind=''){let e=$('gestark-cloud-status');if(!e){e=el('span','gestark-cloud-status');e.id='gestark-cloud-status';const hdr=document.querySelector('header.hero')||document.querySelector('.hero');(hdr||document.body).append(e);const css=el('style');css.textContent='.gestark-cloud-status{display:inline-flex;align-items:center;margin-top:9px;padding:6px 10px;border-radius:99px;background:#e9f7ef;color:#126143;font:700 11px system-ui,sans-serif}.gestark-cloud-status.warn{background:#fff1d8;color:#764a14}.gestark-cloud-status.err{background:#fee5e4;color:#972b30}.entry-actions .edit-transfer{background:#eaf5ef;color:#1b6c4e}.data-note{font-weight:600}.gestark-cloud-modal{border:1px solid #d6e6db;border-radius:17px;max-width:420px;width:min(420px,calc(100vw - 30px));padding:20px;background:white;color:#203c31;box-shadow:0 22px 65px #0005}.gestark-cloud-modal::backdrop{background:#0a251baf}.gestark-cloud-modal h2{margin:0 0 12px}.gestark-cloud-modal label{display:block;font-size:12px;font-weight:750;margin:10px 0 5px}.gestark-cloud-modal input,.gestark-cloud-modal select{width:100%;min-height:42px;padding:8px 11px;background:#fff;color:#1b4132;border:1px solid #c7dcd0;border-radius:9px;font-size:16px}.gestark-cloud-modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.gestark-cloud-modal button{min-height:42px;border-radius:9px;padding:9px 13px;font-weight:750;background:#eaf4ed;border:1px solid #bdd7c6;color:#1b6748}.gestark-cloud-modal button[type=submit]{background:#15704e;color:white}.gestark-cloud-modal button:disabled{opacity:.5}';document.head.append(css)}e.className='gestark-cloud-status'+(kind?' '+kind:'');e.textContent=text}
+function readPaymentQueue(){
+ const raw=localStorage.getItem(QUEUE_KEY);
+ const q=raw===null?[]:JSON.parse(raw);
+ if(!Array.isArray(q))throw Error('No se pudo validar la cola de cobros.');
+ return q;
+}
 function loadQueue(){try{const q=JSON.parse(localStorage.getItem(QUEUE_KEY)||'[]');return Array.isArray(q)?q.filter(x=>x&&typeof x.id==='string'&&['cash','transfer'].includes(x.method)&&typeof x.of==='string'&&/^\d{9}$/.test(x.of)&&Number.isSafeInteger(x.amount)&&x.amount>0):[]}catch{return []}}
 function currentCash(){return state.queue.filter(x=>x.method==='cash')}
 function bankGroups(){const group=new Map();for(const x of state.items){const key=nameKey(x.client);if(!key)continue;const g=group.get(key);if(g){g.amount+=Number(x.amount)||0;g.items.push(x)}else group.set(key,{name:x.client,amount:Number(x.amount)||0,items:[x]})}return [...group.values()]}
@@ -30,46 +36,109 @@ function groupStatus(g){return g.items.length>0&&g.items.every(x=>x.status==='si
 function requireOnline(){if(!state.connected||!state.db||!state.user||!state.profile||!activeSession())throw Error('La sesión Firebase no está conectada.');if(!state.online)throw Error('Esperando conexión con Firebase. No se hicieron cambios.')}
 function makeDocData(info){return {client:info.client,amount:info.amount,status:'no',source:info.source||'manual',sourceKey:info.sourceKey||'',of:info.of||'',date:info.date||today(),createdBy:state.user.uid,createdByUsername:state.profile.username,createdAt:state.fs.serverTimestamp(),updatedBy:state.user.uid,updatedAt:state.fs.serverTimestamp(),schemaVersion:1}}
 async function manualDocId(client){const raw=new TextEncoder().encode(nameKey(client));const hash=await crypto.subtle.digest('SHA-256',raw);return 'manual_'+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('').slice(0,40)}
-async function addManual(client,amount){requireOnline();const fs=state.fs,match=state.items.find(x=>x.source==='manual'&&nameKey(x.client)===nameKey(client)),ref=fs.doc(state.db,COLLECTION,match?.id||await manualDocId(client));await fs.runTransaction(state.db,async tx=>{const snap=await tx.get(ref);if(!snap.exists()){tx.set(ref,makeDocData({client,amount}));return}const prev=snap.data();if(prev.source!=='manual')throw Error('El registro ya existe con otro origen.');if(nameKey(prev.client)!==nameKey(client))throw Error('El cliente del registro cambió. Revisa el listado.');if(prev.amount+amount>999999999)throw Error('La suma supera el máximo permitido.');tx.update(ref,{amount:prev.amount+amount,updatedBy:state.user.uid,updatedAt:fs.serverTimestamp()})});return ref.id}
-async function updateRecord(id,fields){requireOnline();await state.fs.updateDoc(state.fs.doc(state.db,COLLECTION,id),{...fields,updatedBy:state.user.uid,updatedAt:state.fs.serverTimestamp()})}
-async function deleteRecord(id){if((state.user?.deniedPermissions||[]).includes('pagosEliminar'))throw Error('No tienes permiso para eliminar transferencias.');requireOnline();await state.fs.deleteDoc(state.fs.doc(state.db,COLLECTION,id))}
+async function addManual(client,amount){requireOnline();const fs=state.fs,match=state.items.find(x=>x.source==='manual'&&nameKey(x.client)===nameKey(client)),ref=fs.doc(state.db,COLLECTION,match?.id||await manualDocId(client));await fs.runTransaction(state.db,async tx=>{const snap=await tx.get(ref);if(!snap.exists()){checkPayment('pagosCrear');tx.set(ref,makeDocData({client,amount}));return}checkPayment('pagosEditar');const prev=snap.data();if(prev.source!=='manual')throw Error('El registro ya existe con otro origen.');if(nameKey(prev.client)!==nameKey(client))throw Error('El cliente del registro cambió. Revisa el listado.');if(prev.amount+amount>999999999)throw Error('La suma supera el máximo permitido.');tx.update(ref,{amount:prev.amount+amount,updatedBy:state.user.uid,updatedAt:fs.serverTimestamp()})});return ref.id}
+function paymentDenied(key){return (state.profile?.deniedPermissions||[]).includes(key)}
+function checkPayment(action){
+ if(!activeSession())throw Error('Sesión finalizada.');
+ if(paymentDenied(action))throw Error('Tu perfil no permite esta operación.');
+}
+function samePayment(record,current){
+ const keys=['client','amount','status','source','sourceKey','of','date','createdBy','updatedBy'];
+ return !!current&&keys.every(k=>record[k]===current[k])&&['createdAt','updatedAt'].every(k=>{
+  const a=record[k],b=current[k];
+  return !!a&&!!b&&Number.isInteger(a.seconds)&&Number.isInteger(a.nanoseconds)&&a.seconds===b.seconds&&a.nanoseconds===b.nanoseconds;
+ });
+}
+async function commitReviewed(records,fields){
+ const action=fields?'pagosEditar':'pagosEliminar';
+ checkPayment(action);
+ const fs=state.fs,uid=state.user.uid;
+ const refs=records.map(r=>fs.doc(state.db,COLLECTION,r.id));
+ await fs.runTransaction(state.db,async tx=>{
+  checkPayment(action);
+  const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
+  checkPayment(action);
+  if(state.user.uid!==uid||docs.some((doc,i)=>!doc.exists()||!samePayment(records[i],doc.data())))
+   throw Error('La lista cambió en otro dispositivo. Revisa los registros antes de continuar.');
+  for(const ref of refs){
+   if(fields)tx.update(ref,{...fields,updatedBy:uid,updatedAt:fs.serverTimestamp()});
+   else tx.delete(ref);
+  }
+ });
+}
+async function updateRecord(record,fields){requireOnline();await commitReviewed([record],fields)}
+async function deleteRecord(record){requireOnline();await commitReviewed([record])}
 function copyExcelText(){return bankGroups().map(g=>g.name.replace(/[\t\r\n]+/g,' ').replace(/^([=+\-@])/,'\'$1')+'\t'+String(g.amount)+'\t'+groupStatus(g)).join('\n')}
 function whatsappText(){const a=['*Transferencias pendientes*',''];for(const g of bankGroups())a.push('• '+g.name+' — '+currency(g.amount));a.push('','Registros: '+bankGroups().length);return a.join('\n')}
 async function copy(text){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);return true}catch{}}const a=el('textarea');a.value=text;a.style.cssText='position:fixed;left:-9999px';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
 function appendRow(root,name,amount,meta,actions=[],bank=false,record=null){const li=el('li','entry');const row=el('div','entry-row'),info=el('div','entry-info');info.append(el('div','entry-name',name),el('div','entry-meta',meta));row.append(info,el('span','entry-amount',currency(amount)));
- if(bank&&record){const label=el('label','bank-confirm-label');label.append(el('span','bank-confirm-text','¿Transfirió?'));const sel=el('select','bank-confirm-select');sel.setAttribute('aria-label','¿Transfirió? '+record.client);for(const [val,name] of [['no','No'],['si','Sí']]){const o=el('option','',name);o.value=val;sel.append(o)}sel.value=record.status==='si'?'si':'no';sel.disabled=!state.online||state.busy;sel.addEventListener('change',async()=>{const next=sel.value;sel.disabled=true;try{await updateRecord(record.id,{status:next});toast('Estado sincronizado ✓')}catch(e){sel.value=record.status;toast(errorText(e),true)}finally{sel.disabled=!state.online||state.busy}});label.append(sel);row.append(label)}
+ if(bank&&record){const label=el('label','bank-confirm-label');label.append(el('span','bank-confirm-text','¿Transfirió?'));const sel=el('select','bank-confirm-select');sel.setAttribute('aria-label','¿Transfirió? '+record.client);for(const [val,name] of [['no','No'],['si','Sí']]){const o=el('option','',name);o.value=val;sel.append(o)}sel.value=record.status==='si'?'si':'no';sel.disabled=!state.online||paymentDenied('pagosEditar');sel.addEventListener('change',async()=>{const next=sel.value;sel.disabled=true;try{await updateRecord(record,{status:next});toast('Estado sincronizado ✓')}catch(e){sel.value=record.status;toast(errorText(e),true)}finally{sel.disabled=!state.online||paymentDenied('pagosEditar')}});label.append(sel);row.append(label)}
  li.append(row);if(actions.length){const b=el('div','entry-actions');for(const x of actions)b.append(x);li.append(b)}root.append(li);return li}
-function recordActions(record){const edit=el('button','micro edit-transfer','Editar');edit.type='button';edit.disabled=!state.online||(state.user?.deniedPermissions||[]).includes('pagosEditar');edit.addEventListener('click',()=>openEditor(record));const plus=el('button','micro','+ Sumar monto');plus.type='button';plus.disabled=!state.online||(state.user?.deniedPermissions||[]).includes('pagosEditar');const remove=el('button','micro danger','Eliminar');remove.type='button';remove.disabled=!state.online||(state.user?.deniedPermissions||[]).includes('pagosEliminar');
+function recordActions(record){const edit=el('button','micro edit-transfer','Editar');edit.type='button';edit.disabled=!state.online||(state.profile?.deniedPermissions||[]).includes('pagosEditar');edit.addEventListener('click',()=>openEditor(record));const plus=el('button','micro','+ Sumar monto');plus.type='button';plus.disabled=!state.online||(state.profile?.deniedPermissions||[]).includes('pagosEditar');const remove=el('button','micro danger','Eliminar');remove.type='button';remove.disabled=!state.online||(state.profile?.deniedPermissions||[]).includes('pagosEliminar');
  const form=el('form','add-form');form.hidden=true;const inp=el('input');inp.inputMode='numeric';inp.maxLength=12;inp.required=true;inp.placeholder='Monto adicional';const ok=el('button','micro','Sumar');ok.type='submit';const cancel=el('button','micro','Cancelar');cancel.type='button';form.append(inp,ok,cancel);plus.addEventListener('click',()=>{form.hidden=!form.hidden;if(!form.hidden)inp.focus()});cancel.addEventListener('click',()=>{form.hidden=true;inp.value='' });form.addEventListener('submit',e=>{e.preventDefault();void sumAndShare(record,inp,ok)});
- remove.addEventListener('click',async()=>{if(!confirm(`¿Eliminar definitivamente la transferencia de ${record.client} por ${currency(record.amount)}? Se borrará en todos los dispositivos.`))return;remove.disabled=true;try{await deleteRecord(record.id);toast('Transferencia eliminada en Firebase ✓')}catch(e){toast(errorText(e),true)}finally{remove.disabled=false}});
+ remove.addEventListener('click',async()=>{if(!confirm(`¿Eliminar definitivamente la transferencia de ${record.client} por ${currency(record.amount)}? Se borrará en todos los dispositivos.`))return;remove.disabled=true;try{await deleteRecord(record);toast('Transferencia eliminada en Firebase ✓')}catch(e){toast(errorText(e),true)}finally{remove.disabled=false}});
  const resend=el('button','micro');resend.type='button';resend.title='Reenviar total por WhatsApp Business';resend.setAttribute('aria-label','Reenviar total por WhatsApp Business a '+record.client);resend.disabled=!state.online||record.status!=='no';resend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.4 7.9L3 21l1.6-4.6A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/></svg>';resend.addEventListener('click',()=>void resendTransfer(record,resend));
  return {actions:[edit,plus,resend,remove],form}
 }
 function editor(){if(state.modal)return state.modal;const dlg=el('dialog','gestark-cloud-modal');dlg.id='gestark-cloud-edit';dlg.innerHTML='<h2>Editar transferencia</h2><form id="gestark-cloud-edit-form"><label for="gestark-edit-name">Nombre del cliente</label><input id="gestark-edit-name" required maxlength="80"><label for="gestark-edit-amount">Monto ($)</label><input id="gestark-edit-amount" inputmode="numeric" required maxlength="12"><label for="gestark-edit-date">Fecha</label><input id="gestark-edit-date" type="date" required><label for="gestark-edit-status">¿Transfirió?</label><select id="gestark-edit-status"><option value="no">No</option><option value="si">Sí</option></select><p id="gestark-edit-error" style="color:#a42e36;font-size:12px" role="alert"></p><div class="actions"><button type="button" id="gestark-edit-cancel">Cancelar</button><button type="submit" id="gestark-edit-submit">Guardar cambios</button></div></form>';document.body.append(dlg);dlg.querySelector('#gestark-edit-cancel').onclick=()=>dlg.close();state.modal=dlg;return dlg}
-function openEditor(record){if(state.busy||!state.online)return;const dlg=editor();dlg.querySelector('#gestark-edit-name').value=record.client;dlg.querySelector('#gestark-edit-amount').value=String(record.amount);dlg.querySelector('#gestark-edit-date').value=record.date||today();dlg.querySelector('#gestark-edit-status').value=record.status==='si'?'si':'no';dlg.querySelector('#gestark-edit-error').textContent='';const form=dlg.querySelector('form');form.onsubmit=async e=>{e.preventDefault();const name=clean(dlg.querySelector('#gestark-edit-name').value),amount=amountParse(dlg.querySelector('#gestark-edit-amount').value),date=dlg.querySelector('#gestark-edit-date').value,status=dlg.querySelector('#gestark-edit-status').value;if(!name||name.length>80||amount===null||!/^(\d{4})-(\d{2})-(\d{2})$/.test(date)){dlg.querySelector('#gestark-edit-error').textContent='Revisa el cliente, monto y fecha.';return}const btn=dlg.querySelector('#gestark-edit-submit');btn.disabled=true;try{await updateRecord(record.id,{client:name,amount,date,status});dlg.close();toast('Cambios guardados y sincronizados ✓')}catch(err){dlg.querySelector('#gestark-edit-error').textContent=errorText(err)}finally{btn.disabled=false}};dlg.showModal()}
-function render(){const entries=$('entries'),bank=state.items;entries.replaceChildren();$('record-count').textContent=bankGroups().length+' '+(bankGroups().length===1?'cliente':'clientes');$('empty').hidden=bank.length>0;
- for(const r of bank){const info=r.source==='import_contingency'?'Contingente · O.F. '+r.of:r.source==='import_manual'?'Anterior · '+dateStr(r.date):'Firebase · '+dateStr(r.date);const {actions,form}=recordActions(r);const li=appendRow(entries,r.client,r.amount,info,actions,true,r);li.append(form)}
+function openEditor(record){if(state.busy||!state.online||paymentDenied('pagosEditar'))return;const dlg=editor();if(dlg.querySelector('#gestark-edit-submit').disabled)return;dlg.querySelector('#gestark-edit-name').value=record.client;dlg.querySelector('#gestark-edit-amount').value=String(record.amount);dlg.querySelector('#gestark-edit-date').value=record.date||today();dlg.querySelector('#gestark-edit-status').value=record.status==='si'?'si':'no';dlg.querySelector('#gestark-edit-error').textContent='';const form=dlg.querySelector('form');form.onsubmit=async e=>{e.preventDefault();if(dlg.querySelector('#gestark-edit-submit').disabled)return;const name=clean(dlg.querySelector('#gestark-edit-name').value),amount=amountParse(dlg.querySelector('#gestark-edit-amount').value),date=dlg.querySelector('#gestark-edit-date').value,status=dlg.querySelector('#gestark-edit-status').value;if(!name||name.length>80||amount===null||!/^(\d{4})-(\d{2})-(\d{2})$/.test(date)){dlg.querySelector('#gestark-edit-error').textContent='Revisa el cliente, monto y fecha.';return}const btn=dlg.querySelector('#gestark-edit-submit');btn.disabled=true;try{await updateRecord(record,{client:name,amount,date,status});dlg.close();toast('Cambios guardados y sincronizados ✓')}catch(err){dlg.querySelector('#gestark-edit-error').textContent=errorText(err)}finally{btn.disabled=false}};dlg.showModal()}
+function render(){const entries=$('entries'),bank=state.items,groups=bankGroups().length;
+ const draft=new Map();
+ for(const field of entries.querySelectorAll('form.add-form:not([hidden]) input')){
+  const row=field.closest('li');
+  if(row)draft.set(row.dataset.payment,{value:field.value,focused:document.activeElement===field,client:row.querySelector('.entry-name')?.textContent});
+ }
+ entries.replaceChildren();$('record-count').textContent=groups+' '+(groups===1?'cliente':'clientes');$('empty').hidden=bank.length>0;
+ for(const r of bank){const info=r.source==='import_contingency'?'Contingente · O.F. '+r.of:r.source==='import_manual'?'Anterior · '+dateStr(r.date):'Firebase · '+dateStr(r.date);const {actions,form}=recordActions(r);const li=appendRow(entries,r.client,r.amount,info,actions,true,r);li.dataset.payment=r.id;li.append(form);
+ const prior=draft.get(r.id);
+ if(prior&&prior.client===r.client&&!paymentDenied('pagosEditar')){
+  form.hidden=false;const input=form.querySelector('input');input.value=prior.value;
+  if(prior.focused)input.focus({preventScroll:true});
+ }
+ }
  for(const id of ['copy-excel','send-wa','copy-open-excel-online'])$(id).disabled=bank.length===0||!state.online;
- $('bank-clear-zone').hidden=bank.length===0;const cash=currentCash();$('cash-count').textContent=cash.length+' '+(cash.length===1?'cobro':'cobros');$('cash-entries').replaceChildren();$('cash-empty').hidden=cash.length>0;$('clear-auto-cash').hidden=!cash.length;for(const x of [...cash].reverse())appendRow($('cash-entries'),x.payer,x.amount,'O.F. '+x.of+' · '+(x.user||'Gestark')+' · efectivo recibido');
+ $('bank-clear-zone').hidden=bank.length===0||paymentDenied('pagosEliminar');$('clear-bank').disabled=!state.online||state.busy;const cash=currentCash();$('cash-count').textContent=cash.length+' '+(cash.length===1?'cobro':'cobros');$('cash-entries').replaceChildren();$('cash-empty').hidden=cash.length>0;$('clear-auto-cash').hidden=!cash.length;for(const x of [...cash].reverse())appendRow($('cash-entries'),x.payer,x.amount,'O.F. '+x.of+' · '+(x.user||'Gestark')+' · efectivo recibido');
  const note=document.querySelector('.data-note');if(note)note.textContent='Transferencias sincronizadas con Firebase. El efectivo permanece en este dispositivo. Verifica los comprobantes de pago.';
 }
-function updateQueueView(){state.queue=loadQueue();render()}
+function updateQueueView(){
+ const next=loadQueue();
+ if(JSON.stringify(next)===JSON.stringify(state.queue))return;
+ state.queue=next;render();
+}
 // Al registrar una entrega contingente con pago por transferencia, sincronizarla una sola vez.
 // La cola local se retira SÓLO después del commit confirmado por Firestore.
 let contingencyRetryAfter=0;
-async function syncContingencyQueue(){if(state.syncingQueue||!state.connected||!state.online||!activeSession()||Date.now()<contingencyRetryAfter)return;const pending=loadQueue().filter(x=>x.method==='transfer');if(!pending.length)return;state.syncingQueue=true;let done=0;
- try{for(const item of pending){if(!state.online||!activeSession())break;const client=clean(item.payer),amount=item.amount;if(!client||client.length>80||!Number.isSafeInteger(amount)||amount<=0||amount>999999999)continue;const id='cont_'+item.of,ref=state.fs.doc(state.db,COLLECTION,id);try{await state.fs.runTransaction(state.db,async tx=>{const old=await tx.get(ref);if(!old.exists())tx.set(ref,makeDocData({client,amount,source:'import_contingency',sourceKey:item.of,of:item.of,date:today()}))});
+async function syncContingencyQueue(){if(paymentDenied('pagosCrear')||state.syncingQueue||!state.connected||!state.online||!activeSession()||Date.now()<contingencyRetryAfter)return;const pending=loadQueue().filter(x=>x.method==='transfer');if(!pending.length)return;state.syncingQueue=true;let done=0;
+ try{for(const item of pending){if(!state.online||!activeSession())break;const client=clean(item.payer),amount=item.amount;if(!client||client.length>80||!Number.isSafeInteger(amount)||amount<=0||amount>999999999){toast('Cobro O.F. '+item.of+' pendiente. Revisa nombre y monto.',true);continue;}const id='cont_'+item.of,ref=state.fs.doc(state.db,COLLECTION,id);try{await state.fs.runTransaction(state.db,async tx=>{const old=await tx.get(ref);checkPayment('pagosCrear');
+ if(old.exists()){
+  const saved=old.data();
+  if(saved.source!=='import_contingency'||saved.of!==item.of||saved.sourceKey!==item.of||saved.amount!==amount||clean(saved.client)!==client)
+   throw Error('La transferencia guardada difiere del cobro local. Revisa la O.F. antes de continuar.');
+ }else tx.set(ref,makeDocData({client,amount,source:'import_contingency',sourceKey:item.of,of:item.of,date:today()}))});
  // Eliminar exclusivamente esta entrada de transferencia; no tocar el efectivo.
- const current=loadQueue();const next=current.filter(q=>!(q.method==='transfer'&&q.of===item.of&&q.id===item.id));localStorage.setItem(QUEUE_KEY,JSON.stringify(next));state.queue=next;done++;
- }catch(e){contingencyRetryAfter=Date.now()+30000;toast('Cobro O.F. '+item.of+' pendiente de sincronización. '+errorText(e),true);break}}
- if(done)toast(done+' cobro(s) contingente(s) sincronizado(s) con Firebase ✓');
+ if(!activeSession())break;
+ const current=readPaymentQueue();
+ const index=current.findIndex(q=>q?.method==='transfer'&&q.of===item.of&&q.id===item.id&&q.amount===amount&&clean(q.payer)===client);
+ if(index<0)continue;
+ current.splice(index,1);localStorage.setItem(QUEUE_KEY,JSON.stringify(current));done++;
+ }catch(e){contingencyRetryAfter=Date.now()+30000;toast('Cobro O.F. '+item.of+' pendiente de sincronización. '+errorText(e),true);if(e?.code||!activeSession())break}}
+ if(done&&Date.now()>=contingencyRetryAfter)toast(done+' cobro(s) contingente(s) sincronizado(s) con Firebase ✓');
  }finally{state.syncingQueue=false;updateQueueView()}}
-async function clearBankData(){if((state.user?.deniedPermissions||[]).includes('pagosEliminar'))throw Error('No tienes permiso para eliminar transferencias.');requireOnline();const fs=state.fs;const rows=await fs.getDocsFromServer(fs.collection(state.db,COLLECTION));let done=0;const docs=rows.docs;for(let i=0;i<docs.length;i+=400){if(!activeSession())throw Error('La sesión Firebase ha finalizado.');const batch=fs.writeBatch(state.db);for(const d of docs.slice(i,i+400))batch.delete(d.ref);await batch.commit();done+=Math.min(400,docs.length-i)}return done}
+async function clearBankData(reviewed,progress){
+ requireOnline();
+ if(!reviewed.length)throw Error('Sin registros para eliminar.');
+ for(let i=0;i<reviewed.length;i+=400){
+  const chunk=reviewed.slice(i,i+400);
+  await commitReviewed(chunk);
+  progress.done+=chunk.length;
+ }
+ return progress.done;
+}
 async function loadConfig(){if(window.GestarkFirebaseConfig)return window.GestarkFirebaseConfig;return new Promise((resolve,reject)=>{const script=el('script');script.src='./gestark-firebase-config.js?v=2026.11.21.43';script.onload=()=>window.GestarkFirebaseConfig?resolve(window.GestarkFirebaseConfig):reject(Error('Falta la configuración Firebase.'));script.onerror=()=>reject(Error('No se pudo cargar gestark-firebase-config.js.'));document.head.append(script)})}
 async function initFirebase(identity){if(state.initialized||state.sessionClosed)return;state.initialized=true;notice('Conectando con Firebase…','warn');
  try{const cfg=await loadConfig();if(!cfg.enabled)throw Error('Firebase no está activado.');const [appLib,authLib,fs]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);const app=appLib.getApps().find(x=>x.name==='[DEFAULT]')||appLib.initializeApp(cfg);const auth=authLib.getAuth(app);state.auth=auth;state.fs=fs;state.db=fs.getFirestore(app);const u=await new Promise(resolve=>{let stop=()=>{};stop=authLib.onAuthStateChanged(auth,x=>{stop();resolve(x)},()=>resolve(null))});if(!u||u.uid!==identity.uid)throw Error('La cuenta Firebase y la sesión de Gestark no coinciden. Cierra la sesión y vuelve a entrar con Firebase.');state.user=u;if(!activeSession())throw Error('Sesión finalizada.');const membership=await fs.getDocFromServer(fs.doc(state.db,'authorized_users',u.uid));const p=membership.exists()?membership.data():null;if(!p||p.active!==true||p.username!==identity.username||!['admin','user'].includes(p.role))throw Error('Esta cuenta no está autorizada para usar Transferencias en Firebase.');if(!activeSession())throw Error('Sesión finalizada.');state.profile=p;state.connected=true;
  $('workspace').hidden=false;$('manual-panel').hidden=false;state.queue=loadQueue();render();notice('Conectando los registros…','warn');
- state.unsubscribe=fs.onSnapshot(fs.query(fs.collection(state.db,COLLECTION),fs.orderBy('createdAt','desc')),{includeMetadataChanges:true},snap=>{if(!activeSession())return;state.items=snap.docs.map(d=>({id:d.id,...d.data()}));state.online=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;render();notice(snap.metadata.hasPendingWrites?'Confirmando cambios…':snap.metadata.fromCache?'Datos en caché · sin confirmar':'Firebase sincronizado',state.online?'':'warn');if(state.online)void syncContingencyQueue()},e=>{if(!activeSession())return;state.online=false;notice('Error de Firebase','err');toast(errorText(e),true);render()});
+ state.unsubscribe=fs.onSnapshot(fs.query(fs.collection(state.db,COLLECTION),fs.orderBy('createdAt','desc')),{includeMetadataChanges:true},snap=>{if(!activeSession())return;state.items=snap.docs.map(d=>({...d.data(),id:d.id}));state.online=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;render();notice(snap.metadata.hasPendingWrites?'Confirmando cambios…':snap.metadata.fromCache?'Datos en caché · sin confirmar':'Firebase sincronizado',state.online?'':'warn');if(state.online)void syncContingencyQueue()},e=>{if(!activeSession())return;state.online=false;notice('Error de Firebase','err');toast(errorText(e),true);render()});
  }catch(e){state.initialized=false;notice('No conectado a Firebase','err');$('workspace').hidden=true;toast(errorText(e),true);showAccessMessage(errorText(e))}
 }
 function showAccessMessage(msg){let box=$('gestark-cloud-access-message');if(!box){box=el('div');box.id='gestark-cloud-access-message';box.style.cssText='max-width:750px;margin:15px auto;padding:15px;border:1px solid #dfc9a8;border-radius:12px;background:#fff7e8;color:#694c26;font:600 13px/1.6 system-ui,sans-serif';document.querySelector('header.hero')?.insertAdjacentElement('afterend',box)}box.textContent=msg}
@@ -91,14 +160,19 @@ function showTransferLink(draft,notice='Mensaje preparado. Abre WhatsApp para en
 async function shareConfirmedTransfer(tab,name,id,mode='initial',extra=null){const draft=await transferPaymentDraft(name,id,mode,extra);if(draft.group&&!confirm('Selecciona únicamente el grupo de '+name+' en WhatsApp. ¿Continuar?')){closeTransferTab(tab);return;}if(!activeSession()){closeTransferTab(tab);return;}const helper=window.GestarkWhatsApp;if(helper?.device()!=='desktop'&&helper?.openDirect){closeTransferTab(tab);const uid=state.user.uid;helper.openDirect(draft.url,true,()=>activeSession()&&state.user.uid===uid);return;}if(helper?.launch(tab,draft.url))return;closeTransferTab(tab);showTransferLink(draft);}
 async function registerAndShare(e){e.preventDefault();const name=clean($('client').value),amount=amountParse($('amount').value);if(!name||name.length>80||amount===null){toast('Ingresa un cliente y monto válidos.',true);return}if(state.busy)return;try{requireOnline()}catch(err){toast(errorText(err),true);return}
  state.busy=true;const button=$('note-form').querySelector('button[type=submit]');let tab=null,saved=false;try{button.disabled=true;tab=reserveTransferTab();const id=await addManual(name,amount);saved=true;$('client').value='';$('amount').value='';$('client').focus();toast('Transferencia guardada y sincronizada ✓');await shareConfirmedTransfer(tab,name,id);}
- catch(err){closeTransferTab(tab);toast(saved?'Transferencia guardada. No se abrió WhatsApp: '+errorText(err):errorText(err),true);}finally{state.busy=false;button.disabled=false;}
+ catch(err){closeTransferTab(tab);toast(saved?'Transferencia guardada. No se abrió WhatsApp: '+errorText(err):errorText(err),true);}finally{state.busy=false;button.disabled=false;$('clear-bank').disabled=!state.online;}
 }
 async function sumAndShare(record,inp,button){const n=amountParse(inp.value);if(!n){toast('Ingresa un monto válido.',true);return}if(state.busy)return;try{requireOnline()}catch(err){toast(errorText(err),true);return}
- state.busy=true;button.disabled=true;let tab=null,saved=false;try{tab=reserveTransferTab();const fs=state.fs,ref=fs.doc(state.db,COLLECTION,record.id);const committed=await fs.runTransaction(state.db,async tx=>{if(!activeSession())throw Error('Sesión finalizada.');const snap=await tx.get(ref);if(!snap.exists())throw Error('La transferencia ya no existe.');const prev=snap.data();if(nameKey(prev.client)!==nameKey(record.client))throw Error('El cliente cambió. Vuelve a abrir el registro.');if(!Number.isSafeInteger(prev.amount)||prev.amount<=0||prev.amount+n>999999999)throw Error('La suma supera el máximo permitido o el monto requiere revisión.');const amount=prev.amount+n;tx.update(ref,{amount,updatedBy:state.user.uid,updatedAt:fs.serverTimestamp()});return {amount,name:prev.client};});saved=true;inp.value='';toast('Monto sumado y sincronizado ✓');await shareConfirmedTransfer(tab,committed.name,record.id,'extra',{amount:n,committed:committed.amount});}
- catch(err){closeTransferTab(tab);toast(saved?'Monto guardado. No se abrió WhatsApp: '+errorText(err):errorText(err),true);}finally{state.busy=false;button.disabled=false;}
+ state.busy=true;button.disabled=true;let tab=null,saved=false;try{tab=reserveTransferTab();const fs=state.fs,ref=fs.doc(state.db,COLLECTION,record.id);const committed=await fs.runTransaction(state.db,async tx=>{if(!activeSession())throw Error('Sesión finalizada.');const snap=await tx.get(ref);if(!snap.exists())throw Error('La transferencia ya no existe.');const prev=snap.data();checkPayment('pagosEditar');if(nameKey(prev.client)!==nameKey(record.client))throw Error('El cliente cambió. Vuelve a abrir el registro.');if(!Number.isSafeInteger(prev.amount)||prev.amount<=0||prev.amount+n>999999999)throw Error('La suma supera el máximo permitido o el monto requiere revisión.');const amount=prev.amount+n;tx.update(ref,{amount,updatedBy:state.user.uid,updatedAt:fs.serverTimestamp()});return {amount,name:prev.client};});saved=true;inp.value='';
+ for(const row of $('entries').children)if(row.dataset.payment===record.id){
+  const input=row.querySelector('form.add-form input');
+  if(input&&amountParse(input.value)===n)input.value='';
+ }
+ toast('Monto sumado y sincronizado ✓');await shareConfirmedTransfer(tab,committed.name,record.id,'extra',{amount:n,committed:committed.amount});}
+ catch(err){closeTransferTab(tab);toast(saved?'Monto guardado. No se abrió WhatsApp: '+errorText(err):errorText(err),true);}finally{state.busy=false;button.disabled=false;$('clear-bank').disabled=!state.online;}
 }
 async function resendTransfer(record,button){if(state.busy)return;try{requireOnline()}catch(err){toast(errorText(err),true);return}
- state.busy=true;button.disabled=true;let tab=null;try{tab=reserveTransferTab();await shareConfirmedTransfer(tab,record.client,record.id,'resend');}catch(err){closeTransferTab(tab);toast('No se abrió WhatsApp: '+errorText(err),true);}finally{state.busy=false;button.disabled=record.status!=='no';}
+ state.busy=true;button.disabled=true;let tab=null;try{tab=reserveTransferTab();await shareConfirmedTransfer(tab,record.client,record.id,'resend');}catch(err){closeTransferTab(tab);toast('No se abrió WhatsApp: '+errorText(err),true);}finally{state.busy=false;button.disabled=record.status!=='no';$('clear-bank').disabled=!state.online;}
 }
 
 // Excel: mismo documento, sin cambiar la copia de datos ni permisos de OneDrive.
@@ -112,16 +186,39 @@ function excelTabLinks(tab,routes){const doc=tab.document;doc.title='Gestark · 
 async function copyAndOpenExcel(routes){if(!state.items.length||!state.online)return;const button=$('copy-open-excel-online');if(button.disabled)return;button.disabled=true;let tab=null,copied=false;try{const task=copy(copyExcelText());try{tab=window.open('about:blank','_blank');if(tab){tab.document.title='Gestark · Excel';tab.document.body.textContent='Copiando datos…';tab.opener=null;}}catch{}if(!await task){closeTransferTab(tab);toast('No se pudo copiar la lista.',true);return;}copied=true;if(!activeSession()){closeTransferTab(tab);return;}if(!tab||tab.closed){toast(routes.preferNative?'Datos copiados. Usa «Solo abrir Excel» o «Abrir en navegador».':'Datos copiados. Usa «Solo abrir Excel Online».');return;}if(routes.preferNative){excelTabLinks(tab,routes);toast('Datos copiados. Abriendo Excel…');}else{tab.location.replace(routes.web);toast('Copiado. Abriendo Excel Online…');}}catch(err){closeTransferTab(tab);toast(copied?'Datos copiados. Abre Excel desde el enlace disponible.':'No se pudo copiar la lista.',!copied);}finally{button.disabled=!state.items.length||!state.online||!activeSession();}}
 
 function initEvents(){
- document.addEventListener('gestark:sessionlost',()=>{state.sessionClosed=true;state.connected=false;state.online=false;state.unsubscribe?.();state.unsubscribe=null;state.items=[];if(state.modal?.open)state.modal.close();$('workspace').hidden=true;$('manual-panel').hidden=true;},{once:true});
+ document.addEventListener('gestark:sessionlost',()=>{state.sessionClosed=true;state.connected=false;state.online=false;state.unsubscribe?.();state.unsubscribe=null;state.items=[];if(state.modal?.open)state.modal.close();if($('clear-bank-dialog').open)$('clear-bank-dialog').close();$('workspace').hidden=true;$('manual-panel').hidden=true;},{once:true});
  $('note-form').addEventListener('submit',registerAndShare);
  $('copy-excel').addEventListener('click',async()=>{const groups=bankGroups();if(!groups.length)return;const ok=await copy(copyExcelText());toast(ok?'Copiados '+groups.length+' cliente(s): Nombre · Monto · Sí/No':'No se pudo copiar para Excel.',!ok)});
  $('send-wa').addEventListener('click',()=>{if(!state.items.length)return;const msg=whatsappText(),url='https://wa.me/?text='+encodeURIComponent(msg);if(url.length>6000){copy(msg).then(ok=>toast(ok?'Lista copiada para WhatsApp.':'No se pudo copiar.',!ok))}else{const helper=window.GestarkWhatsApp;if(helper?.device()!=='desktop'&&helper?.openDirect){const uid=state.user?.uid;helper.openDirect(url,true,()=>activeSession()&&state.user?.uid===uid);return;}const tab=reserveTransferTab();if(!helper?.launch(tab,url)){closeTransferTab(tab);showTransferLink({url});}}});
  let routes;try{routes=configureExcel();}catch(err){console.warn('Gestark: enlace de Excel no disponible',err);}
  $('copy-open-excel-online').addEventListener('click',()=>{if(!routes){toast('No se pudo preparar el enlace de Excel.',true);return;}void copyAndOpenExcel(routes);});
- const dlg=$('clear-bank-dialog'),ack=$('clear-bank-ack'),btn=$('clear-bank-confirm');function close(){if(dlg.open)dlg.close();ack.checked=false;btn.disabled=true}
- $('clear-bank').addEventListener('click',()=>{if(!state.items.length)return;$('clear-bank-description').textContent='Se eliminarán '+state.items.length+' transferencia(s) de Firebase para TODOS los dispositivos autorizados. El efectivo y el historial de entregas permanecen intactos. Esta acción no se puede deshacer.';ack.checked=false;btn.disabled=true;if(dlg.showModal)dlg.showModal();else if(confirm('¿Eliminar definitivamente todas las transferencias de Firebase?'))void clearBankData().catch(e=>toast(errorText(e),true))});
- ack.addEventListener('change',()=>btn.disabled=!ack.checked);$('clear-bank-cancel').addEventListener('click',close);dlg.addEventListener('close',()=>{ack.checked=false;btn.disabled=true});btn.addEventListener('click',async()=>{if(!ack.checked)return;btn.disabled=true;try{const n=await clearBankData();close();toast(n+' transferencia(s) vaciada(s) de Firebase. Efectivo intacto ✓')}catch(e){toast('Se eliminó una parte de los registros, pero hubo un error: '+errorText(e),true)}});
- $('clear-auto-cash').addEventListener('click',()=>{const count=currentCash().length;if(!count)return;if(!confirm(`¿Ya registraste estos ${count} cobros en efectivo? Se borrarán únicamente de este dispositivo.`))return;try{const next=loadQueue().filter(x=>x.method!=='cash');localStorage.setItem(QUEUE_KEY,JSON.stringify(next));updateQueueView();toast('Efectivo vaciado en este dispositivo ✓')}catch{toast('No se pudo vaciar el efectivo.',true)}});
+ const dlg=$('clear-bank-dialog'),ack=$('clear-bank-ack'),btn=$('clear-bank-confirm');
+ let reviewed=[],clearing=false;
+ function resetClear(){reviewed=[];ack.checked=false;btn.disabled=true}
+ async function confirmClear(){
+  if(clearing||!reviewed.length)return;
+  const snapshot=reviewed,progress={done:0};
+  clearing=true;btn.disabled=true;ack.disabled=true;
+  if(dlg.open)dlg.close();
+  try{
+   const n=await clearBankData(snapshot,progress);
+   if(activeSession())toast(n+' transferencia(s) eliminada(s). El efectivo se conserva.');
+  }catch(e){
+   if(activeSession())toast('Eliminaciones confirmadas: '+progress.done+' de '+snapshot.length+'. '+errorText(e)+' Verifica la lista antes de repetir.',true);
+  }finally{clearing=false;ack.disabled=false;resetClear()}
+ }
+ $('clear-bank').addEventListener('click',()=>{
+  if(clearing||!state.items.length||state.busy||!state.online||paymentDenied('pagosEliminar'))return;
+  reviewed=state.items.slice();
+  const message='Se eliminarán '+reviewed.length+' transferencia(s) revisadas en todos los dispositivos. Los registros nuevos y el efectivo se conservarán. Esta acción no se puede deshacer.';
+  $('clear-bank-description').textContent=message;ack.checked=false;btn.disabled=true;
+  if(dlg.showModal)dlg.showModal();else if(confirm(message))void confirmClear();else resetClear();
+ });
+ ack.addEventListener('change',()=>btn.disabled=clearing||!ack.checked);
+ $('clear-bank-cancel').addEventListener('click',()=>dlg.close());
+ dlg.addEventListener('close',()=>{if(!clearing&&!dlg.open)resetClear()});
+ btn.addEventListener('click',()=>{if(ack.checked)void confirmClear()});
+ $('clear-auto-cash').addEventListener('click',()=>{const reviewedCash=currentCash(),count=reviewedCash.length;if(!count)return;if(!confirm(`¿Ya registraste estos ${count} cobros en efectivo? Se borrarán únicamente de este dispositivo.`))return;try{const keys=new Set(reviewedCash.map(x=>JSON.stringify(x)));const next=readPaymentQueue().filter(x=>!keys.has(JSON.stringify(x)));localStorage.setItem(QUEUE_KEY,JSON.stringify(next));updateQueueView();toast('Efectivo vaciado en este dispositivo ✓')}catch{toast('No se pudo vaciar el efectivo.',true)}});
  document.addEventListener('gestark:ready',e=>{state.identity=e.detail;if(e.detail?.provider!=='firebase'){notice('Se requiere sesión Firebase','warn');showAccessMessage('Para sincronizar Transferencias, utiliza «Usar Firebase» en tu sesión Gestark. Los accesos locales todavía no tienen permiso en Firestore.');return}void initFirebase(e.detail)});
  if(window.GestarkAuth?.getUser?.()){const identity=window.GestarkAuth.getUser();if(identity?.provider==='firebase')void initFirebase(identity)};
  window.addEventListener('storage',e=>{if(e.key===QUEUE_KEY&&state.connected){updateQueueView();void syncContingencyQueue()}});

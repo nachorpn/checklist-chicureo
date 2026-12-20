@@ -2,13 +2,13 @@
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
 const VERSION='2026.12.07.59';
-const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1';
+const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360a';
 const CORE=[
  './cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=20261209592a','./gestark-cobranza.js?v=20261210apps2',
  './','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-rapido.html','./checklist.html','./notas-transferencias.html',
  './entregas-clientes.html','./directorio-clientes.html','./repositorio.html','./entregas-contingentes.html',
- './gestark-analytics.html?v=20261209a1','./gestark-gestiones/oficina.html','./gestark-gestiones/movil.html','./gestark-gestiones/expediente-v6917.js?v=20261217exp1','./gestark-gestiones/expediente-v6917.css?v=20261217exp1','./gestark-gestiones/preingresos-v678-prod.js?v=20261217exp1','./gestark-gestiones/sync-v16-noah.js?v=20261214close1','./gestark-gestiones/oficina-jade-pulse-v694.js?v=20261213v694','./gestark-gestiones/oficina-field-feedback-v698.js?v=20261214save1','./gestark-gestiones/movil-field-feedback-v6915.js?v=20261213v6915','./gestark-analytics-entry.js?v=20261209a1','./gestark-analytics-print.js?v=20261214thermLV1','./gestark-analytics.js?v=20261214thermLV1','./gestark-analytics-jade-v68.css?v=20261213v682','./gestark-analytics.css?v=20261209a1','./gestark-operations-v38-noah.js?v=2026120859vta1','./gestark-read-hub.js?v=2026113050','./gestark-gestiones-inicio.js?v=2026113050','./gestark-auth.js?v=2026113050','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026113050','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026113050','./gestark-updates.js','./gestark-pwa.js?v=2026113050','./gestark-ui.css',
- './gestark-whatsapp-business.js?v=20261210apps2','./notas-transferencias.js','./notas-transferencias.js?v=20261210apps2','./entregas-clientes.js','./gestark-clientes-cloud.js',
+ './gestark-analytics.html?v=20261209a1','./gestark-gestiones/oficina.html','./gestark-gestiones/movil.html','./gestark-gestiones/expediente-v6917.js?v=20261217exp1','./gestark-gestiones/expediente-v6917.css?v=20261217exp1','./gestark-gestiones/preingresos-v678-prod.js?v=20261217exp1','./gestark-gestiones/sync-v16-noah.js?v=20261220a1','./gestark-gestiones/oficina-jade-pulse-v694.js?v=20261213v694','./gestark-gestiones/oficina-field-feedback-v698.js?v=20261214save1','./gestark-gestiones/movil-field-feedback-v6915.js?v=20261213v6915','./gestark-analytics-entry.js?v=20261209a1','./gestark-analytics-print.js?v=20261214thermLV1','./gestark-analytics.js?v=20261214thermLV1','./gestark-analytics-jade-v68.css?v=20261213v682','./gestark-analytics.css?v=20261209a1','./gestark-operations-v38-noah.js?v=2026120859vta1','./gestark-read-hub.js?v=2026113050','./gestark-gestiones-inicio.js?v=2026113050','./gestark-auth.js?v=2026113050','./gestark-firebase-config.js','./gestark-operational-alerts.js?v=2026113050','./gestark-retire-draft.js','./gestark-client-autocomplete.js?v=2026113050','./gestark-updates.js','./gestark-pwa.js?v=2026113050','./gestark-ui.css',
+ './gestark-whatsapp-business.js?v=20261210apps2','./notas-transferencias.js','./notas-transferencias.js?v=20261220a1','./entregas-clientes.js','./gestark-clientes-cloud.js',
  './gestark-clientes-ui.js','./directorio-clientes.js?v=2026113050','./gestark-push.js?v=2026113050','./gestark-push-config.json',
  './gestark-retire-draft.js?v=2026113050','./gestark-updates.js?v=2026113050','./gestark-ui.css?v=2026113050','./gestark-clientes-cloud.js?v=2026113050','./gestark-clientes-ui.js?v=2026113050',
  './gestark-dialog-close.js?v=20261214close1','./usuarios.js','./gestark-version.json','./manifest.webmanifest',
@@ -23,7 +23,7 @@ const STATIC=/\.(?:html?|js|css|json|png|jpg|jpeg|svg|webp|ico|webmanifest)$/i;
 const canonical=url=>{const key=new URL(url.origin+url.pathname);if(url.searchParams.has('v'))key.searchParams.set('v',url.searchParams.get('v'));return new Request(key.href,{method:'GET'});};
 // No activar una versión incompleta: conservar el trabajador anterior hasta
 // que la pantalla principal y los scripts críticos estén disponibles.
-const ESSENTIAL=new Set(['./gestark-operations-v38-noah.js?v=20261212v65a','./cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=20261209592a','./gestark-cobranza.js?v=20261210apps2','./gestark-operations-v38-noah.js?v=2026120859vta1','./','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-auth.js?v=2026113050','./gestark-firebase-config.js','./gestark-read-hub.js?v=2026113050','./gestark-operational-alerts.js?v=2026113050','./gestark-pwa.js?v=2026113050','./gestark-updates.js?v=2026113050','./gestark-ui.css?v=2026113050','./gestark-clientes-cloud.js?v=2026113050','./gestark-retire-draft.js?v=2026113050','./gestark-client-autocomplete.js?v=2026113050','./gestark-whatsapp-business.js?v=20261210apps2','./notas-transferencias.js?v=20261210apps2']);
+const ESSENTIAL=new Set(['./gestark-operations-v38-noah.js?v=20261212v65a','./cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=20261209592a','./gestark-cobranza.js?v=20261210apps2','./gestark-operations-v38-noah.js?v=2026120859vta1','./','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-auth.js?v=2026113050','./gestark-firebase-config.js','./gestark-read-hub.js?v=2026113050','./gestark-operational-alerts.js?v=2026113050','./gestark-pwa.js?v=2026113050','./gestark-updates.js?v=2026113050','./gestark-ui.css?v=2026113050','./gestark-clientes-cloud.js?v=2026113050','./gestark-retire-draft.js?v=2026113050','./gestark-client-autocomplete.js?v=2026113050','./gestark-whatsapp-business.js?v=20261210apps2','./notas-transferencias.js?v=20261220a1']);
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
@@ -55,14 +55,25 @@ self.addEventListener('fetch',event=>{
   const isPage=req.mode==='navigate'||url.pathname.endsWith('.html')||url.pathname.endsWith('/');
   const isCode=/\.(?:js|css|json|webmanifest)$/i.test(url.pathname);
   const networkFirst=force||isPage||(isCode&&!url.searchParams.has('v'));
-  const stored=await cache.match(key);
+  const stored=await cache.match(key).catch(()=>null);
   const fetchAndStore=async()=>{
     const response=await fetch(req,networkFirst?{cache:'no-cache'}:{});
     if(response.ok&&response.type==='basic')await cache.put(key,response.clone()).catch(()=>{});
     return response;
   };
   if(!networkFirst&&stored)return stored;
-  try{return await fetchAndStore();}
+   // Una red conectada pero sin respuesta no debe bloquear una copia estática válida.
+   // La actualización en curso sigue poblando la caché. Nunca se intercepta Firebase.
+   try{
+     const live=fetchAndStore();
+     if(!stored||!networkFirst||force)return await live;
+     let timer;
+     try{
+       const fallback=new Promise(resolve=>{timer=setTimeout(()=>resolve(stored),6500)});
+       const response=await Promise.race([live,fallback]);
+       return response.status>=500?stored:response;
+     }finally{clearTimeout(timer)}
+   }
   catch(_){return stored||Response.error();}
 
  })());

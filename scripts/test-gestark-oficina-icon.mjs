@@ -28,10 +28,7 @@ for(const [name,sha] of Object.entries(assets)){
 assert.equal(manifest.name,'Gestark Oficina');
 assert.equal(manifest.id,'./oficina.html');assert.equal(manifest.start_url,'./oficina.html');assert.equal(manifest.scope,'./oficina.html');
 assert.equal(manifest.display,'standalone');
-for(const icon of manifest.icons){assert.ok(assets[icon.src.split('/').at(-1)]);assert.ok(read(base+icon.src).length>0)}
-assert.ok(html.includes('rel="manifest" href="./oficina.webmanifest?v=20261212icon1"'));
-assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180"'));
-assert.ok(html.includes('src="./'+dir+'oficina.svg"'));
-assert.ok(!html.includes('rel="manifest" href="../manifest.webmanifest"'));
-assert.equal(JSON.parse(read('manifest.webmanifest')).id,'./');
-console.log('PASS: identidad independiente, iconos originales, dimensiones y metadatos');
+// Los checksums V1 pertenecen al archivo histórico. El manifiesto activo usa V2.
+assert.ok(!html.includes('icons/oficina-v1/'));
+await import('./test-gestark-oficina-icon-v2.mjs');
+console.log('PASS: recursos históricos V1 y manifiesto activo de Oficina');

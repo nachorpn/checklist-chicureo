@@ -8,3 +8,5 @@
 - G06 · Baja · QA. Actualizar comprobaciones históricas de NOVA e icono.
  
 Estado común en este corte inicial, pendientes de corrección y despliegue.
+
+Segundo corte. G01–G06 implementados en el candidato. G07 · Media · PWA. Una respuesta de red sin fin bloqueaba el uso del shell ya instalado. Se limita la espera con copia estática y se conserva la comprobación de identidad por servidor. G08 · Media · Pagos. Los cambios de foco y de datos descartaban el campo Sumar monto. Se conserva el borrador del mismo cliente y se evitan repintados innecesarios. G09 · Media · Sesión. La restauración por BFCache perdía el observador de perfil. Se mantiene en suspensión y se cancela al destruir la página. Todos pendientes de CI y publicación.

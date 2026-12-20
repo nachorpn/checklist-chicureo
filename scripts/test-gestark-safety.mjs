@@ -47,16 +47,50 @@ env.completed={id:'r1'};env.ok=false;test.capture();check('failed finalization r
 env.ok=true;test.capture();check('confirmed local queue clears session',test.state().sessionId===''&&test.state().lastDraft===empty&&env.calls.at(-1).state==='awaiting-cloud');
 
 const transfer=read('notas-transferencias.js');new Function(transfer);
-const clear=extract(transfer,'async function clearBankData(){','async function loadConfig(){');
-const clearFn=new Function('state','activeSession','requireOnline',"const COLLECTION='mock';"+clear+'return clearBankData;');
-function bank({count=805,loseSession=false,failRead=false}={}){
+const logic=extract(transfer,'function paymentDenied(','function copyExcelText(')+extract(transfer,'async function clearBankData(','async function loadConfig(');
+const bankFn=new Function('state','activeSession','requireOnline',"const COLLECTION='mock';"+logic+'return {clearBankData,updateRecord,deleteRecord};');
+function bank({count=805,loseSession=false,failRead=false,denied=[]}={}){
  let active=true,reads=0,commits=[],online=true;
- const fs={collection:()=>({}),getDocsFromServer:async()=>{reads++;if(failRead)throw Error('offline');return {docs:Array.from({length:count},(_,i)=>({ref:i}))}},writeBatch:()=>{const ids=[];return {delete:r=>ids.push(r),commit:async()=>{commits.push(ids);online=false;if(loseSession)active=false;}}}};
- return {run:clearFn({fs,db:{}},()=>active,()=>{if(!active||!online)throw Error('offline')}),stats:()=>({reads,commits})};
+ const reviewed=Array.from({length:count},(_,i)=>({id:String(i),client:'Prueba',amount:10,status:'no',createdAt:{seconds:4,nanoseconds:0},updatedAt:{seconds:4,nanoseconds:1}}));
+ const data=new Map(reviewed.map(r=>[r.id,structuredClone(r)]));
+ const fs={doc:(_db,_c,id)=>id,serverTimestamp:()=>0,runTransaction:async(_db,work)=>{
+  const ids=[];
+  await work({get:async id=>{reads++;if(failRead)throw Error('offline');return {exists:()=>data.has(id),data:()=>data.get(id)}},
+   delete:id=>ids.push(id),update:id=>ids.push(id)});
+  commits.push(ids);online=false;if(loseSession)active=false;
+ }};
+ const api=bankFn({fs,db:{},user:{uid:'test'},profile:{deniedPermissions:denied}},()=>active,()=>{if(!active||!online)throw Error('offline')});
+ const progress={done:0};
+ return {run:()=>api.clearBankData(reviewed,progress),commits,reviewed,api,data,progress,reads:()=>reads};
 }
-let bk=bank();check('server read then batches continue during pending metadata',await bk.run()===805&&bk.stats().reads===1&&bk.stats().commits.map(a=>a.length).join(',')==='400,400,5');
-bk=bank({loseSession:true});let blocked=false;try{await bk.run()}catch{blocked=true}check('logout stops further transfer batches',blocked&&bk.stats().commits.length===1);
-bk=bank({failRead:true});blocked=false;try{await bk.run()}catch{blocked=true}check('unconfirmed read never starts deletion',blocked&&bk.stats().commits.length===0);
+let bk=bank();bk.data.set('late',{amount:123});
+check('only reviewed transfers, including during pending metadata',await bk.run()===805&&bk.reads()===805&&bk.commits.map(a=>a.length).join(',')==='400,400,5'&&!bk.commits.flat().includes('late'));
+bk=bank({loseSession:true});await assert.rejects(bk.run());check('logout stops further batches',bk.commits.length===1&&bk.progress.done===400);
+bk=bank({failRead:true});await assert.rejects(bk.run());check('unconfirmed read never starts deletion',bk.commits.length===0);
+for(const mutate of [r=>r.amount++,r=>r.updatedAt.nanoseconds++,r=>r.client='Otro',r=>r.status='si']){
+ bk=bank({count:2});mutate(bk.data.get('1'));
+ await assert.rejects(bk.run(),/lista cambió/);
+ await assert.rejects(bk.api.updateRecord(bk.reviewed[1],{amount:20}),/lista cambió/);
+ await assert.rejects(bk.api.deleteRecord(bk.reviewed[1]),/lista cambió/);
+ check('concurrent change aborts entire transaction',!bk.commits.length);
+}
+bk=bank({count:2,denied:['pagosEliminar','pagosEditar']});await assert.rejects(bk.run());await assert.rejects(bk.api.updateRecord(bk.reviewed[0],{amount:1}));check('profile denies before reads',bk.reads()===0);
+bk=bank({count:1});await bk.api.updateRecord(bk.reviewed[0],{amount:1});check('confirmed update',bk.commits.length===1);
+bk=bank({count:1});bk.data.delete('0');await assert.rejects(bk.run());check('missing row aborts deletion',!bk.commits.length);
+const queueSource=extract(transfer,'function readPaymentQueue','function currentCash')+extract(transfer,'let contingencyRetryAfter','async function clearBankData(');
+async function queueTest(change){
+ const item={id:'a',method:'transfer',amount:50,payer:'Prueba',of:'123456789'};
+ let raw=JSON.stringify([null,item,{...item,id:'b',method:'cash'}]);
+ const saved={client:item.payer,source:'import_contingency',sourceKey:item.of,of:item.of,amount:item.amount,...change};
+ const fs={doc:()=>1,runTransaction:async(_,work)=>work({get:async()=>({exists:()=>true,data:()=>saved})})};
+ const local={getItem:()=>raw,setItem:(_,s)=>{raw=s}};
+ await new Function('state','localStorage','activeSession','paymentDenied','checkPayment','toast','updateQueueView','errorText','clean',
+ "const COLLECTION='t',QUEUE_KEY='q';"+queueSource+"return syncContingencyQueue()")({fs,connected:true,online:true},local,()=>true,()=>false,()=>{},()=>{},()=>{},String,String);
+ return JSON.parse(raw);
+}
+for(const diff of [{amount:60},{client:'Otro'},{source:'manual'},{of:'000000000'}])check('divergent pending charge preserved',(await queueTest(diff)).length===3);
+const rest=await queueTest({});check('only matching transfer leaves queue',rest.length===2&&rest[0]===null&&rest[1].method==='cash');
+let blocked=false;
 
 const hub=read('gestark-read-hub.js');new Function(hub);
 const create=new Function(extract(hub,'function createHub(','async function startDirectory(')+'return createHub;')();

@@ -164,10 +164,10 @@ html.gestark-checking,html.gestark-checking body{background:#f3f7f5!important}
 html.gestark-checking body::before{content:'';position:fixed;top:0;left:0;height:2px;width:32%;background:#19805d;z-index:99998;opacity:0;pointer-events:none;animation:gestark-quiet-progress 1.3s ease-in-out .45s infinite}
 @keyframes gestark-quiet-progress{0%{opacity:0;transform:translateX(-110%)}20%{opacity:.7}80%{opacity:.7}100%{opacity:0;transform:translateX(340%)}}
 @media(prefers-reduced-motion:reduce){html.gestark-checking body::before{animation:none}}
-#gestark-login{min-height:100dvh;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,#0d3d37,#106b59);padding:24px 18px;font-family:system-ui,-apple-system,sans-serif;color:#203d38;position:relative;z-index:99999}
-.ga-card{width:100%;max-width:390px;text-align:center;background:#fff;border-radius:25px;padding:30px 24px 27px;box-shadow:0 18px 45px #001f1a35}
+#gestark-login{box-sizing:border-box;min-height:100vh;min-height:100dvh;overflow:auto;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,#0d3d37,#106b59);padding:24px 18px;font-family:system-ui,-apple-system,sans-serif;color:#203d38;position:relative;z-index:99999}
+.ga-card{box-sizing:border-box;min-width:0;width:100%;max-width:390px;text-align:center;background:#fff;border-radius:25px;padding:30px 24px 27px;box-shadow:0 18px 45px #001f1a35}
 .ga-logo{width:73px;height:73px;object-fit:cover;border-radius:18px}.ga-title{font-size:28px;font-weight:800;letter-spacing:-.8px;margin-top:10px}.ga-sub{font-size:13px;color:#6a7f78;margin-top:2px}
-.ga-form{text-align:left;margin-top:25px;display:grid;gap:9px}.ga-form[hidden]{display:none}.ga-form label{font-size:12px;font-weight:740;color:#3d6559}.ga-form input{width:100%;min-height:47px;border:1px solid #d6e4df;border-radius:11px;padding:12px;font-size:16px;background:#f8fbfa;color:#173b33;outline-offset:2px}
+.ga-form{text-align:left;margin-top:25px;display:grid;gap:9px}.ga-form[hidden]{display:none}.ga-form label{font-size:12px;font-weight:740;color:#3d6559}.ga-form input{box-sizing:border-box;min-width:0;width:100%;min-height:47px;border:1px solid #d6e4df;border-radius:11px;padding:12px;font-size:16px;background:#f8fbfa;color:#173b33;outline-offset:2px}
 .ga-form button,.ga-button{margin-top:9px;min-height:45px;border-radius:11px;border:0;background:#137a59;color:#fff;font:750 15px system-ui,sans-serif;cursor:pointer;padding:10px}.ga-form button:disabled,.ga-button:disabled{opacity:.6}.ga-err{min-height:19px;color:#b72828;font-size:12px}.ga-foot{font-size:11px;color:#6d827b;margin-top:14px;line-height:1.5}
 .ga-link{margin-top:12px;border:0;background:none;color:#146b4f;font:700 12px system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:30px}
 .gestark-account-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;max-width:790px;margin:0 auto;padding:11px 18px;background:#e7f3ed;color:#1b5848;font:600 12px system-ui,sans-serif}.gestark-account-bar strong{font-weight:800}.gestark-account-buttons{display:flex;gap:12px;align-items:center}.gestark-account-buttons a,.gestark-account-buttons button{border:0;background:none;color:#126149;text-decoration:underline;cursor:pointer;font-size:12px;font-weight:740;padding:2px}
@@ -287,6 +287,7 @@ function showAuthenticated(user) {
   // Al restablecer una sesión, no duplicar la barra ni el saludo anterior.
   document.querySelectorAll('.gestark-account-bar,.gestark-greeting').forEach(node=>node.remove());
   if (screen) {screen.remove();screen=null;}
+  document.getElementById('gestark-native-error')?.remove();
   const restricted=user.accessProfile==='practicante';
   for(const k of user.deniedPermissions||[])if(/^[A-Za-z]+$/.test(k))document.documentElement.classList.add('gs-deny-'+k);
   const routes={'checklist.html':'checklist','entregas-clientes.html':'entregas','entregas-contingentes.html':'contingencias','notas-transferencias.html':'pagos','cobranza.html':'cobranza','directorio-clientes.html':'directorio','calendario.html':'calendario','repositorio.html':'repositorio'};
@@ -299,8 +300,8 @@ function showAuthenticated(user) {
         if(activeUser!==user){off();return;}if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
         const p=snap.data(),d=Array.isArray(p?.deniedPermissions)?p.deniedPermissions.filter(x=>typeof x==='string').sort():[];
         if(!p?.active||p.role!==user.role||p.username!==user.username||(p.accessProfile==='practicante'?'practicante':'')!==user.accessProfile||JSON.stringify(d)!==JSON.stringify(user.deniedPermissions)){off();sessionLost();}
-      },()=>{/* Las reglas siguen aplicándose aunque se pierda el observador. */});
-      window.addEventListener('pagehide',()=>off(),{once:true});
+      },error=>{if(activeUser===user&&['permission-denied','unauthenticated'].includes(error?.code))sessionLost()});
+      window.addEventListener('pagehide',event=>{if(!event.persisted)off()});
     }).catch(()=>{});
   }
   document.documentElement.classList.toggle('gestark-practicante',restricted);
@@ -350,6 +351,7 @@ async function waitForNativeSession(client) {
   }
   function warning(message){
     if(activeUser)return;
+    document.getElementById('gestark-native-error')?.remove();
     let box=document.getElementById(retryId);
     if(!box){
       box=document.createElement('main');
@@ -420,7 +422,7 @@ async function start() {
   document.documentElement.classList.add('gestark-checking');
   // Solo Inicio: indicar progreso si la restauración tarda, sin tocar
   // la navegación silenciosa de módulos ni la ruta rápida de sesión válida.
-  if(HOME_LOGIN){
+  if(HOME_LOGIN||!EMBEDDED){
     setTimeout(()=>{if(!activeUser&&!screen)mountShell();},900);
     setTimeout(()=>{
       if(activeUser||!screen||$('#ga-loading')?.hidden)return;
@@ -428,6 +430,18 @@ async function start() {
       const retry=document.createElement('button');retry.id='ga-start-retry';retry.type='button';retry.className='ga-link';
       retry.textContent='Reintentar conexión';retry.addEventListener('click',()=>location.reload());
       $('#ga-loading').after(retry);
+    },15000);
+  }
+  if(EMBEDDED&&!HOME_LOGIN){
+    setTimeout(()=>{
+      if(activeUser||document.getElementById('gestark-native-retry')||document.getElementById('gestark-native-error'))return;
+      const box=document.createElement('main');
+      box.id='gestark-native-error';box.setAttribute('role','status');
+      box.style.cssText='padding:24px;text-align:center;color:#174839;font:16px system-ui';
+      box.textContent='La sección está tardando en conectar. ';
+      const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar conexión';
+      retry.style.cssText='min-height:44px;padding:10px 16px;border:0;border-radius:12px;background:#156446;color:white;font:inherit';
+      retry.onclick=()=>{if(!activeUser)location.reload()};box.append(retry);document.body.append(box);
     },15000);
   }
   try {
@@ -451,9 +465,12 @@ async function start() {
     if(EMBEDDED&&!HOME_LOGIN) {
       // Si falla Firebase aquí, la pantalla permanece cerrada y el módulo
       // no permite operaciones. La app sigue disponible en las otras pestañas.
+      if(document.getElementById('gestark-native-error'))return;
       const box=document.createElement('div');box.id='gestark-native-error';
       box.style.cssText='padding:25px;font:600 13px system-ui;color:#8b3333';
       box.textContent='No se pudo conectar esta sección con Firebase: '+errorMessage(error);
+      const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar conexión';
+      retry.onclick=()=>location.reload();box.append(' ',retry);
       document.body.append(box);
     } else showLogin(errorMessage(error));
   } finally {
