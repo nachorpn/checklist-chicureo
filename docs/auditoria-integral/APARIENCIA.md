@@ -1,6 +1,12 @@
 # Gestark V71 · Mi jornada
 
-20 de diciembre de 2026 · Starken Chicureo · [Abrir Gestark](https://nachorpn.github.io/checklist-chicureo/gestark-app.html?actualizar=71a)
+20 de diciembre de 2026 · Starken Chicureo · [Abrir Gestark](https://nachorpn.github.io/checklist-chicureo/gestark-app.html?actualizar=71b)
+
+## Ajuste V71b · Pendientes de Inicio
+
+Se sustituyen los marcos rojo y ocre por dos accesos con cifras e iconos en ámbar para anulación y jade para cierre. Con texto estándar se presentan juntos desde 360 px y se apilan en pantallas más estrechas. La indicación de NOVA para lectores de pantalla también dice «OF por cerrar». Se conservan permisos, recuentos, destinos, el guion para el dato desconocido y el foco de teclado.
+
+Los cambios están en `gestark-inicio.html`, `gestark-jornada.css` y `nova/gestark-motion-v65.js`. Los dos recursos y la caché de la PWA pasan a `71b`. El resto de la entrega conserva su versión previa. El control de apariencia reproduce los marcos dinámicos y revisa disposición y desbordes en seis anchos y dos temas. El punto de restauración del ajuste es [264dcf06](https://github.com/nachorpn/checklist-chicureo/commit/264dcf0630b4e688571557142769bd6749350f61).
 
 ## Decisión de diseño
 
@@ -15,7 +21,7 @@ El trabajador que abre Gestark necesita saber si tiene una orden que atender, po
 | Herramientas | Accesos secundarios a la vista | Directorio, Cobranza, Contingencias y accesos de perfil. «Más herramientas» permite desplegar otras opciones y se cierra con Escape |
 | Mensajes | Referencias al proveedor del servicio y avisos persistentes de conexión | Instrucciones de sesión, permisos, reintento y guardado. El aviso de cierre se omite si el mismo recuento ya está visible. Se mantienen los retiros sin confirmar |
 
-El jade concentra las acciones y el avance. El ámbar destaca el recuento de anulaciones. Se conservan los contornos operativos de NOVA en filas con pendientes. NOVA aporta contexto y conserva su firma. Se mantuvieron el logotipo, los iconos aprobados, la apertura de V70, las pestañas, Entregar y la búsqueda por teclado. Los recursos gráficos y manifiestos no cambiaron.
+El jade concentra las acciones y el avance. El ámbar destaca el recuento de anulaciones. Desde V71b, NOVA marca la prioridad sin enmarcar todo el acceso. NOVA aporta contexto y conserva su firma. Se mantuvieron el logotipo, los iconos aprobados, la apertura de V70, las pestañas, Entregar y la búsqueda por teclado. Los recursos gráficos y manifiestos no cambiaron.
 
 En teléfonos se lee de arriba abajo. Entre 520 y 749 px las herramientas se organizan en dos columnas. Desde 750 px ocupan el lateral derecho y la jornada queda a la izquierda. En Inicio se comprueban objetivos de interacción de al menos 44 px de alto.
 
@@ -46,7 +52,7 @@ Respecto de V70, los 42 archivos de aplicación modificados pasan de 369 072 a 3
 
 Las comprobaciones con datos simulados cubren estados elegidos y no acreditan todos los perfiles y combinaciones. Quedan sin medición la PWA instalada en dispositivos físicos, lectores de pantalla, ampliación extrema y el comportamiento prolongado de equipos de gama baja. Las pruebas de contraste son parciales y no constituyen una certificación WCAG 2.2 AA.
 
-## Evidencia y continuidad
+## Evidencia y continuidad de la primera publicación V71a
 
 - **Verificación estática y local.** 35 HTML, 263 referencias locales, 172 scripts y bloques de JavaScript. Sin referencias locales ausentes, identificadores duplicados en un mismo HTML ni errores de sintaxis detectados. Las 30 ejecuciones locales pasaron, incluidas 84 comprobaciones de seguridad sin conexión y 29 del trabajador de servicio.
 - **Interfaz aislada.** Chromium y WebKit probaron Inicio en 320, 390, 768 y 1280 px, con datos ficticios y recursos locales. Se comprobaron ancho, tamaño táctil, cinco pares de color con relación mínima 4,5 a 1, movimiento, cambios del sistema, recarga, foco, Escape, marcos, cantidades pendientes de confirmación, cero, permisos denegados y practicante. Los controles de rol de esta pantalla usan las reglas de visibilidad del cliente. La validación de autorización se ejecutó por separado.

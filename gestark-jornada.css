@@ -14,19 +14,57 @@ html.gestark-v37-home.gestark-unlocked,html.gestark-v37-home.gestark-unlocked :i
 #gs37-home .gn64-message{font-size:.91rem;line-height:1.4;color:var(--g-ink);font-weight:500}
 #gs37-home .day-layout{display:grid;gap:22px;margin-top:16px;align-items:start}
 #gs37-home :is(.day-main,.day-side){min-width:0}
-#gs37-home .day-queue{display:grid;grid-auto-flow:row;background:var(--g-surface);border-radius:20px;padding-inline:14px}
-#gs37-home .day-queue button{display:flex;align-items:center;gap:12px;min-height:76px;padding:12px 4px}
-#gs37-home .day-queue button+button{border-top:1px solid var(--g-line)}
-#gs37-home .gs37-tiletop{display:contents}
+/* Dos prioridades del turno. El estado se expresa en el icono y la cifra. */
+#gs37-home .day-queue{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.75rem),1fr));gap:12px
+}
+#gs37-home .day-queue button{
+ --tone:var(--g-muted);--tint:var(--g-base);
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;align-content:start;gap:13px 8px;min-height:76px;
+ padding:clamp(14px,3vw,19px);border-radius:19px;background:var(--g-surface);
+ box-shadow:0 2px 6px #062d2110,0 0 0 1px #597a7010
+}
+#gs37-home .day-queue button[hidden]{display:none}
+#gs37-home .day-queue [data-queue=pending]{--tone:var(--g-accent);--tint:var(--g-soft)}
+#gs37-home #go-home-cancel[data-queue=pending]{--tone:var(--g-warn);--tint:var(--g-wash)}
+#gs37-home .gs37-tiletop{display:flex;align-items:center;gap:11px;min-width:0}
 #gs37-home :is(.gs37-tileicon,.gs37-toolicon){display:grid;place-items:center;flex:none;color:var(--g-accent)}
-#gs37-home .day-queue .gs37-tileicon{width:40px;height:40px;border-radius:50%;background:var(--g-soft)}
+#gs37-home .day-queue .gs37-tileicon{width:40px;height:40px;border-radius:13px;background:var(--tint);color:var(--tone)}
 #gs37-home .gs37-tilelabel{display:grid;gap:1px}
+#gs37-home .day-queue .gs37-tilelabel{grid-area:2/1/3/-1;gap:3px;line-height:1.28}
 #gs37-home :is(.gs37-tile strong,.gs37-tool){font-weight:620;font-size:.98rem;letter-spacing:-.01em}
+#gs37-home .day-queue strong{font-size:1.025rem;font-weight:665;letter-spacing:-.022em}
 #gs37-home .gs37-tilesub{font-size:.84rem;color:var(--g-muted)}
-#gs37-home :is(#go-home-count,#gs37-pending){order:2;margin-left:auto;line-height:1.2;color:var(--g-muted)}
-#gs37-home .day-queue [data-queue=pending] :is(#go-home-count,#gs37-pending){color:var(--g-accent)}
-#gs37-home #go-home-cancel[data-queue=pending] :is(.gs37-tileicon,#go-home-count){color:var(--g-warn)}
-#gs37-home #go-home-cancel[data-queue=pending] .gs37-tileicon{background:var(--g-wash)}
+#gs37-home :is(#go-home-count,#gs37-pending){
+ color:var(--tone);font-size:clamp(1.75rem,4.8vw,2rem);font-weight:680;
+ line-height:1.08;letter-spacing:-.035em;font-variant-numeric:tabular-nums
+}
+#gs37-home .day-queue button:before{grid-area:1/2;justify-self:end}
+@media(min-width:22.5em) and (max-width:25em){
+ #gs37-home .day-queue .gs37-tilesub{font-size:.8rem;letter-spacing:-.01em}
+ #gs37-home .day-queue .gs37-tiletop{gap:8px}
+}
+/* NOVA conserva aria-describedby y la respuesta táctil sin enmarcar los botones. */
+#gs37-home .day-queue .gm65-operational-outline{
+ position:absolute;inset:auto;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);border:0
+}
+#gs37-home .day-queue .gm65-lit::after{content:none}
+#gs37-home .day-queue button:active{background:var(--g-raised)}
+@media(hover:hover){
+ #gs37-home .day-queue button:hover{background:var(--g-raised);box-shadow:0 3px 10px #062d2114,inset 0 0 0 1px var(--g-line)}
+ #gs37-home .day-queue button:hover:before{color:var(--tone);border-color:currentColor}
+}
+/* Una sola fila por acción al ampliar el texto o en teléfonos estrechos. */
+@media(max-width:22.49em){
+ #gs37-home .day-queue{grid-template-columns:1fr;gap:9px}
+ #gs37-home .day-queue button{grid-template-columns:auto 1fr auto auto;padding:12px;gap:9px}
+ #gs37-home .day-queue .gs37-tiletop{display:contents}
+ #gs37-home .day-queue .gs37-tilelabel{grid-area:1/2}
+ #gs37-home .day-queue button:before{grid-column:4}
+ #gs37-home :is(#go-home-count,#gs37-pending){grid-area:1/3;font-size:1.55rem}
+ #gs37-home .day-queue strong{font-size:.96rem}
+}
 #gs37-home .day-queue button:before,#gs37-home .gs37-tool:before{content:"";order:3;width:7px;height:7px;border:solid var(--g-muted);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:4px;flex:none}
 #gs37-home .gs37-ops{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
 #gs37-home .gs37-ops .gs37-tile{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;border-radius:14px;min-height:54px;padding:10px;flex:1 1 0;flex-direction:column;background:var(--g-soft);color:var(--g-accent)}
@@ -49,11 +87,11 @@ html.gestark-v37-home.gestark-unlocked,html.gestark-v37-home.gestark-unlocked :i
 #gs37-home .nova-signature{font-size:.72rem;color:var(--g-muted);margin-top:30px}
 #gs37-home .nova-signature :is(.nova-star-core,.nova-star-pulse:before){animation-iteration-count:1}
 html[data-gs-theme=dark] #gs37-home .nova-wordmark{filter:brightness(0) invert(1);opacity:.78}
-#gs37-home :is(.gs37-tool,.day-queue button):active{background:var(--g-soft)}
-@media(hover:hover){#gs37-home :is(.gs37-tool,.day-queue button):hover{background:var(--g-soft);border-radius:12px}}
-@media(max-width:359px){#gs37-home .day-queue{padding-inline:9px}#gs37-home .day-queue button{gap:9px}#gs37-home #go-sales-banner{padding:12px;gap:8px}#gs37-home .gs37-ops .gs37-tile{padding:8px;gap:5px}}
+#gs37-home .gs37-tool:active{background:var(--g-soft)}
+@media(hover:hover){#gs37-home .gs37-tool:hover{background:var(--g-soft);border-radius:12px}}
+@media(max-width:359px){#gs37-home #go-sales-banner{padding:12px;gap:8px}#gs37-home .gs37-ops .gs37-tile{padding:8px;gap:5px}}
 @media(min-width:520px) and (max-width:749px){#gs37-home .gs37-tools{grid-template-columns:1fr 1fr;column-gap:22px}}
-@media(min-width:750px){#gs37-home .day-layout{grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:clamp(26px,4vw,50px);margin-top:24px}#gs37-home .day-side{border-left:1px solid var(--g-line);padding-left:clamp(22px,3vw,38px)}#gs37-home .day-queue button{min-height:89px}#gs37-home #go-sales-banner{padding:24px}#gs37-home .gs37-ops .gs37-tile{min-height:60px}#gs37-home .gs37-ops strong{font-size:1rem}}
+@media(min-width:750px){#gs37-home .day-layout{grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:clamp(26px,4vw,50px);margin-top:24px}#gs37-home .day-side{border-left:1px solid var(--g-line);padding-left:clamp(22px,3vw,38px)}#gs37-home #go-sales-banner{padding:24px}#gs37-home .gs37-ops .gs37-tile{min-height:60px}#gs37-home .gs37-ops strong{font-size:1rem}}
 
 #gs37-home .gs37-ops .gs37-tile{min-height:78px;padding:12px 6px;gap:6px;justify-content:flex-start}
 #gs37-home .gs37-ops strong{font-size:.88rem;line-height:1.3}

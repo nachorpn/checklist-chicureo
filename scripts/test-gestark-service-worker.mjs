@@ -7,7 +7,7 @@ const base='https://offline.invalid/checklist-chicureo/';
 const version=JSON.parse(read('gestark-version.json')).version;
 const source=read('gestark-sw.js');
 // El recurso compartido conserva su propia versión, independiente del lanzamiento PWA.
-const cacheName='gestark-pwa-'+version+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71a';
+const cacheName='gestark-pwa-'+version+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71b';
 const tag=/gestark-read-hub\.js\?v=(\d+)/.exec(source)?.[1];
 assert.ok(tag,'read hub version must be explicitly cached');
 let passed=0;
@@ -38,9 +38,9 @@ await h.dispatch('activate');check('activation deletes only earlier Gestark stat
 h=setup({missing:'gestark-read-hub.js?v='+tag});let rejected=false;try{await h.dispatch('install')}catch{rejected=true}check('missing essential file prevents activation',rejected&&h.stats().skipped===0);
 h=setup({staleHome:true});rejected=false;try{await h.dispatch('install')}catch{rejected=true}check('mismatched shell and home prevents activation',rejected&&h.stats().skipped===0);
 h=setup({missing:'gestark-operations-v38-noah.js?v=71a'});rejected=false;try{await h.dispatch('install')}catch{rejected=true}check('missing current operations module prevents activation',rejected&&h.stats().skipped===0);
-h=setup({missing:'nova/gestark-motion-v65.js?v=20261212v65b'});await h.dispatch('install');check('missing optional motion module does not block install',h.stats().skipped===1);
+h=setup({missing:'nova/gestark-motion-v65.js?v=71b'});await h.dispatch('install');check('missing optional motion module does not block install',h.stats().skipped===1);
 for (const file of ['gestark-apariencia.js','gestark-apariencia.css','gestark-jornada.css','gestark-jornada.js']){
- h=setup({missing:file+'?v=71a'});rejected=false;try{await h.dispatch('install')}catch{rejected=true}
+ h=setup({missing:file+'?v='+(file==='gestark-jornada.css'?'71b':'71a')});rejected=false;try{await h.dispatch('install')}catch{rejected=true}
  check('mantener la versión anterior si falta '+file,rejected&&h.stats().skipped===0)
 }
 h=setup({missing:'icon-192.png'});await h.dispatch('install');check('noncritical missing image does not block install',h.stats().skipped===1);

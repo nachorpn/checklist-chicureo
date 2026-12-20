@@ -73,7 +73,15 @@ for(const engine of [chromium,webkit]){
  assert.ok(await trigger.evaluate(b=>b===document.activeElement));
  await p.reload();await heading.waitFor();await load();
  assert.ok(await p.locator('html[data-gs-theme=dark][data-gs-quiet]').count());
- for(const width of [320,390,768,1280]){
+ // Incluir los marcos que NOVA añade después de recibir los recuentos.
+ const motionCSS=read('nova/gestark-motion-v65.js').split('style.textContent=`')[1].split('`;doc.head.append(style)')[0];
+ await home.locator('.day-queue').evaluate((queue,css)=>{
+  const d=queue.ownerDocument,style=d.createElement('style');style.textContent=css;d.head.append(style);
+  for(const button of queue.querySelectorAll('button')){
+   const hint=d.createElement('span');hint.className='gm65-operational-outline';hint.dataset.kind=button.id?'cancel':'delivery';button.append(hint);
+  }
+ },motionCSS);
+ for(const width of [320,360,390,640,768,1280]){
   await p.setViewportSize({width,height:width<500?740:820});
   for(const mode of ['dark','light']){
    await trigger.click();await p.getByLabel(mode==='dark'?'Oscuro':'Claro',{exact:true}).check();await p.keyboard.press('Escape');
@@ -86,6 +94,16 @@ for(const engine of [chromium,webkit]){
       return [style(el).color,style(parent).backgroundColor]
      })]
    });
+   const rows=await home.locator('.day-queue button').evaluateAll(buttons=>buttons.map(button=>{
+    const hint=button.querySelector('.gm65-operational-outline'),label=button.querySelector('strong'),counter=button.querySelector('[aria-live]');
+    const css=node=>node.ownerDocument.defaultView.getComputedStyle(node);
+    return {y:button.getBoundingClientRect().top,frame:css(hint).borderTopWidth,
+     fits:[button,label,counter].every(el=>el.scrollWidth<=el.clientWidth+1),ink:css(counter).color};
+   }));
+   assert.equal(rows.length,2);
+   assert.equal(rows[0].y===rows[1].y,width>=360,JSON.stringify([width,rows]));
+   assert.ok(rows.every(r=>r.frame==='0px'&&r.fits),JSON.stringify([width,rows]));
+   assert.notEqual(rows[0].ink,rows[1].ink);
    assert.ok(metrics[0]&&metrics[1],JSON.stringify([width,mode,metrics]));
    for(const pair of metrics.slice(2))assert.ok(ratio(...pair)>=4.5,JSON.stringify(pair));
   }

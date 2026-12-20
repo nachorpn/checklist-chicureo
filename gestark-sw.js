@@ -2,7 +2,7 @@
  * Las consultas de autenticación y Firestore no pasan por este trabajador.
  */
 const VERSION='2026.12.07.59';
-const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71a';
+const CACHE='gestark-pwa-'+VERSION+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71b';
 const CORE=[
  './gestark-clientes-cloud.js?v=71a','./gestark-admin-v61.js?v=71a','./mis-viajes/app.js?v=71a','./entregas-clientes.js?v=71a',
 
@@ -17,7 +17,7 @@ const CORE=[
  './gestark-retire-draft.js?v=2026113050','./gestark-updates.js?v=2026113050','./gestark-ui.css?v=2026113050',
  './gestark-dialog-close.js?v=20261214close1','./usuarios.js','./gestark-version.json','./manifest.webmanifest',
  './nova/nova-v111.js?v=20261212v64a','./nova/gestark-nova-v64.js?v=71a',
- './nova/nova-v111.js?v=20261212v65a','./nova/gestark-motion-v65.js?v=20261212v65b',
+ './nova/nova-v111.js?v=20261212v65a','./nova/gestark-motion-v65.js?v=71b',
  './nova-arkon/apertura-v3.svg','./nova-arkon/firma-vector-v62b.svg','./nova-arkon/estrella-v3.svg','./nova-arkon/estrella-estatica-v3.svg',
  './icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'
 ];
@@ -28,7 +28,7 @@ const canonical=url=>{const key=new URL(url.origin+url.pathname);if(url.searchPa
 // No activar una versión incompleta: conservar el trabajador anterior hasta
 // que la pantalla principal y los scripts críticos estén disponibles.
 const ESSENTIAL=new Set([
- './gestark-apariencia.js?v=71a','./gestark-apariencia.css?v=71a','./gestark-jornada.js?v=71a','./gestark-jornada.css?v=71a',
+ './gestark-apariencia.js?v=71a','./gestark-apariencia.css?v=71a','./gestark-jornada.js?v=71a','./gestark-jornada.css?v=71b',
  './gestark-apertura.css?v=70a','./gestark-auth.js?v=71a','./gestark-pwa.js?v=71a','./entregas-contingentes.js?v=71a','./gestark-operations-v38-noah.js?v=71a','./cobranza.html?v=2026120759','./gestark-cobranza-core.js?v=20261209592a','./gestark-cobranza.js?v=71a','./gestark-operations-v38-noah.js?v=71a','./','./index.html','./gestark-app.html','./gestark-inicio.html?v=2026120759','./gestark-auth.js?v=71a','./gestark-firebase-config.js','./gestark-read-hub.js?v=2026113050','./gestark-operational-alerts.js?v=71a','./gestark-pwa.js?v=71a','./gestark-updates.js?v=2026113050','./gestark-ui.css?v=2026113050','./gestark-clientes-cloud.js?v=71a','./gestark-retire-draft.js?v=2026113050','./gestark-client-autocomplete.js?v=2026113050','./gestark-whatsapp-business.js?v=20261210apps2','./notas-transferencias.js?v=71a']);
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{

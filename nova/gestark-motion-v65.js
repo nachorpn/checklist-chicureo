@@ -13,7 +13,7 @@ function attention(cancel,commercial){
 function operationalContours(cancel,delivered){
  const result=[];
  if(count(cancel)>0)result.push({kind:'cancel',level:'priority',label:cancel+' OF por anular'});
- if(count(delivered)>0)result.push({kind:'delivery',level:'attention',label:delivered+' OF por entregar'});
+ if(count(delivered)>0)result.push({kind:'delivery',level:'attention',label:delivered+' OF por cerrar'});
  return result;
 }
 function change(before,after){return count(before)!==null&&count(after)!==null&&before!==after}

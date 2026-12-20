@@ -21,7 +21,7 @@ check('confirmed change',M.change(0,1));
 check('invalid count',!M.change(2,-1));
 check('two independent operational outlines',M.operationalContours(3,24).length===2);
 check('no outline on zero or unknown',M.operationalContours(0,null).length===0);
-check('delivery alone',M.operationalContours(null,1)[0].kind==='delivery');
+check('delivery alone',M.operationalContours(null,1)[0].kind==='delivery'&&M.operationalContours(null,1)[0].label==='1 OF por cerrar');
 check('invalid pending rejected',M.operationalContours(-1,2.5).length===0);
 function events(o={}){const map=new Map();o.addEventListener=(n,f)=>{if(!map.has(n))map.set(n,[]);map.get(n).push(f)};o.fire=(n,e={})=>{for(const f of map.get(n)||[])f(e)};return o}
 function node(id=''){const set=new Set(),attrs=new Map(),css=new Map();const n=events({id,dataset:{},hidden:false,disabled:false,children:[],inert:false,parentElement:null,classList:{add(...v){v.forEach(x=>set.add(x))},remove(...v){v.forEach(x=>set.delete(x))},contains:v=>set.has(v),toggle(v,on){on?set.add(v):set.delete(v)}},style:{setProperty:(k,v)=>css.set(k,v),removeProperty:k=>css.delete(k)},getClientRects:()=>[{}],getBoundingClientRect:()=>({left:10,right:120,top:30,bottom:100,width:110,height:70}),getAttribute:k=>attrs.get(k)||null,setAttribute:(k,v)=>attrs.set(k,String(v)),removeAttribute:k=>attrs.delete(k),append(c){c.parentElement=n;n.children.push(c)},remove(){if(n.parentElement)n.parentElement.children=n.parentElement.children.filter(c=>c!==n);n.parentElement=null},querySelector:()=>null,contains:x=>n.children.includes(x),closest:()=>n,matches:()=>false});Object.defineProperty(n,'className',{set(v){v.split(/\s+/).forEach(x=>set.add(x))}});return n}
@@ -68,7 +68,7 @@ user={...user,deniedPermissions:['gestiones']};a.activate('u1',true,false);check
 a.clear();check('logout clears',!has(home,'gm65-enabled')&&!marker()&&timers.size===0);
 check('no new network or database calls',!/\b(fetch|onSnapshot|getDocs|setDoc|updateDoc|localStorage)\s*\(/.test(src));
 const html=read('gestark-inicio.html'),shell=read('gestark-app.html'),sw=read('gestark-sw.js');
-check('asset referenced',html.includes('./nova/gestark-motion-v65.js?v=20261212v65b')&&sw.includes('./nova/gestark-motion-v65.js?v=20261212v65b'));
+check('asset referenced',html.includes('./nova/gestark-motion-v65.js?v=71b')&&sw.includes('./nova/gestark-motion-v65.js?v=71b'));
 check('session and visibility host hooks',shell.includes('homeMotionWelcomed')&&shell.includes('GestarkHomeMotion?.setVisible'));
 check('engine inherits gaze without changing states',read('nova/nova-v111.js').includes('var(--gm65-look-x,0px)'));
 for(const p of ['gestark-inicio.html','gestark-app.html'])for(const m of read(p).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))if(m[1].trim())new Function(m[1]);
