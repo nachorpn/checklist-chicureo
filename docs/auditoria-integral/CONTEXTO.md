@@ -1,5 +1,9 @@
 # Gestark · Continuidad técnica · 20 de diciembre de 2026
 
+La entrega vigente se documenta en [EVOLUCION.md](EVOLUCION.md), con el detalle de V70, sus pruebas, publicación y reversión.
+
+## Corte histórico de la auditoría 360
+
 El índice de esta revisión está en [ESTADO.md](ESTADO.md), [HALLAZGOS.md](HALLAZGOS.md) y [PRUEBAS.md](PRUEBAS.md). El anexo privado del responsable conserva las decisiones operativas, fuentes y cronología. Se omiten datos personales, enlaces de trabajo compartidos, secretos y registros internos.
 
 ## Arquitectura y alcance

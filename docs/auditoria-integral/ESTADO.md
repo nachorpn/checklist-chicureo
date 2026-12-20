@@ -1,6 +1,10 @@
 # Estado de Gestark · 20 de diciembre de 2026
 
-Producción web en [GitHub Pages](https://nachorpn.github.io/checklist-chicureo/gestark-app.html). La publicación funcional más reciente es [0a702a01](https://github.com/nachorpn/checklist-chicureo/commit/0a702a0175d4f3c509a2d1f0e319ad51e9bb807b). Se completaron dos recorridos del alcance accesible y una corrección residual de G08. Trece hallazgos corregidos, sin regresiones conocidas en los escenarios probados. El siguiente commit de cierre es documental.
+La entrega vigente se documenta en [EVOLUCION.md](EVOLUCION.md), con el detalle de V70, sus pruebas, publicación y reversión.
+
+## Corte histórico de la auditoría 360
+
+Producción web en [GitHub Pages](https://nachorpn.github.io/checklist-chicureo/gestark-app.html). La última publicación funcional de la auditoría fue [0a702a01](https://github.com/nachorpn/checklist-chicureo/commit/0a702a0175d4f3c509a2d1f0e319ad51e9bb807b). Se completaron dos recorridos del alcance accesible y una corrección residual de G08. Trece hallazgos corregidos, sin regresiones conocidas en los escenarios probados. El siguiente commit de cierre es documental.
 
 | Corte | Evidencia en main | Estado |
 |---|---|---|
