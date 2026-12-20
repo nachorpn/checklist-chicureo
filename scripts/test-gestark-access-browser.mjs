@@ -1,4 +1,3 @@
-import {shot} from './test-gestark-apariencia-browser.mjs';
 // Pruebas aisladas. No abrir Firebase, páginas externas ni datos de un usuario.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -40,7 +39,6 @@ for(const engine of [chromium,webkit]){
     await page.addStyleTag({content:read('gestark-apariencia.css')});
     await page.evaluate(t=>document.documentElement.dataset.gsTheme=t,(width===320||width===1366)?'dark':'light');
     await page.addScriptTag({content:script});
-    if(engine===chromium&&width===320)await shot(page,'pagos');
     await page.getByText('+ Sumar monto',{exact:true}).click();
     const add=page.locator('.add-form input');await add.fill('8300');await page.evaluate(()=>window.testRender());assert.equal(await add.inputValue(),'8300');
     await page.locator('#clear-bank').click();assert.ok(await page.locator('#clear-bank-dialog').isVisible());

@@ -75,7 +75,7 @@ function mount(uid){
   avatar=root.NOVA.create(icon,{size:env==='app'?43:47,state:'idle',interactive:false,lab:false});
   avatar.setEnvironment(env);avatar.setAccess(env==='app'?['inicio']:['gestiones']);avatar.setContext(env==='app'?'inicio':'gestiones');
   const low=Number(navigator.deviceMemory)>0&&navigator.deviceMemory<=3||Number(navigator.hardwareConcurrency)>0&&navigator.hardwareConcurrency<=4;
-  avatar.setLowPower(low);identity=uid;card.hidden=!shown;return true;
+  avatar.setLowPower(low);avatar.setMotion?.(!doc.documentElement?.hasAttribute?.('data-gs-quiet'));identity=uid;card.hidden=!shown;return true;
  }catch(_){clear();return false}
 }
 function clearTags(){doc.querySelectorAll('[data-gn64-tag]').forEach(n=>n.remove())}
@@ -138,6 +138,7 @@ function cancellations(d){if(env==='app'){const u=allowedHome();if(!u||u.uid!==d
 const style=doc.createElement('style');style.textContent=
  '.gn64-card{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 10px;margin:0 0 10px;border:1px solid #dce8df;background:#f9fcfa;color:#345548;border-radius:12px;box-sizing:border-box;min-width:0;font:12px/1.35 system-ui,sans-serif;text-align:left}.gn64-card[hidden]{display:none!important}.gn64-avatar{flex:0 0 auto;width:47px;height:43px;display:grid;place-items:center;overflow:visible}.gn64-copy{min-width:0;display:flex;flex-direction:column;gap:2px}.gn64-copy strong{font-size:10px;letter-spacing:.7px;color:#38735b;font-weight:650}.gn64-message{overflow-wrap:anywhere}.gn64-card[data-level=attention]{border-color:#e7d9b8} .gn64-card[data-level=priority]{border-color:#dfc29e}.gn64-office{margin:0;max-width:100%;flex-shrink:0}#list [data-gn64-tag]{display:block;width:fit-content;max-width:100%;margin:2px 0 0;font:600 10px/1.25 system-ui;color:#805a29;background:#fbf3e5;border-radius:5px;padding:2px 5px}@media(max-width:380px){.gn64-card{font-size:11px;padding:4px 7px;gap:5px}}';
  doc.head.append(style);
+ doc.addEventListener('gestark:appearance',()=>avatar?.setMotion?.(!doc.documentElement.hasAttribute('data-gs-quiet')));
  root.GestarkNova={sales,cases,cancellations,setVisible,clear};
  if(env==='app'){doc.addEventListener('gestark:ready',boot);doc.addEventListener('gestark:sessionlost',clear);boot()}
  root.addEventListener('offline',()=>{networkLost=true;commercial=null;office=null;cancellationCount=null;clearTags();display();protection()});

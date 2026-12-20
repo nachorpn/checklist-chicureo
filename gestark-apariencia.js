@@ -14,6 +14,7 @@
   const mode=pref.mode==='auto'?(media.matches?'dark':'light'):pref.mode;
   root.dataset.gsTheme=mode;
   root.toggleAttribute('data-gs-quiet',quiet.matches||pref.quiet);
+  document.dispatchEvent(new Event('gestark:appearance'));
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta){meta.dataset.day??=meta.content;meta.content=mode==='dark'?'#0c1919':meta.dataset.day}
   if(dialog){

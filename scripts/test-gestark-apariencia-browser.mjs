@@ -23,11 +23,6 @@ function ratio(a,b){
  const l=x=>x.match(/[\d.]+/g).slice(0,3).map(t=>Number(t)/255).map(t=>t<=.04045?t/12.92:((t+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
  return (Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05)
 }
-export async function shot(p,tag){
- if(process.env.GITHUB_REF_NAME!=='optimizacion-segura-gestark-auditoria-inicio-v71-20261220')return;
- const s=(await p.screenshot({type:'jpeg',quality:60})).toString('base64');
- for(const chunk of s.match(/.{1,5500}/g))console.log('SHOT71 '+tag+' '+chunk);
-}
 for(const engine of [chromium,webkit]){
  const browser=await engine.launch();
  try{
@@ -49,28 +44,40 @@ for(const engine of [chromium,webkit]){
   for(const [id,value] of Object.entries({'gs37-date':'20 de diciembre','gs37-month':'diciembre','go-home-count':'2','gs37-pending':'16','go-month-sale':'$ 38.192.500','go-month-goal':'Meta $ 60.000.000','go-month-pct':'63,7%'}))d.getElementById(id).textContent=value;
   d.getElementById('go-progress-bar').style.width='63.7%';
  });
+ const authRules=read('gestark-auth.js').split('style.textContent = `')[1].split('`;document.head.append(style)')[0];
+ await home.locator('html').evaluate((root,css)=>{
+  const d=root.ownerDocument,style=d.createElement('style');style.textContent=css;d.head.append(style);
+  root.classList.add('gs-deny-ventas','gs-deny-gestiones','gs-deny-entregas','gs-deny-directorio');
+ },authRules);
+ for(const selector of ['#go-sales-banner','#go-home-sale','.new-operation','#go-home-cancel','[data-home-action=pending-roster]','[data-home-action=directorio]']){
+  assert.ok(await home.locator(selector).isHidden(),selector)
+ }
+ await home.locator('html').evaluate(root=>{
+  root.classList.remove('gs-deny-ventas','gs-deny-gestiones','gs-deny-entregas','gs-deny-directorio');root.classList.add('gestark-practicante')
+ });
+ assert.ok(await home.locator('.new-operation').isHidden());
+ await home.locator('html').evaluate(root=>root.classList.remove('gestark-practicante'));
+ assert.equal(await home.locator('#go-home-cancel').getAttribute('data-queue'),'waiting');
+ await home.locator('#go-home-count').evaluate(el=>el.textContent='0');
+ assert.equal(await home.locator('#go-home-cancel').getAttribute('data-queue'),'empty');
  await load();
  assert.equal(await home.locator('#go-home-cancel').getAttribute('data-queue'),'pending');
  assert.equal(await p.locator('html').getAttribute('data-gs-theme'),'light');
- if(engine===chromium)await shot(p,'dia');
  assert.equal(await home.locator('.new-operation').getAttribute('href'),'./gestark-gestiones/movil.html?nueva=1');
  const trigger=p.locator('#native-header [data-gs-appearance]');
  await trigger.click();
  await p.getByLabel('Oscuro',{exact:true}).check();
  await p.getByLabel('Reducir movimiento').check();
  await home.locator('html[data-gs-theme=dark][data-gs-quiet]').waitFor({state:'attached'});
- if(engine===chromium)await shot(p,'prefs');
  await p.getByRole('button',{name:'Listo',exact:true}).click();
  assert.ok(await trigger.evaluate(b=>b===document.activeElement));
  await p.reload();await heading.waitFor();await load();
  assert.ok(await p.locator('html[data-gs-theme=dark][data-gs-quiet]').count());
- if(engine===chromium)await shot(p,'noche');
  for(const width of [320,390,768,1280]){
   await p.setViewportSize({width,height:width<500?740:820});
   for(const mode of ['dark','light']){
    await trigger.click();await p.getByLabel(mode==='dark'?'Oscuro':'Claro',{exact:true}).check();await p.keyboard.press('Escape');
    await home.locator('html[data-gs-theme='+mode+']').waitFor({state:'attached'});
-   if(width===1280&&engine===chromium&&mode==='light')await shot(p,'wide');
    const metrics=await home.locator('#gs37-home').evaluate(h=>{
     const d=h.ownerDocument,style=n=>d.defaultView.getComputedStyle(n);
     return [d.documentElement.scrollWidth<=d.defaultView.innerWidth+1,[...h.querySelectorAll('button,a,summary')].filter(n=>n.offsetHeight).every(n=>n.getBoundingClientRect().height>=44),
@@ -96,7 +103,6 @@ for(const engine of [chromium,webkit]){
   if(name==='checklist'||name==='calendario'){
    const js=read(name+'.html').split('<script>').find(s=>s.includes(name==='checklist'?'const tasks=[':'function chileNow()')).split('</script>')[0];
    await p.addScriptTag({content:js});
-   if(engine===chromium)await shot(p,name);
   }
   await p.emulateMedia({colorScheme:'light'});
   await p.locator('html[data-gs-theme=light]').waitFor({state:'attached'});

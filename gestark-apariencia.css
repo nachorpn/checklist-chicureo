@@ -53,7 +53,7 @@
  html[data-gs-theme=dark] :is(.menu-glyph,#online-pill,#gs-tools button:hover,#gs-tools button:focus-visible,#pull-status,.menu-row:active,.gs-dialog-x,.icon-button){background:var(--g-soft)!important;color:var(--g-accent)!important}
  html[data-gs-theme=dark] #native-tabs button{color:var(--g-muted)!important}
  html[data-gs-theme=dark] #native-tabs button[aria-selected=true]{color:var(--g-accent)!important}
- html[data-gs-theme=dark] #native-tabs button[data-tab=clients] span:first-child{background:#135946!important;color:#ecfff7!important;border-color:var(--g-base)!important}
+ html[data-gs-theme=dark].gestark-checking,html[data-gs-theme=dark].gestark-checking body{background:var(--g-base)!important}
  html[data-gs-theme=dark] :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),select,option,textarea):not(.gs-dawn *){
   background-color:var(--g-base)!important;color:var(--g-ink)!important;border-color:var(--g-control)!important;caret-color:var(--g-accent)}
  html[data-gs-theme=dark] :is(input,textarea):not(.gs-dawn *)::placeholder{color:#a2bcb5!important;opacity:1}
@@ -86,6 +86,8 @@
  html[data-gs-theme=dark] .case.selected{box-shadow:inset 4px 0 var(--g-accent)!important}
  html[data-gs-theme=dark] :is(.action.main-action,.action.td-link,.shell .primary,.modal .primary,.shell .td-entry,.shell .next,.scan-primary,.shell .m-plus){background:var(--g-primary)!important;color:var(--g-on)!important}
  html[data-gs-theme=dark] :is(.shell,.modal,.gs-exp-dialog) :is(.stat,.step,.tabs,.accordion,.acc-head,.case,.detail-head,.top,.field,.acc-body,.inbox,.detail-scroll,.stage,.statbar,.history-log,.gs-exp-nav){border-color:var(--g-line)!important}
+ html[data-gs-theme=dark] .shell header.top .brand{color:var(--g-ink)!important}
+ html[data-gs-theme=dark] .shell header.top :is(.mobile-brand-dot,.demo,.avatar){background:var(--g-soft)!important;color:var(--g-accent)!important;border-color:var(--g-line)!important}
  /* Analytics. Preservar el material gráfico que se comparte. */
  html[data-gs-theme=dark] #analytics-root :is(.ga-shell,.ga-workspace,.ga-content,.ga-head,.ga-tabs,.ga-body,.ga-kpi,.ga-hero,.ga-block,.ga-quick,.ga-current-period,.ga-doc,.ga-advance-days,.ga-cutoff,.ga-engine,.ga-note,.ga-back,.ga-table,.ga-table tr,.ga-daily-chart,.ga-trend,.ga-projection,.ga-green-advance,.ga-green-grid>div,.ga-pace,.ga-objective.greenbox,.ga-objective-grid>div,.ga-records,.ga-period){background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important;box-shadow:none!important}
  html[data-gs-theme=dark] #analytics-root :is(strong,span,p,h1,h2,h3,h4,small,td,th,label,b,em,.ga-days,.ga-block-title,.ga-chart-note,.ga-days-label,.ga-doc-type):not(button *,.starken *,.ga-thermo-preview *){color:var(--g-ink)!important}

@@ -51,8 +51,12 @@ function makeNotice({critical,title,detail}){
  b.append(sym,body,el('span','gs-alert-arrow','›'));
  b.addEventListener('click',navigateClients);return b;
 }
+function currentQueueShown(){
+ const pane=document.getElementById('pane-home');
+ return pane?.hasAttribute('data-jornada')&&pane.classList.contains('active');
+}
 function showBubble(p){
- if(p<=0)return;
+ if(p<=0||currentQueueShown())return;
  bubble.textContent='⚠ '+p+' '+(p===1?'orden sin cerrar':'órdenes sin cerrar')+' · Revisa Nómina operativa';
  bubble.hidden=false;clearTimeout(bubbleTimer);
  bubbleTimer=setTimeout(()=>{bubble.hidden=true},3000);
@@ -62,15 +66,14 @@ function render(){
  if(current.length){
   const totalOrders=current.reduce((n,d)=>n+d.orders.length,0);
   const sources=Array.from(new Set(current.map(d=>d.username||d.operator||''))).filter(Boolean);
-  let detail=totalOrders+' O.F. escaneadas sin respaldo final confirmado en el historial';
+  let detail=totalOrders+(totalOrders===1?' OF escaneada':' OF escaneadas')+' sin confirmación en el historial';
   if(role==='admin'&&sources.length)detail+=' · '+sources.slice(0,3).join(', ');
   host.append(makeNotice({critical:true,title:current.length===1?'1 retiro sin finalizar o confirmar':current.length+' retiros sin finalizar o confirmar',detail}));
  }
- if(rosterReady&&p>0){
+ if(rosterReady&&p>0&&!document.getElementById('pane-home')?.hasAttribute('data-jornada')){
   host.append(makeNotice({critical:false,title:p===1?'1 orden pendiente de cierre':p+' órdenes pendientes de cierre',detail:'Ya figuran en la nómina, pero aún falta confirmar su cierre en sistema.'}));
  }
  if(rosterError||draftsError){
-  const why=rosterError||draftsError;
   host.append(makeNotice({critical:true,title:'No se pudieron verificar todas las alertas',detail:'Revisa tu conexión. Si el problema continúa, avisa al administrador.'}));
  }
  host.hidden=host.children.length===0;
@@ -79,7 +82,7 @@ function render(){
  if(rosterReady&&!bubbleShown){bubbleShown=true;showBubble(p)}
 }
 async function init(user){
- if(!user?.uid||!['admin','user'].includes(user.role)||uid)return;
+ if(!user?.uid||!['admin','user'].includes(user.role)||uid||(user.deniedPermissions||[]).includes('entregas'))return;
  uid=user.uid;role=user.role;username=user.username;
  window.addEventListener('storage',e=>{if(e.key?.startsWith('gestark:clients:'))render()});
  document.addEventListener('visibilitychange',()=>{

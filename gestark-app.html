@@ -233,7 +233,7 @@ let toastTimeout=null;
   }catch(_){}return false;
  }
  function updateDirectoryFab(){
-   const blocked=!profile||signingOut||(active==='home'&&frames.home?.contentDocument?.querySelector('.new-operation'))||(profile.deniedPermissions||[]).includes('directorio')||['directorio','contingencias','laboratorio'].includes(active)||activeInputOrCamera();
+   const blocked=!profile||signingOut||(active==='home'&&$('pane-home').hasAttribute('data-jornada'))||(profile.deniedPermissions||[]).includes('directorio')||['directorio','contingencias','laboratorio'].includes(active)||activeInputOrCamera();
    if(blocked){if(!directoryFab.hidden)directoryFab.hidden=true;return;}
    const b=fabBounds(),hidden=b.max<b.min;
    if(directoryFab.hidden!==hidden)directoryFab.hidden=hidden;
@@ -252,6 +252,7 @@ let toastTimeout=null;
  let homeMotionWelcomed=false;
  function installHome(d,user){if(!user?.uid||user.provider!=='firebase')return false;const view=d?.getElementById('gs37-home');if(!view||view.dataset.gestarkHome!==BUILD)return false;
    for(const b of view.querySelectorAll('[data-home-action]')){const k=b.dataset.homeAction;if(k==='repositorio')b.hidden=user.accessProfile==='practicante';if(k==='laboratorio')b.hidden=user.role!=='admin';if(k==='traslados')b.hidden=user.username!=='SCMN';if(!b.dataset.gsBound){b.dataset.gsBound='1';b.addEventListener('click',()=>{if(!profile||signingOut||profile.uid!==user.uid)return;k==='notifications'?openNotifications():k==='pending-roster'?openPendingRoster():select(k);});}}
+   $('pane-home').toggleAttribute('data-jornada',!!view.querySelector('.new-operation'));
    view.inert=false;try{d.defaultView?.GestarkNova?.setVisible(active==='home');if(d.defaultView?.GestarkHomeMotion?.activate(user.uid,active==='home',!homeMotionWelcomed))homeMotionWelcomed=true}catch(_){}const retry=d.getElementById('gs-home-retry');if(retry)retry.hidden=true;updateHome();return true;
  }
  function recoverHome(){try{const f=frames.home,d=f.contentDocument;if(!d||!d.getElementById('gs37-home'))return;attach('home',f);const u=f.contentWindow?.GestarkAuth?.getUser?.();if(!u||u.provider!=='firebase'||(profile&&u.uid!==profile.uid))return;if(installHome(d,u)){authorized(u);f.dataset.ready='1';updateDirectoryFab();}}catch(e){console.warn('Gestark: recuperación de Inicio',e);}}
