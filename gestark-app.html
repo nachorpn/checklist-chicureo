@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="es-CL">
+<html data-gs-page="gestark-app" lang="es-CL">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="./gestark-apariencia.js?v=71a"></script><link rel="stylesheet" href="./gestark-apariencia.css?v=71a">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
@@ -152,7 +152,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #gs-tools button[aria-current]::after{content:'Actual';float:right;font:500 12px system-ui;color:#16654e}
 </style></head>
 <body>
-<header id="native-header"><div class="header-brand"><img src="./icon-192.png" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label"></div><div class="brand-agency">Agencia Chicureo</div></div></div><button type="button" id="gs-launcher" aria-label="Buscar herramientas" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="Buscar herramientas (Ctrl o ⌘ + K)"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></header>
+<header id="native-header"><div class="header-brand"><img src="./icon-192.png" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label"></div><div class="brand-agency">Agencia Chicureo</div></div></div><button type="button" class="gs-appearance-toggle" data-gs-appearance aria-haspopup="dialog" aria-label="Apariencia" title="Apariencia"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 1 0 0 18Z"/></svg></button><button type="button" id="gs-launcher" aria-label="Buscar herramientas" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="Buscar herramientas (Ctrl o ⌘ + K)"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></header>
 <dialog id="gs-quick" aria-label="Buscar herramientas"><div><input id="gs-find" type="search" aria-label="Buscar por nombre o tarea" placeholder="Buscar una herramienta" autocomplete="off" enterkeyhint="go"><button type="button" id="gs-dismiss" aria-label="Cerrar">×</button></div><p role="status" id="gs-tool-count"></p><section id="gs-tools"></section></dialog>
 <main id="app-body">
  <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026120759" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
@@ -173,7 +173,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   <button class="menu-row" id="lab-action" data-open="laboratorio" hidden><span class="menu-glyph">🧪</span><span class="menu-copy">Laboratorio</span><span class="menu-chevron">›</span></button>
  </div><div class="section-label">Aplicación y cuenta</div><div class="menu-group">
  <div class="menu-row account-info"><span class="menu-glyph">●</span><span class="menu-copy" id="menu-user">Mi cuenta</span><span id="online-pill" aria-label="Estado de conectividad"><span class="status-dot"></span><span id="online-label">En línea</span></span></div>
- <button class="menu-row" id="reload-app" type="button"><span class="menu-glyph">↻</span><span class="menu-copy">Actualizar aplicación</span><span class="menu-chevron">›</span></button>
+ <button class="menu-row" data-gs-appearance aria-haspopup="dialog"><span class="menu-glyph" aria-hidden="true">◐</span><span class="menu-copy">Apariencia</span><span class="menu-chevron">›</span></button>
+  <button class="menu-row" id="reload-app" type="button"><span class="menu-glyph">↻</span><span class="menu-copy">Actualizar aplicación</span><span class="menu-chevron">›</span></button>
  <a class="menu-row" href="./?modo=clasico" id="classic-link"><span class="menu-glyph">▤</span><span class="menu-copy">Vista clásica</span><span class="menu-chevron">›</span></a>
  <button class="menu-row" id="install-help" type="button"><span class="menu-glyph">↓</span><span class="menu-copy">Instalar aplicación</span><span class="menu-chevron">›</span></button>
  <button class="menu-row account-danger" id="exit-account" type="button"><span class="menu-glyph">↪</span><span class="menu-copy">Cerrar sesión</span><span class="menu-chevron">›</span></button>
@@ -243,7 +244,7 @@ let toastTimeout=null;
  const homeDayFormatter=new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',timeZone:'America/Santiago'});
  const homeMonthFormatter=new Intl.DateTimeFormat('es-CL',{month:'long',timeZone:'America/Santiago'});
  function setHomeText(el,value){if(el&&el.textContent!==value)el.textContent=value;}
- function updateHome(){try{const d=frames.home?.contentDocument;if(!d?.getElementById('gs37-home'))return;const now=new Date(),a=d.getElementById('gs37-date'),b=d.getElementById('gs37-month'),v=d.getElementById('gs37-pending'),s=window.GestarkOperationalAlerts?.status?.();setHomeText(a,homeDayFormatter.format(now));setHomeText(b,homeMonthFormatter.format(now));if(v){setHomeText(v,s?.ready&&Number.isSafeInteger(s.pending)&&s.pending>=0?String(s.pending):'—');const title=s?.ready?'Órdenes pendientes de cierre':'Sin confirmación de sincronización';if(v.title!==title)v.title=title;}try{const u=d.defaultView?.GestarkAuth?.getUser?.();if(u?.uid)d.defaultView?.GestarkHomeMotion?.pending({uid:u.uid,ready:!!s?.ready,count:s?.pending})}catch(_){} }catch(e){console.warn('Gestark: resumen de Inicio',e);}}
+ function updateHome(){try{const d=frames.home?.contentDocument;if(!d?.getElementById('gs37-home'))return;const now=new Date(),a=d.getElementById('gs37-date'),b=d.getElementById('gs37-month'),v=d.getElementById('gs37-pending'),s=window.GestarkOperationalAlerts?.status?.();setHomeText(a,homeDayFormatter.format(now));setHomeText(b,homeMonthFormatter.format(now));if(v){setHomeText(v,s?.ready&&Number.isSafeInteger(s.pending)&&s.pending>=0?String(s.pending):'—');const title=s?.ready?'Órdenes pendientes de cierre':'Cantidad por confirmar';if(v.title!==title)v.title=title;}try{const u=d.defaultView?.GestarkAuth?.getUser?.();if(u?.uid)d.defaultView?.GestarkHomeMotion?.pending({uid:u.uid,ready:!!s?.ready,count:s?.pending})}catch(_){} }catch(e){console.warn('Gestark: resumen de Inicio',e);}}
  let pendingRosterRequested=false;
  function openPendingRoster(){pendingRosterRequested=true;select('clients');activatePendingRoster();}
  function activatePendingRoster(){if(!pendingRosterRequested||active!=='clients')return;try{const f=frames.clients,d=f?.contentDocument;if(f?.dataset.ready==='1'&&d?.getElementById('tab-history')){pendingRosterRequested=false;d.getElementById('tab-history').click();}}catch(e){console.warn('Gestark nómina',e);}}
@@ -328,7 +329,7 @@ function clearMenuTransition(){
 function revealMenu(key){
  if(signingOut||!profile||active!==key)return;
  const pane=panes[core.has(key)?key:key==='more'?'more':'extra'];
- if(!pane||typeof pane.animate!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+ if(window.document?.documentElement?.hasAttribute?.('data-gs-quiet')||!pane||typeof pane.animate!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
  try{menuMotion=pane.animate([{opacity:.72,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',fill:'none'});}catch(_){}
 }
 function beginMenuTransition(key){
@@ -373,7 +374,7 @@ async function signOut(){
  signingOut=true;
  try{
    const done=await fn();
-   if(done===false)throw Error('Firebase no confirmó la salida.');
+   if(done===false)throw Error('No se confirmó el cierre de sesión.');
    freeze();
    location.replace('./gestark-app.html');
  }catch(error){
@@ -440,7 +441,7 @@ function attach(key,frame){
  const detect=()=>{let user;try{user=frame.contentWindow?.GestarkAuth?.getUser?.()}catch(_){return};if(!user||user.provider!=='firebase')return;
   // No mezclar contenidos de perfiles diferentes dentro de una misma aplicación.
   if(profile&&profile.uid!==user.uid){freeze();location.replace('./gestark-app.html');return}
-  if(key==='home'&&!installHome(d,user)){showToast('No se pudo inicializar Inicio. Actualiza la aplicación.',4000);return;}frame.dataset.ready='1';if(key==='home')authorized(user);if(key==='clients')activatePendingRoster();updateDirectoryFab();finishMenuTransition(key,frame);
+  if(key==='home'&&!installHome(d,user)){showToast('No pudimos abrir Inicio. Vuelve a cargar Gestark.',4000);return;}frame.dataset.ready='1';if(key==='home')authorized(user);if(key==='clients')activatePendingRoster();updateDirectoryFab();finishMenuTransition(key,frame);
  };
  d.addEventListener('gestark:ready',detect);
  // El cierre de sesión en otra ventana debe bloquear también el contenedor.
@@ -482,7 +483,7 @@ function pullStatus(text,show=true){$('pull-label').textContent=text;$('pull-sta
 async function refreshApp(manual=false){if(!profile||signingOut||checkingUpdate)return;if(!navigator.onLine){showToast('Sin conexión. No se recargó la aplicación.');return;}if(activeInputOrCamera()||hasOpenModalOrCamera()){showToast('Cierra el formulario o la cámara antes de actualizar.');return;}
  checkingUpdate=true;pullStatus('Comprobando actualizaciones…');
  try{const response=await fetch(new URL('gestark-version.json?actualizar='+Date.now(),base),{cache:'no-store'});if(!response.ok)throw Error('No se pudo consultar');const latest=await response.json();if(!/^\d{4}\.\d{2}\.\d{2}\.\d+$/.test(latest.version))throw Error('Versión inválida');const changed=latest.version!==BUILD;if(!profile||signingOut||hasOpenModalOrCamera()){showToast('Actualización detenida: hay un formulario abierto.');return;}
- if(!changed&&!manual){showToast('Gestark está actualizado. Los datos se sincronizan en tiempo real.');return;}
+ if(!changed&&!manual){showToast('Ya tienes la última versión de Gestark.');return;}
  if(hasOpenWork()&&!manual){showToast('Hay trabajo abierto. Guarda tus cambios y actualiza desde Más.',4000);return;}
  if(hasOpenWork()&&!confirm('Hay formularios que se han utilizado. Confirma solo si ya guardaste todos tus cambios. ¿Actualizar Gestark?'))return;
  if(changed&&!manual&&!confirm('Hay una nueva versión de Gestark. ¿Actualizar ahora?'))return;
@@ -548,7 +549,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{
 </script>
 <script src="./gestark-read-hub.js?v=2026113050"></script>
 <script src="./gestark-push.js?v=2026113050"></script>
-<script src="./gestark-operational-alerts.js?v=2026113050"></script>
+<script src="./gestark-operational-alerts.js?v=71a"></script>
  <script src="./gestark-gestiones-inicio.js?v=2026113050"></script>
 </body>
 </html>

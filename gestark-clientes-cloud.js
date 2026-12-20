@@ -71,8 +71,8 @@ function makeStatus() {
  host.setAttribute('role','status'); host.setAttribute('aria-live','polite');
  host.style.cssText='max-width:680px;margin:10px auto;padding:10px 13px;border:1px solid #cfe5d8;border-radius:12px;background:#eef8f2;color:#215943;font:700 12px/1.45 system-ui;display:flex;align-items:center;flex-wrap:wrap;gap:8px';
  const message=document.createElement('span');message.id='gestark-cloud-clientes-msg';message.style.flex='1';message.style.minWidth='175px';
- message.textContent='Preparando sincronización…';
- const retry=document.createElement('button');retry.type='button';retry.textContent='Sincronizar';retry.title='Enviar registros pendientes, conservando los datos locales';
+ message.textContent='Preparando la nómina…';
+ const retry=document.createElement('button');retry.type='button';retry.textContent='Actualizar';retry.title='Enviar registros pendientes, conservando los datos locales';
  retry.style.cssText='border:1px solid #bfd8ca;background:white;color:#206247;border-radius:8px;padding:6px 10px;font:700 11px system-ui';
  retry.addEventListener('click',()=>{retryAfter=0;if(!queueDurable&&!saveQueue())return;captureLocalChanges();if(!serverReady){location.reload();return}notifyError='';showProgress();void flush()});
  const backup=document.createElement('button');backup.type='button';backup.textContent='Respaldo';backup.title='Guardar respaldo local de nóminas, cierres y cambios pendientes';
@@ -236,12 +236,12 @@ function reflectRemote() {
 }
 function showProgress(){
  if(notifyError){setStatus(notifyError,true);return}
- if(!navigator.onLine){setStatus('Sin conexión · '+queue.length+' cambio(s) pendientes',true);return}
+ if(!navigator.onLine){setStatus('Sin conexión. Cambios pendientes: '+queue.length,true);return}
  if(!serverReady){setStatus('Conectando…',true);return}
- if(queue.length){setStatus('Sincronizando '+queue.length+' cambio(s) pendientes…',true);return}
+ if(queue.length){setStatus('Guardando cambios pendientes ('+queue.length+')…',true);return}
  const valid=[...remote.values()].filter(v=>!v.deleted&&Array.isArray(v.orders));
  const orders=valid.reduce((sum,r)=>sum+r.orders.length,0);
- setStatus('Sincronizado · '+valid.length+' retiro(s) · '+orders+' O.F.');
+ setStatus('Retiros: '+valid.length+' · OF: '+orders);
 }
 async function uploadCreate(op){
  const ref=client.fs.doc(client.db,COLLECTION,op.id);
@@ -299,9 +299,9 @@ async function flush(){
    } catch(error){
     retryAfter=Date.now()+30000;
     const code=error?.code||'';
-    notifyError=code==='permission-denied'?'Firebase rechazó el acceso a Entregas clientes. Revisa las reglas de Firestore.':
+    notifyError=code==='permission-denied'?'Tu cuenta no puede guardar entregas. Conserva tus datos y avisa al administrador.':
       code==='unavailable'?'Sin conexión. Los cambios siguen guardados en este dispositivo.':
-      'Sin sincronizar: '+String(error?.message||error).slice(0,140);
+      'Hay cambios sin confirmar. Revisa tu conexión antes de reintentar.';
     showProgress();console.warn('Gestark: sync Entregas clientes',error);break;
    }
   }
@@ -310,7 +310,7 @@ async function flush(){
 async function loadConfig(){
  if(window.GestarkFirebaseConfig)return window.GestarkFirebaseConfig;
  return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./gestark-firebase-config.js?v=2026.11.21.43';
-  s.onload=()=>window.GestarkFirebaseConfig?resolve(window.GestarkFirebaseConfig):reject(Error('Configuración Firebase no disponible'));
+  s.onload=()=>window.GestarkFirebaseConfig?resolve(window.GestarkFirebaseConfig):reject(Error('No se pudo abrir la nómina'));
   s.onerror=()=>reject(Error('No se pudo cargar Firebase'));document.head.append(s)})
 }
 async function boot(){
@@ -326,18 +326,18 @@ async function boot(){
  // Si el documento se destruye, el navegador libera sus listeners automáticamente.
  window.addEventListener('storage',e=>{if([QUEUE_KEY,KNOWN_KEY].includes(e.key)){queue=localArr(QUEUE_KEY);known=localObj(KNOWN_KEY);showProgress();void flush()}});
  try {
-  if(!current||current.provider!=='firebase'||!current.uid)throw Error('Se necesita una sesión Firebase autorizada.');
-  const cfg=await loadConfig();if(cfg.enabled!==true)throw Error('Firebase no está habilitado.');
+  if(!current||current.provider!=='firebase'||!current.uid)throw Error('Inicia sesión con una cuenta autorizada.');
+  const cfg=await loadConfig();if(cfg.enabled!==true)throw Error('El servicio no está disponible. Avisa al administrador.');
   const [appSDK,authSDK,fs]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
   const app=appSDK.getApps().find(x=>x.name==='[DEFAULT]')||appSDK.initializeApp(cfg);
   const auth=authSDK.getAuth(app);
   const firebaseUser=await new Promise((resolve,reject)=>{
    let done=false;let unsub=()=>{};unsub=authSDK.onAuthStateChanged(auth,u=>{if(done)return;done=true;unsub();resolve(u)},reject);
   });
-  if(!firebaseUser||firebaseUser.uid!==current.uid)throw Error('La sesión Firebase no coincide con el usuario de Gestark.');
+  if(!firebaseUser||firebaseUser.uid!==current.uid)throw Error('Cambió tu cuenta. Vuelve a ingresar.');
   const db=fs.getFirestore(app);
   const m=await fs.getDocFromServer(fs.doc(db,'authorized_users',firebaseUser.uid));
-  if(!m.exists()||m.data().active!==true||m.data().username!==current.username||!['admin','user'].includes(m.data().role))throw Error('Usuario sin autorización para sincronizar.');
+  if(!m.exists()||m.data().active!==true||m.data().username!==current.username||!['admin','user'].includes(m.data().role))throw Error('Tu cuenta no puede actualizar la nómina.');
   client={fs,db};
   // Mantener la suscripción original: sólo compartir sus instantáneas confirmadas con Inicio.
   let feed=null;try{if(window.parent!==window&&window.parent.location.origin===location.origin)feed=window.parent.GestarkReadHub?.offerRoster(current.uid)||null}catch(_){}
@@ -354,11 +354,11 @@ async function boot(){
    if(serverReady){if(queueDurable&&Date.now()>=retryAfter)notifyError='';reflectRemote();void flush()}
    showProgress();
   },error=>{
-   endFeed();publishRoster(null,error);serverReady=false;notifyError=error?.code==='permission-denied'?'Sin permiso para consultar Entregas clientes: añade las reglas indicadas.':'Error de sincronización: '+String(error?.message||error);
+   endFeed();publishRoster(null,error);serverReady=false;notifyError=error?.code==='permission-denied'?'Tu cuenta no puede consultar las entregas.':'No se pudo actualizar la nómina. Revisa la conexión.';
    showProgress();
   });
  }catch(error){
-  publishRoster(null,error);serverReady=false;notifyError=String(error?.message||error);showProgress();console.warn('Gestark: inicio Cloud clientes',error)
+  publishRoster(null,error);serverReady=false;notifyError='No pudimos abrir la nómina. Revisa tu sesión y la conexión.';showProgress();console.warn('Gestark: inicio Cloud clientes',error)
  }
 }
 // Permite probar de forma local la integración sin exponer credenciales ni SDKs.

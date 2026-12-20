@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="es-CL">
+<html data-gs-page="calendario" lang="es-CL">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="./gestark-apariencia.js?v=71a"></script><link rel="stylesheet" href="./gestark-apariencia.css?v=71a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123f3b">
 <meta name="robots" content="noindex,nofollow">
@@ -188,13 +188,13 @@ draw();
 (() => {
  const u=document.createElement('script');
  u.src='./usuarios.js?actualizacion='+Date.now();
- u.onload=()=>{const auth=document.createElement('script');auth.src='./gestark-auth.js?v=2026112946';auth.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el acceso de Gestark. Comprueba tu conexión.</div>')};document.body.appendChild(auth)};
+ u.onload=()=>{const auth=document.createElement('script');auth.src='./gestark-auth.js?v=71a';auth.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el acceso de Gestark. Comprueba tu conexión.</div>')};document.body.appendChild(auth)};
  u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el catálogo de usuarios. Comprueba tu conexión.</div>')};
  document.body.appendChild(u);
 })();
 </script>
 <noscript>Gestark necesita JavaScript para iniciar sesión.</noscript>
 <script src="./gestark-updates.js?v=2026112946"></script>
-<script src="./gestark-pwa.js?v=2026112946"></script>
+<script src="./gestark-pwa.js?v=71a"></script>
 </body>
 </html>

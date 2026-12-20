@@ -28,14 +28,14 @@
      if(window.__gestarkClientsCloudRequested || !window.GestarkAuth?.getUser?.()?.uid)return;
      window.__gestarkClientsCloudRequested=true;
      const script=document.createElement('script');
-     script.src='./gestark-clientes-cloud.js?v=2026112946';
+     script.src='./gestark-clientes-cloud.js?v=71a';
      script.async=true;
      script.onerror=()=>{
        window.__gestarkClientsCloudRequested=false;
        const notice=document.createElement('p');
        notice.setAttribute('role','alert');
        notice.style.cssText='margin:12px;padding:12px;border-radius:10px;background:#fff2e3;color:#80501b;font:700 12px system-ui';
-       notice.textContent='No se pudo cargar la sincronización de Entregas clientes. Los registros se guardan únicamente en este dispositivo. Actualiza e inténtalo otra vez.';
+       notice.textContent='Los retiros se guardan solo en este equipo. Revisa la conexión y vuelve a abrir Entregas.';
        (document.getElementById('workspace')||document.body).prepend(notice);
      };
      document.head.append(script);
@@ -46,7 +46,7 @@
      if(window.__gestarkClientsUiRequested || !window.GestarkAuth?.getUser?.()?.uid)return;
      window.__gestarkClientsUiRequested=true;
      const script=document.createElement('script');
-     script.src='./gestark-clientes-ui.js?v=70b';
+     script.src='./gestark-clientes-ui.js?v=71a';
      script.async=true;
      script.onerror=()=>{window.__gestarkClientsUiRequested=false;console.warn('Gestark: vista de archivo no disponible; se conserva la nómina anterior.')};
      document.head.append(script);
@@ -64,7 +64,7 @@
        const warning=document.createElement('p');
        warning.setAttribute('role','alert');
        warning.style.cssText='padding:11px;background:#fff2e5;color:#834325;border-radius:10px;font:700 12px system-ui;margin:12px';
-       warning.textContent='Sin respaldo de borradores en la nube. Conserva la pantalla y revisa la conexión.';
+       warning.textContent='Tu borrador aún no tiene una copia compartida. Mantén esta pantalla abierta y revisa la conexión.';
        (document.getElementById('workspace')||document.body).prepend(warning);
      };
      document.head.append(script);
@@ -220,7 +220,7 @@
    'Listado interno de O.F. entregadas que aún deben cerrarse en el sistema al finalizar la contingencia.':'O.F. pendientes de cierre.',
    'Origen: este dispositivo. No se incluyen registros de otros teléfonos hasta activar sincronización central.':'Origen: este dispositivo. No incluye otros equipos sin sincronización.',
    'El informe no cambia el estado de las órdenes. Márcalas «Regularizada» solamente después de cerrarlas en el sistema correspondiente.':'El informe no cierra órdenes. Regularízalas después del cierre en el sistema.',
-   'La base central requiere configuración y usuarios autorizados. No se envían datos mientras esté desactivada.':'Sincronización solo si está habilitada y autorizada.'
+   'La base central requiere configuración y usuarios autorizados. No se envían datos mientras esté desactivada.':'Se necesita una cuenta autorizada para compartir los registros.'
   },
   'calendario.html':{
    'Domingos y feriados nacionales en rojo · Calendario Chile 2026–2027':'Domingos y feriados en rojo.'

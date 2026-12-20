@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 
-<html lang="es-CL">
+<html data-gs-page="entregas-contingentes" lang="es-CL">
 <head>
-<meta charset="utf-8"/>
+<meta charset="utf-8"/><script src="./gestark-apariencia.js?v=71a"></script><link rel="stylesheet" href="./gestark-apariencia.css?v=71a">
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <meta content="#116b4b" name="theme-color"/>
 <meta content="noindex,nofollow" name="robots"/>
@@ -141,19 +141,19 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:#c64d48!impo
  <div class="cardhead"><div><h2 id="report-title">Informe diario de cierre</h2><p class="meta">Listado interno de O.F. entregadas que aún deben cerrarse en el sistema al finalizar la contingencia.</p></div></div>
  <label for="report-day">Día de la contingencia</label><input id="report-day" type="date" autocomplete="off" style="min-height:45px;width:100%;border:1px solid #c9dbd0;border-radius:10px;padding:10px;background:#fdfefd;color:#1c3d2a;font-size:16px"/>
  <p class="report-total" id="report-count" role="status">0 O.F. pendientes de cierre</p>
- <p class="hint" id="report-scope">Origen: este dispositivo. No se incluyen registros de otros teléfonos hasta activar sincronización central.</p>
+ <p class="hint" id="report-scope">Solo se muestran las entregas de este dispositivo.</p>
  <p class="report-duplicate" id="report-warning" role="alert" hidden></p>
  <div id="report-items" class="report-list"><div class="empty">Selecciona un día para consultar las órdenes pendientes.</div></div>
  <button class="btn primary full" id="report-generate" type="button" disabled>Generar informe PDF del día</button>
  <p class="stat" id="report-feedback" role="status"></p>
  <p class="hint">El informe no cambia el estado de las órdenes. Márcalas «Regularizada» solamente después de cerrarlas en el sistema correspondiente.</p>
- </section><details class="advanced-db" id="advanced-db"><summary>Conexión de base de datos (configuración avanzada)</summary><section aria-labelledby="db-title" class="card full-column" id="db-panel">
-<div class="cardhead"><div><h2 id="db-title">Base de datos de entregas</h2><p class="meta">Sincronización autorizada entre equipos. La cuenta de la base es independiente del acceso local de Gestark.</p></div><span class="badge" id="db-badge">Local</span></div>
+ </section><details class="advanced-db" id="advanced-db"><summary>Acceso al historial compartido</summary><section aria-labelledby="db-title" class="card full-column" id="db-panel">
+<div class="cardhead"><div><h2 id="db-title">Historial compartido</h2><p class="meta">Usa la cuenta asignada para consultar entregas de otros equipos.</p></div><span class="badge" id="db-badge">Local</span></div>
 <p aria-live="polite" class="stat" id="db-status" role="status">Comprobando configuración…</p>
 <form autocomplete="on" hidden="" id="db-login"><div class="fieldgrid">
 <div class="wide"><label for="db-email">Correo autorizado</label><input autocomplete="username" id="db-email" placeholder="correo@empresa.cl" required="" type="email"/></div>
-<div class="wide"><label for="db-password">Contraseña de base de datos</label><input autocomplete="current-password" id="db-password" required="" type="password"/></div>
-<div class="wide"><button class="btn primary full" id="db-connect" type="submit">Conectar base de datos</button></div>
+<div class="wide"><label for="db-password">Contraseña del historial</label><input autocomplete="current-password" id="db-password" required="" type="password"/></div>
+<div class="wide"><button class="btn primary full" id="db-connect" type="submit">Conectar historial</button></div>
 </div></form>
 <div class="btnrow" hidden="" id="db-actions"><button class="btn soft" id="db-refresh" type="button">Actualizar registros</button><button class="btn outline" id="db-disconnect" type="button">Desconectar</button></div>
 <p class="hint" id="db-help">La base central requiere configuración y usuarios autorizados. No se envían datos mientras esté desactivada.</p>
@@ -175,9 +175,9 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:#c64d48!impo
 <script src="./laboratorio-core.js?v=2026.11.21.2"></script>
 <script src="./gestark-db-config.js?v=2026.11.21.19"></script>
 <script src="./gestark-db.js?v=2026.11.21.19"></script>
-<script src="./entregas-contingentes.js?v=20261220c1"></script>
-<script>(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=2026112946';document.body.appendChild(a)};u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div style="padding:25px">No se pudo cargar acceso. Vuelve al Inicio.</div>')};document.body.appendChild(u)})();</script>
+<script src="./entregas-contingentes.js?v=71a"></script>
+<script>(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=71a';document.body.appendChild(a)};u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div style="padding:25px">No se pudo cargar acceso. Vuelve al Inicio.</div>')};document.body.appendChild(u)})();</script>
 <noscript>Gestark necesita JavaScript.</noscript>
 <script src="./gestark-updates.js?v=2026112946"></script>
-<script src="./gestark-pwa.js?v=2026112946"></script>
+<script src="./gestark-pwa.js?v=71a"></script>
 <dialog aria-labelledby="invoice-dialog-title" class="photo-dialog" id="invoice-dialog"><div class="photo-dialog-header"><strong id="invoice-dialog-title">Datos para documento tributario</strong><button class="btn outline" id="close-invoice" type="button">Cerrar</button></div><div class="invoice-summary" id="invoice-dialog-content"></div><button class="btn soft full" id="copy-invoice" type="button" style="margin-top:12px">Copiar datos de facturación</button><p class="hint">Información conservada en este dispositivo para gestión posterior. No se envió ningún correo.</p></dialog><dialog aria-labelledby="photo-dialog-title" class="photo-dialog" id="photo-dialog"><div class="photo-dialog-header"><strong id="photo-dialog-title">Respaldo de transferencia</strong><button class="btn outline" id="close-photo" type="button">Cerrar</button></div><img alt="Fotografía del comprobante asociado a la O.F." id="photo-dialog-img"/><p class="hint" id="photo-dialog-meta"></p></dialog><script src="./gestark-dialog-close.js?v=20261214close1"></script></body></html>

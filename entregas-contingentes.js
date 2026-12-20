@@ -409,21 +409,21 @@
    if(!dbReady)return;
    try{
      records=await window.GestarkDB.list();renderRecords();
-     dbState('Sincronizado · '+records.length+' entrega(s) compartidas · acceso: '+dbProfile.display_name,'Conectada','ok');
-   }catch(err){dbState('No se pudo consultar la base de datos: '+err.message,'Sin conexión','bad')}
+     dbState('Historial actualizado · '+records.length+' entrega(s) compartidas · acceso: '+dbProfile.display_name,'Conectada','ok');
+   }catch(err){dbState('No pudimos consultar el historial. Revisa la conexión.','Sin conexión','bad')}
  }
  function dbPanelUI(){
    $('db-login').hidden=!dbAvailable()||dbReady;
    $('db-actions').hidden=!dbEnabled()||!dbReady;
-   $('db-help').textContent=!dbEnabled()? 'No hay servicio central configurado. El guardado continúa exclusivamente en este dispositivo; no existe sincronización.':
+   $('db-help').textContent=!dbEnabled()? 'Las entregas se guardan solo en este dispositivo.':
        'Los datos personales y la firma se envían solo a la base autorizada; el registro central no se elimina desde la app.';
  }
  async function setupDB(){
    if(!dbEnabled()){
-     dbState('Modo local · las entregas no se sincronizan entre dispositivos.','Local');dbPanelUI();return;
+     dbState('Las entregas se guardan solo en este dispositivo.','Local');dbPanelUI();return;
    }
    if(!dbAvailable()){dbState('La base central está activada, pero falta una URL o llave pública válida. No se permitirán registros locales hasta corregirla.','Error configuración','bad');$('db-login').hidden=true;$('db-help').textContent='Revisa gestark-db-config.js. Nunca uses una llave secreta.';return}
-   dbState('Verificando sesión segura de base de datos…','Conectando');
+   dbState('Preparando el historial…','Conectando');
    try{
      dbProfile=await window.GestarkDB.authorize(currentUser);
      dbReady=!!dbProfile;
@@ -437,7 +437,7 @@
    const email=$('db-email').value.trim(),password=$('db-password').value;
    if(!email||!password)return;
    $('db-connect').disabled=true;
-   dbState('Validando credenciales de base de datos…','Conectando');
+   dbState('Verificando tu acceso al historial…','Conectando');
    try{
      dbProfile=await window.GestarkDB.signIn(email,password,currentUser);
      dbReady=true;operatorName=dbProfile.display_name;$('reg-operator').value=operatorName;
@@ -453,7 +453,7 @@
    dbState('Sesión de base cerrada. Los registros centralizados no están disponibles hasta reconectar.','Sin sesión');
  }
  async function recoverReceipt(id){
-   if(!dbReady){regStatus('Conecta la base de datos para recuperar comprobantes.','bad');return}
+   if(!dbReady){regStatus('Conecta el historial para recuperar comprobantes.','bad');return}
    const rec=records.find(r=>r.id===id);if(!rec)return;
    if(printQueue.some(x=>x.record.id===id)){toast('Comprobante ya preparado');return}
    try{
@@ -511,7 +511,7 @@
  function loadScript(url,global){
    if(window[global])return Promise.resolve(window[global]);
    if(scriptCache.has(url))return scriptCache.get(url);
-   const p=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.async=true;s.onload=()=>window[global]?resolve(window[global]):reject(Error('Motor no disponible'));s.onerror=()=>reject(Error('Sin conexión para cargar el motor'));document.head.append(s)});
+   const p=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.async=true;s.onload=()=>window[global]?resolve(window[global]):reject(Error('Motor no disponible'));s.onerror=()=>reject(Error('Sin conexión. Ingresa la OF manualmente.'));document.head.append(s)});
    scriptCache.set(url,p);p.catch(()=>scriptCache.delete(url));return p;
  }
  let scanAudio=null;
@@ -831,7 +831,7 @@
  }
  async function registerDelivery(){
    if(!canUse()||confirmedRecord||dbBusy)return;
-   if(dbEnabled()&&!dbReady){regStatus('Conecta la base de datos antes de confirmar la entrega. No se guardará localmente como respaldo silencioso.','bad');return}
+   if(dbEnabled()&&!dbReady){regStatus('Conecta el historial compartido antes de confirmar. La entrega aún no se ha guardado.','bad');return}
 
    const data=values();
    if(!/^\d{9}$/.test(data.order)||data.order!==currentOF){regStatus('Escanea o ingresa una O.F. válida de nueve dígitos.','bad');return}
@@ -865,7 +865,7 @@
      }catch(err){
        $('reg-save').disabled=false;
        const duplicate=err.message?.includes('duplicate key')||err.message?.includes('contingency_deliveries_of_key');
-       regStatus(duplicate?'Esta O.F. ya existe en la base central. Actualiza el historial.':'No se confirmó la entrega en la base de datos: '+err.message,'bad');
+       regStatus(duplicate?'Esta O.F. ya existe en la base central. Actualiza el historial.':'No se confirmó la entrega. Revisa el historial antes de volver a intentarlo.','bad');
        await loadDatabaseRecords();return;
      }finally{dbBusy=false}
    }else{

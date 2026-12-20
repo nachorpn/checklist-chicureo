@@ -1,0 +1,105 @@
+/* V71. Variables de interfaz. Los documentos, lienzos e impresiones conservan su paleta. */
+:root{
+ --g-base:#f2f6f4;--g-surface:#fff;--g-raised:#f7faf9;--g-line:#d7e4de;--g-control:#70887f;
+ --g-ink:#132f29;--g-muted:#49665e;--g-accent:#12614f;--g-primary:#0a604e;--g-on:#fff;--g-soft:#daeee6;
+ --g-warn:#8d4114;--g-wash:#ffecd8;--g-danger:#aa303a;--g-alert:#ffeded;--g-focus:#126cb5
+}
+@media screen{
+ html[data-gs-theme=light]{color-scheme:light}
+ html[data-gs-theme=dark]{
+  color-scheme:dark;--g-base:#0c1919;--g-surface:#142625;--g-raised:#1c3431;--g-line:#304b47;--g-control:#6e938c;
+  --g-ink:#e7f2ee;--g-muted:#afc8c1;--g-accent:#8bdcbc;--g-primary:#84d5b7;--g-on:#082922;--g-soft:#20463d;
+  --g-warn:#ffd399;--g-wash:#433220;--g-danger:#ffb4b4;--g-alert:#46282d;--g-focus:#91cdfb;
+  --ink:var(--g-ink);--line:var(--g-line);--muted:var(--g-muted);--bg:var(--g-base);--green:var(--g-accent);--blue:#a9d2ff;--amber:var(--g-warn);--purple:#d6c3ff;
+  --gestark-jade:var(--g-accent);--gestark-bg:var(--g-base);--gestark-surface:var(--g-surface);--gestark-ink:var(--g-ink);--gestark-muted:var(--g-muted);--gestark-line:var(--g-line);--gestark-control:var(--g-control);--gestark-soft:var(--g-soft);--gestark-success:var(--g-accent);--gestark-info:#a7d5ff;--gestark-focus:var(--g-focus);--gestark-alert:var(--g-danger);--gestark-alert-bg:var(--g-alert);--gestark-alert-border:var(--g-danger);
+  background:var(--g-base)
+ }
+ html[data-gs-quiet] *{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.001ms!important;animation-iteration-count:1!important}
+ html[data-gs-quiet] *::before,html[data-gs-quiet] *::after{transition:none!important;animation:none!important}
+ html[data-gs-theme] :is(button,input,select,textarea,summary,a,[tabindex]):focus-visible{outline:3px solid var(--g-focus)!important;outline-offset:2px}
+ html[data-gs-theme] .gs-dawn{color-scheme:light}
+ html[data-gs-theme] :is(#native-header,.top-right) .gs-appearance-toggle{display:grid;place-items:center;padding:0;width:44px;height:44px;background:none;color:var(--g-accent);border:0;border-radius:50%;cursor:pointer;flex:none;touch-action:manipulation}
+ #native-header .gs-appearance-toggle{margin-left:auto}
+ #native-header .header-brand{flex:1}
+ #native-header .brand-sub{color:var(--g-muted)}
+ #native-header .brand-agency{font-size:11px;color:var(--g-muted)}
+ html[data-gs-theme] #gs-appearance{border:1px solid var(--g-line);border-radius:22px;margin:auto;padding:0;width:min(92vw,390px);max-height:90vh;max-height:90dvh;overflow:auto;text-align:left;background:var(--g-surface);color:var(--g-ink);font:500 1rem/1.45 system-ui;box-shadow:0 15px 50px #03191528}
+ #gs-appearance::backdrop{background:#03161599}
+ #gs-appearance form{padding:18px 22px;margin:0;display:block;background:none;color:inherit}
+ #gs-appearance .ap-heading{display:flex;align-items:center;justify-content:space-between;gap:5px}
+ #gs-appearance h2{font:650 1.28rem system-ui;margin:0;color:inherit}
+ #gs-appearance button{min-height:44px;min-width:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer;font:500 1.65rem system-ui}
+ #gs-appearance fieldset{padding:0;border:0;margin:12px 0 4px;min-width:0}
+ #gs-appearance :is(legend,p,output){font:500 .875rem/1.4 system-ui;color:var(--g-muted);padding:0}
+ #gs-appearance output{display:block;margin-bottom:14px;min-height:2.8em}
+ #gs-appearance p{margin:0 0 18px}
+ #gs-appearance label{border-radius:12px;display:flex;gap:12px;align-items:center;font:550 1rem system-ui;min-height:48px;margin:3px 0;padding:6px 9px;color:inherit;cursor:pointer}
+ #gs-appearance label:has(:checked){background:var(--g-soft);color:var(--g-accent)}
+ #gs-appearance input{appearance:auto;width:20px;height:20px;min-height:0;min-width:0;flex:none;padding:0;margin:0;accent-color:var(--g-accent)}
+ #gs-appearance .ap-done{background:var(--g-primary);color:var(--g-on);width:100%;font:650 1rem system-ui;border-radius:13px}
+ #analytics-root .ga-toolbar{flex-wrap:wrap}
+ #analytics-root .ga-toolbar h2{margin-right:auto}
+ @media(max-width:600px){
+  html[data-gs-theme] :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select){font-size:max(1rem,16px)!important}
+  html[data-gs-theme] .top-right{gap:4px;flex-wrap:wrap;justify-content:flex-end}
+ }
+ /* Contenedor, navegación, menús y superficies reutilizadas. */
+ html[data-gs-theme=dark] body{background-color:var(--g-base)!important;color:var(--g-ink)!important}
+ html[data-gs-theme=dark] :is(#native-header,#app-body,.pane,#more-view,#extra-banner,#native-tabs,#gs-quick,#app-menu,#gestark-home-alerts,.sheet,.gs-install-panel,.gestark-account-bar,.gestark-greeting,.gs-push-option,.menu-group,.menu-row,.bottom-nav,.cobro-panel,.dialog-panel,.preview-panel,.history-delete-panel,.gestark-cloud-modal>div,dialog:not(.gs-dawn),#gestark-login:not(.gs-dawn) .ga-card){
+  background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important;box-shadow:none!important}
+ html[data-gs-theme=dark] :is(#app-body,#more-view,#native-header,.pane,.pane iframe:not(#frame-home),#gestark-login:not(.gs-dawn),#gestark-home-alerts){background:var(--g-base)!important}
+ html[data-gs-theme=dark] :is(#gs-launcher,#gs-dismiss,#gs-tools button,#native-header .icon-button,.gs-dialog-x,.menu-chevron,.brand-title,.menu-copy,#extra-title,#back-more,.gs-install-cta,.gs-open-menu,.gs-push-desc,.gs-push-foot,#gs-push-status){color:var(--g-ink)!important}
+ html[data-gs-theme=dark] :is(.section-label,#gs-tool-count,.brand-agency,.brand-sub,.app-footnote,.ga-sub,.ga-foot,.ga-form label,.ga-link,.gs-sync,.gs-home,.gs-directory){color:var(--g-muted)!important}
+ html[data-gs-theme=dark] :is(.menu-glyph,#online-pill,#gs-tools button:hover,#gs-tools button:focus-visible,#pull-status,.menu-row:active,.gs-dialog-x,.icon-button){background:var(--g-soft)!important;color:var(--g-accent)!important}
+ html[data-gs-theme=dark] #native-tabs button{color:var(--g-muted)!important}
+ html[data-gs-theme=dark] #native-tabs button[aria-selected=true]{color:var(--g-accent)!important}
+ html[data-gs-theme=dark] #native-tabs button[data-tab=clients] span:first-child{background:#135946!important;color:#ecfff7!important;border-color:var(--g-base)!important}
+ html[data-gs-theme=dark] :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),select,option,textarea):not(.gs-dawn *){
+  background-color:var(--g-base)!important;color:var(--g-ink)!important;border-color:var(--g-control)!important;caret-color:var(--g-accent)}
+ html[data-gs-theme=dark] :is(input,textarea):not(.gs-dawn *)::placeholder{color:#a2bcb5!important;opacity:1}
+ html[data-gs-theme=dark] :is(input,textarea,select)[aria-invalid=true]{border-color:var(--g-danger)!important}
+ html[data-gs-theme=dark] :is(.go-dialog,.go-row,.go-actions,.go-label,.go-msg,.go-sales,.go-dialog form,.go-dialog section,.gs-client-predict-list,.gs-client-predict-option,.gs-predictor,.gs-predictor button,.gs-trash-dialog article,.gs-trash-dialog li,.gs-exp-dialog,.gs-exp-edit,.gs-exp-field-info,.gs-exp-mail-preview){
+  background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important}
+ html[data-gs-theme=dark] :is(.go-dialog,.gs-trash-dialog,.gs-exp-dialog,.gs-push-option,.gestark-account-bar,.gestark-cloud-modal,.gs-install-dialog) :is(h2,h3,label,small,p,strong,span,em){color:var(--g-ink)!important}
+ html[data-gs-theme=dark] :is(.go-btn,.gs-client-predict-option.is-active,.gs-predictor button:hover,.gs-exp-copy,.gs-exp-nav-btn,.gs-trash-open,.gs-trash-dialog button,.gs-exp-dialog button,.go-dialog button){color:var(--g-accent)!important;background:var(--g-soft)!important;border-color:var(--g-line)!important}
+ /* Herramientas, listas, campos e historial. Se excluyen los contenidos de impresión. */
+ html[data-gs-theme=dark] :is(.card,.panel,.list,.entry,.sheet-head,.choice,.flow-shell,.flow-navigation,.flow-order,.confirm-check,.confirm-summary,.evidence-box,.invoice-summary,.payment-conditional,.receipt-acceptance,.history-columns,.history-state,.dialog,.manual-panel,.cash-panel,.add-form,.clear-bank-dialog,.clear-bank-check,.priority-panel,.stat,.group,.task,.story-task,.metric,.client-card,.client-item,.client-option,.calendar-panel,.day,.dow,.ind-credentials,.field,.user,.tabbar,.calendar-day,.formcard,.receipt,.urgentbox,.attach,.fallback,.bottom,.frame,.gs-client-group,.gs-day-section,.gs-order,.gs-group-toggle,.gs-stat,.gs-mode,.gs-empty,.gs-main,.gs-dialog-body,.gs-dialog-of,#technical-box,#feedback,.gs-tools,.gs-alert,#gs-confirm-closure,.gs-install-dialog form){
+  background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important;box-shadow:none!important}
+ html[data-gs-theme=dark] :is(.hero,.head,header:not(#native-header),.top,.summary,.notice,.compact-notice,.invoice-details,.badge,.invoice-warning,.micro,.meta,.day.other,.note,.pill,.tab,.day.today,.step-tab,.mode-tab,.mode-tabs,.section-tag,.history-delete-info,.calendar-day.excluded,.calendar-day.future,.calendar-day.blank,.calendar-day.pending,.gs-day-title,.gs-group-count,.report-total,.report-duplicate,.progress-track,.tag,.bank-confirm-label,.gestark-cloud-status,.fieldlabel){background:var(--g-raised)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important}
+ html[data-gs-theme=dark] :is(.task-name,.task-copy,.task-state,.story-count,.story-task,.story-controls span,.task-detail,.person,.client-name,.entry-name,.entry-amount,.itemcode,.history-of,.history-client,.history-total,.gs-of,.gs-group-name,.gs-rut-number,.gs-day-title,.date-info,.field-title,.line,.day,.field,.label,.stat,.customer,.order-time,.num,.gs-main strong,.gs-dialog-body strong,.summary,.choice,.client-badge,.receipt strong,.report-total,.export-title,h1,h2,h3,h4,summary,legend,label,th,td):not(.gs-dawn *,#print *,.ga-thermo-preview *,button.primary *,a.primary *){color:var(--g-ink)!important}
+ html[data-gs-theme=dark] :is(.hint,.help,.empty,.helper,.headlead,.head-kicker,.mini,.mini-note,.muted,.intro,.date-info p,.empty-camera,.sub,.subtle-text,.install,.progress-foot,.weekday,.micro-note,.sample,.foot,.footer,.gs-field,.gs-lead,.gs-meta,.gs-day-note,.gs-foot,.gs-countline,.gs-empty,.client-empty,.client-collapsed-hint,.entry-meta,.history-help,.history-date,.itemmeta,.rut,.phone,.invoice-details-title,.explain,.eyebrow,.kicker,.legend,.daily-filters,.helper-details,.back,.toplink,.meta,.subtitle,.crumb,.excel-help,.safe-note,.scanner-status,#total,#status,#msg,small):not(.gs-dawn *,#print *,#gs37-home *,.ga-thermo-preview *){color:var(--g-muted)!important}
+ html[data-gs-theme=dark] :is(.secondary,.outline,.subtle,.soft,.small-action,.copy,.autofill,.qty,.client-toggle,.client-index,.iconbtn,.close,.btn:not(.primary),.story-controls button,.gs-more,.gs-action,.gs-copy,.button.secondary,.subtle,.excel-online-secondary,.history-state.delivered,.dialog-panel button,.gs-mode button,.gs-group-toggle:hover,.gs-predictor-selected,.gs-exp-edit,.gs-exp-position,.gs-exp-mail-copy,.day.selected,.task[aria-pressed=true] .circle,.go-count,.gs-state,.client-option.is-active,#jump-today,#pending-only,.tabbar button,.calendar-panel button:not(.day),.top button){background:var(--g-soft)!important;color:var(--g-accent)!important;border-color:var(--g-control)!important}
+ html[data-gs-theme=dark] :is(.primary,.button:not(.secondary),.btn.primary,.client-add,.go-dialog .go-primary,.gs-push-primary,.tab[aria-selected=true],.tab.active,.step-tab.active,.mode-tab.active,.gs-mode button[aria-selected=true],.tabbar button[aria-selected=true],.choice[aria-pressed=true],#pending-only[aria-pressed=true],.day.today){background:var(--g-primary)!important;color:var(--g-on)!important;border-color:transparent!important}
+ html[data-gs-theme=dark] :is(.day.selected,.calendar-day[aria-selected=true],.choice[aria-pressed=true]){outline:2px solid var(--g-focus);outline-offset:-3px}
+ html[data-gs-theme=dark] :is(.day.sun,.day.holiday):not(.today){color:var(--g-danger)!important}
+ html[data-gs-theme=dark] .day.holiday:not(.today){background:var(--g-alert)!important}
+ html[data-gs-theme=dark] .calendar-day:not(.future,.excluded,.blank,.pending){color:var(--g-accent)!important;background:var(--g-soft)!important}
+ html[data-gs-theme=dark] :is(.task-list li,.task,.field,.client-item,.gs-order,.entry,.group,.bank-confirm-select,.progress-track,.card header,.gs-group-toggle,th,td){border-color:var(--g-line)!important}
+ html[data-gs-theme=dark] #gs-clientes-ui{--gs-ink:var(--g-ink);--gs-line:var(--g-line);--gs-green:var(--g-accent);--gs-soft:var(--g-soft)}
+ html[data-gs-theme=dark][data-gs-page=cobranza] :is(section,article,details,details summary),html[data-gs-theme=dark][data-gs-page=admin] button:not(.primary,.danger,.user),html[data-gs-theme=dark] .gs-dialog-buttons button{background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important}
+ /* Gestiones y expediente */
+ html[data-gs-theme=dark] :is(.shell,.content,.workspace,.main,.rail,.inbox,.detail,.detail-scroll,.detail-head,.stage,.columns,.column,.toolbar,.tabs,.tools,.modal,.case,.search,.filter,.acc-head,.acc-body,.accordion,.statbar,.td-option,.td-group,.step,.subof,.mc677-classify,.mc677-row,.mc677-message,.preview:not(.preview-image),.contact-body,.scan-field,.action,.gs-exp-field,.gs-exp-dialog,.white,.mobile-nav,.gs-predictor,.gs-directory,.history-log,.gs-trash-dialog,.gs-trash-open,.bottom-actions){
+  background:var(--g-surface)!important;color:var(--g-ink)!important;box-shadow:none!important;border-color:var(--g-line)!important}
+ html[data-gs-theme=dark] :is(.shell,.shell .content,.shell .main,.rail,.shell .workspace,.shell .toolbar,.shell .tabs,.shell .tools,.shell .step,.shell .columns){background:var(--g-base)!important}
+ html[data-gs-theme=dark] :is(.heading,.gs-trash-dialog,.modal,.gs-exp-dialog,.case,.detail,.mc677-row,.gs-exp-fields,.acc-body,.top,.statbar,.columns,.gn64-card) :is(p,label,b,strong,span,small,.of,.num,.req,.age,.field,.customer,.heading,.acc-label,.hint,.history-log,.req-note,.message,.subof,.label,.arrow,.acc-arrow,.check,.count,.step,.stat,.title,.gs-exp-subject,.gs-exp-position):not(.primary *,.main-action *,[role=alert],.error,.warn,.bad){color:var(--g-ink)!important}
+ html[data-gs-theme=dark] :is(.case.selected,.case:hover,.step.current,.stat.active,.shell .tab.active,.guide,.gs-home,.gs-directory,.gs-trash-open,.ghost,.count,.avatar,.td-contact,.mc677-refresh,.gn64-card,.gs-predictor-hint,.gs-predictor-status,.step.on,.gs-exp-field-info,.gs-exp-mail-preview,.mc677-row button,.shell .secondary){background:var(--g-soft)!important;color:var(--g-accent)!important;border-color:var(--g-control)!important}
+ html[data-gs-theme=dark] .case.selected{box-shadow:inset 4px 0 var(--g-accent)!important}
+ html[data-gs-theme=dark] :is(.action.main-action,.action.td-link,.shell .primary,.modal .primary,.shell .td-entry,.shell .next,.scan-primary,.shell .m-plus){background:var(--g-primary)!important;color:var(--g-on)!important}
+ html[data-gs-theme=dark] :is(.shell,.modal,.gs-exp-dialog) :is(.stat,.step,.tabs,.accordion,.acc-head,.case,.detail-head,.top,.field,.acc-body,.inbox,.detail-scroll,.stage,.statbar,.history-log,.gs-exp-nav){border-color:var(--g-line)!important}
+ /* Analytics. Preservar el material gráfico que se comparte. */
+ html[data-gs-theme=dark] #analytics-root :is(.ga-shell,.ga-workspace,.ga-content,.ga-head,.ga-tabs,.ga-body,.ga-kpi,.ga-hero,.ga-block,.ga-quick,.ga-current-period,.ga-doc,.ga-advance-days,.ga-cutoff,.ga-engine,.ga-note,.ga-back,.ga-table,.ga-table tr,.ga-daily-chart,.ga-trend,.ga-projection,.ga-green-advance,.ga-green-grid>div,.ga-pace,.ga-objective.greenbox,.ga-objective-grid>div,.ga-records,.ga-period){background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important;box-shadow:none!important}
+ html[data-gs-theme=dark] #analytics-root :is(strong,span,p,h1,h2,h3,h4,small,td,th,label,b,em,.ga-days,.ga-block-title,.ga-chart-note,.ga-days-label,.ga-doc-type):not(button *,.starken *,.ga-thermo-preview *){color:var(--g-ink)!important}
+ html[data-gs-theme=dark] #analytics-root :is(.ga-quick-text,.ga-quick-text small,.ga-quick-text strong,.ga-days,.ga-kpi strong,.ga-quick-icon){color:var(--g-accent)!important}
+ html[data-gs-theme=dark] #analytics-root :is(.ga-chart-details,.ga-daily-chart,.ga-trend,.ga-projection) svg text{fill:var(--g-muted)}
+ html[data-gs-theme=dark] #analytics-root :is(button:not(.ga-quick),.ga-quick-icon,.ga-track,.ga-green-track,.ga-tabs button){background:var(--g-soft)!important;color:var(--g-accent)!important;border-color:var(--g-line)!important}
+ html[data-gs-theme=dark] #analytics-root :is(button[aria-current=page],button[aria-selected=true],button[data-action=primary],button.active){background:var(--g-primary)!important;color:var(--g-on)!important}
+ html[data-gs-theme=dark] #analytics-root button:not(.ga-quick) span{color:inherit!important}
+ /* Las etiquetas también identifican el estado sin depender del color. */
+ html[data-gs-theme=dark] :is(.warning,.notice.warn,.hint.warn,.edit-warning,.gs-alert-warning,.wait-replacement,.tag.wait,.calendar-day.pending,.contingency,.gestark-cloud-status.warn,.gs-alert-warning button,.mc6771-urgent,.pill.urg,.urgentbox){color:var(--g-warn)!important;background:var(--g-wash)!important}
+ html[data-gs-theme=dark] :is(.error,.danger,.bad,.hint.bad,.stat.bad,.tag.block,.menu-row.account-danger,.gs-alert-critical,.history-delete,.gs-remove,.remove,.client-remove,.bank-clear-button,.gs-trash-delete,.gestark-cloud-status.err,#feedback.error,#status[data-error=true],#online-pill.offline,.gs-alert-critical button){color:var(--g-danger)!important;background:var(--g-alert)!important}
+ html[data-gs-theme=dark] :is(.field-error,.ga-err,.account-danger .menu-copy,.gs-alert-critical strong,.account-danger .menu-glyph,.hint.bad,#status.bad){color:var(--g-danger)!important}
+ html[data-gs-theme=dark] :is(.ok,.tag.ok,.success,.delivery-status.done,.stat.ok,.successmark){color:var(--g-accent)!important;background:var(--g-soft)!important}
+ html[data-gs-theme=dark][data-gs-page=portal]{--brand:#efb39a;--paper:var(--g-base);--office:var(--g-accent);--purple:#d3b6ef}
+ html[data-gs-theme=dark][data-gs-page=portal] :is(.labbar,.case,.formcard,.metric,.pill,.receipt){background:var(--g-surface)!important;color:var(--g-ink)!important}
+}
+@media print{.gs-appearance-toggle,#gs-appearance,[data-gs-appearance]{display:none!important}}

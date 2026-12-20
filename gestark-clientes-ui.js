@@ -300,7 +300,7 @@ function commit(){
    // Borrar únicamente esta O.F. y conservar el resto del retiro.
    const next=readHistory().map(entry=>entry.id!==id?entry:{...entry,orders:entry.orders.filter(order=>String(order.of)!==of)}).filter(entry=>entry.orders.length);
    try{localStorage.setItem(HISTORY_KEY,JSON.stringify(next))}
-   catch(error){alert('No se pudo eliminar la O.F. de la nómina local. No se enviará el cambio a Firebase.');return}
+   catch(error){alert('No pudimos quitar la OF de este dispositivo. No se modificó la nómina compartida.');return}
    delete statuses[key];delete dates[key];
  }else if(closing){statuses[key]=true;dates[key]=Date.now()}
  else{delete statuses[key];delete dates[key]}

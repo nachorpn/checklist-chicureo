@@ -1,0 +1,8 @@
+# Gestark V71 · Mi jornada
+
+20 de diciembre de 2026. Corte de trabajo previo a la publicación. Base de recuperación V70 en f4aaca98425cbb4c75a6966837457c2258f9f7ea.
+
+- Inicio agrupa las dos colas en una lista, prioriza Gestiones y Registrar venta, y mantiene ventas e historial bajo los pendientes. La etiqueta OF por cerrar refleja el estado de la nómina. Las herramientas secundarias se despliegan bajo demanda.
+- El selector de apariencia usa la preferencia del dispositivo por defecto y permite forzar Claro u Oscuro. La preferencia y el movimiento reducido se guardan en este navegador. Los módulos comparten la misma clave local. Impresión y recursos de marca se preservan.
+- Acceso, pagos, contactos, nómina, gestiones, contingencias, marcajes, informes y alertas distinguen mejor operaciones pendientes de confirmadas.
+- Próximo paso. Validación de navegadores y recorridos con datos sintéticos, revisión de contrastes y autorización por perfil antes de avanzar main. No se ha publicado este corte.

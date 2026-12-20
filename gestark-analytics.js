@@ -102,7 +102,7 @@ function emergencyCard(model,valid,onBack){const d=model.current,s=section('Pilo
 function cards(d){const n=el('div',undefined,'ga-kpis');const hero=kpi('Ventas por emisión',clp(d.sale));hero.classList.add('ga-hero');n.append(hero,kpi('OF emitidas',fmt(d.orders)),kpi('Valor promedio por OF',clp(d.avg)));return n;}
 async function open(){
  const user=allowed();if(!user||dialog)return;const run=++generation;
- dialog=$('analytics-root');if(!dialog)return;dialog.hidden=false;const shell=el('div',undefined,'ga-shell'),head=el('header',undefined,'ga-head'),heading=el('div');heading.append(el('small','GESTARK · STGO. CHICUREO'),el('h1','Analytics'));const back=el('a','← Gestark','ga-back');back.href='./gestark-app.html#home';head.append(heading,back);const content=el('main',undefined,'ga-content'),status=el('p','Conectando de forma segura…','ga-note');content.append(status);shell.append(head,content);dialog.replaceChildren(shell);
+ dialog=$('analytics-root');if(!dialog)return;dialog.hidden=false;const shell=el('div',undefined,'ga-shell'),head=el('header',undefined,'ga-head'),heading=el('div');heading.append(el('small','GESTARK · STGO. CHICUREO'),el('h1','Analytics'));const back=el('a','← Gestark','ga-back');back.href='./gestark-app.html#home';head.append(heading,back);const content=el('main',undefined,'ga-content'),status=el('p','Preparando tus informes…','ga-note');content.append(status);shell.append(head,content);dialog.replaceChildren(shell);
  const valid=()=>generation===run&&allowed()?.uid===user.uid&&!!dialog;
  try{
  const sdk='https://www.gstatic.com/firebasejs/12.11.0/',[app,A,F]=await Promise.all([import(sdk+'firebase-app.js'),import(sdk+'firebase-auth.js'),import(sdk+'firebase-firestore.js')]);if(!valid())return;
@@ -137,7 +137,7 @@ async function open(){
  }catch(e){if(valid()&&seq===request){body.replaceChildren(el('p','No fue posible obtener datos confirmados. Reintenta; no se muestran ceros por errores de conexión.','ga-note'));body.setAttribute('aria-busy','false');}}}
  function updateLive(){if(!valid()||liveError)return;cache.delete(liveMonth);if(tab==='Histórico'||tab==='Comparar'||tab==='Informes'||selected===liveMonth)void render();}
  function watch(){stopLive?.();stopGoal?.();liveMonth=today().slice(0,7);const key=liveMonth;liveRows=null;liveGoal=null;liveSig=null;liveError=false;
-  const fail=()=>{if(!valid()||key!==liveMonth)return;liveError=true;liveRows=null;liveSig=null;cache.delete(key);if(tab==='Histórico'||tab==='Comparar'||tab==='Informes'||selected===key){request++;body.replaceChildren(el('p','Sin confirmación del servidor. Actualiza para volver a consultar las ventas y metas.','ga-note'));}};
+  const fail=()=>{if(!valid()||key!==liveMonth)return;liveError=true;liveRows=null;liveSig=null;cache.delete(key);if(tab==='Histórico'||tab==='Comparar'||tab==='Informes'||selected===key){request++;body.replaceChildren(el('p','Las ventas y metas aún no están confirmadas. Pulsa «Actualizar datos» para volver a consultar.','ga-note'));}};
   stopLive=F.onSnapshot(F.query(F.collection(db,SALES),F.where('month','==',key)),{includeMetadataChanges:true},s=>{if(!valid()||key!==liveMonth||s.metadata.hasPendingWrites)return;if(s.metadata.fromCache){if(liveRows!==null)fail();return;}liveError=false;const rows=s.docs.map(x=>x.data()),sig=JSON.stringify(rows.map(r=>[r.day,r.sale,r.orders,r.revision]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));if(sig!==liveSig){liveSig=sig;liveRows=rows;updateLive();}},fail);
   stopGoal=F.onSnapshot(F.doc(db,'gestark_metas_mensuales_v1',key),{includeMetadataChanges:true},s=>{if(!valid()||key!==liveMonth||s.metadata.fromCache||s.metadata.hasPendingWrites)return;const v=s.exists()?s.data().target:null;if(v!==liveGoal){liveGoal=v;updateLive();}},()=>{liveGoal=null;updateLive();});
  }
@@ -153,8 +153,8 @@ async function open(){
   if(!Number.isInteger(to))return;
   e.preventDefault();list[to].focus();list[to].scrollIntoView({block:'nearest',inline:'nearest'});
  });
- toolbar.append(refresh);content.replaceChildren(nav,workspace);await render();if(!valid())return;watch();clock=setInterval(()=>{if(!valid())return;const t=today();if(t===lastDay)return;const previous=lastDay.slice(0,7);lastDay=t;if(previous!==t.slice(0,7)){if(selected===previous)selected=t.slice(0,7);watch();}cache.clear();void render();},60000);
- }catch(e){if(valid())status.textContent='Analytics no disponible. Se necesita sesión de administrador y reglas de lectura del histórico privado. No se realizaron cambios.';}
+ const appearance=button('Apariencia',()=>{});appearance.dataset.gsAppearance='';appearance.setAttribute('aria-haspopup','dialog');toolbar.append(appearance,refresh);content.replaceChildren(nav,workspace);await render();if(!valid())return;watch();clock=setInterval(()=>{if(!valid())return;const t=today();if(t===lastDay)return;const previous=lastDay.slice(0,7);lastDay=t;if(previous!==t.slice(0,7)){if(selected===previous)selected=t.slice(0,7);watch();}cache.clear();void render();},60000);
+ }catch(e){if(valid())status.textContent='No pudimos abrir Analytics. Comprueba tu acceso de administrador y vuelve a intentarlo.';}
 }
 function ready(){const mount=$('analytics-root');if(!mount)return;if(allowed()){void open();}else if(root.GestarkAuth?.getUser()){clear();mount.hidden=false;const n=el('div',undefined,'ga-denied');n.append(el('h1','Acceso restringido'),el('p','Analytics es exclusivo del administrador autorizado.'));const a=el('a','Volver a Gestark');a.href='./gestark-app.html#home';n.append(a);mount.replaceChildren(n);}}
 document.addEventListener('gestark:ready',ready);document.addEventListener('gestark:sessionlost',clear);root.addEventListener('pagehide',clear);root.addEventListener('pageshow',e=>{if(e.persisted)ready();});ready();

@@ -44,7 +44,7 @@ function caseModel(rows,selected,now,cancellationCount=null){
   if(item.type==='Reemplazo de orden')return {state:'idle',level:'normal',text:'Reemplazo: comprueba orden original, nueva OF y validaciones del procedimiento.'};
   return {state:'idle',level:'normal',text:'Caso seleccionado · '+(hours===null?'sin hora de último guardado confirmada.':'último guardado hace '+hours+' h.')};
  }
- if(!open.length)return cancellationCount>0?{state:'warning',level:'priority',text:cancellationCount+' OF por anular. Revisa la bandeja Por anular.'}:{state:'idle',level:'normal',text:'No hay gestiones abiertas en la última sincronización confirmada.'};
+ if(!open.length)return cancellationCount>0?{state:'warning',level:'priority',text:cancellationCount+' OF por anular. Revisa la bandeja Por anular.'}:{state:'idle',level:'normal',text:'No hay gestiones abiertas en la última revisión.'};
  const parts=[Number.isSafeInteger(cancellationCount)&&cancellationCount>0?cancellationCount+' OF por anular':null,closed.length?closed.length+' por cerrar':null,waiting.length?waiting.length+' esperando reemplazo':null,aged.length?aged.length+' sin cambios guardados ≥24 h':null,replacement.length?replacement.length+' reemplazo'+(replacement.length===1?'':'s'):null].filter(Boolean);
  return {state:cancellationCount>0?'warning':closed.length||aged.length?'pending':'idle',level:cancellationCount>0?'priority':closed.length||aged.length?'attention':'normal',text:open.length+' abierta'+(open.length===1?'':'s')+(parts.length?' · '+parts.join(' · '):'. Revisa el seguimiento.'),aged:aged.length};
 }
@@ -90,7 +90,7 @@ function display(){
   const isOffline=navigator.onLine===false;
   if(isOffline){networkLost=true;commercial=null;office=null;cancellationCount=null;clearTags();}
   let model,context=env==='app'?'inicio':'gestiones',prop=null;
-  if(isOffline){model={state:'offline',text:'Sin conexión de red. Los resultados no están confirmados.'};prop='wifi'}
+  if(isOffline){model={state:'offline',text:'Sin conexión. Los datos pueden haber cambiado.'};prop='wifi'}
   else if(env==='app'&&cancellationCount>0){model={state:'warning',level:'priority',text:cancellationCount+' OF por anular. Conviene revisar esta bandeja.'};}
   else if(env==='app'&&commercial){model=saleModel(commercial,root.NOVA);context='ventas';prop='chart'}
   else if(env==='office'){model=office?caseModel(office.rows,office.selected,Date.now(),cancellationCount):{state:'idle',text:'Esperando datos confirmados de gestiones.'};prop=office?.selected!=null?'lens':null}

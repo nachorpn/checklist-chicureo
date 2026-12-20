@@ -31,8 +31,8 @@ for(const file of ['gestark-app.html','gestark-inicio.html','gestark-gestiones/o
 for(const file of ['gestark-gestiones/sync-v16-noah.js','gestark-operations-v38-noah.js','gestark-sw.js'])new Function(read(file));
 assert.ok(read('gestark-sw.js').includes("nova64a-motion65b"));
 assert.ok(read('gestark-sw.js').includes('./nova/nova-v111.js?v=20261212v64a'));
-assert.ok(read('gestark-inicio.html').includes('./nova/gestark-nova-v64.js?v=20261212v65a'));
-assert.ok(read('gestark-gestiones/oficina.html').includes('../nova/gestark-nova-v64.js?v=20261212v64a'));
+assert.ok(read('gestark-inicio.html').includes('./nova/gestark-nova-v64.js?v=71a'));
+assert.ok(read('gestark-gestiones/oficina.html').includes('../nova/gestark-nova-v64.js?v=71a'));
 assert.ok(read('gestark-app.html').includes("GestarkNova?.setVisible(key==='home')"));
 assert.ok(!read('nova/gestark-nova-v64.js').match(/\b(fetch|onSnapshot|setDoc|updateDoc|localStorage)\s*\(/));
 console.log('PASS NOVA V64 · modelos, fuentes, integración y sintaxis');

@@ -2,7 +2,7 @@
  * Sin autenticar contra usuarios.js ni contraseñas locales.
  * El usuario/alias se vincula solamente DESPUES de autenticar y autorizar Firebase.
  * Las asociaciones usuario->correo se guardan SOLO en el navegador actual.
- * En un navegador nuevo se requiere correo Firebase una vez; no se publica un directorio de correos.
+ * En un navegador nuevo se requiere correo una vez; no se publica un directorio de correos.
  */
 (() => {
 'use strict';
@@ -67,9 +67,9 @@ function resolveEmail(input) {
   const value=String(input || '').trim();
   if(value.includes('@')) return value;
   const username=value.toUpperCase();
-  if(!usernameRE.test(username)) throw Error('Escribe tu usuario o correo de Firebase.');
+  if(!usernameRE.test(username)) throw Error('Escribe tu usuario o correo.');
   const email=readAliases()[username];
-  if(!email) throw Error('Primera vez con '+username+' en este navegador: ingresa tu correo Firebase una vez. Después podrás usar solo '+username+'.');
+  if(!email) throw Error('Primera vez con '+username+' en este navegador. Ingresa con tu correo. Después podrás usar '+username+'.');
   return email;
 }
 function clearOldLocalCredentials() {
@@ -87,8 +87,8 @@ function loadConfig() {
     script.src = './gestark-firebase-config.js?v=2026.11.21.43';
     script.onload = () => window.GestarkFirebaseConfig
       ? resolve(window.GestarkFirebaseConfig)
-      : reject(Error('No se encontró la configuración Firebase.'));
-    script.onerror = () => reject(Error('No se pudo cargar Firebase. Comprueba tu conexión.'));
+      : reject(Error('No pudimos preparar el acceso. Vuelve a abrir Gestark.'));
+    script.onerror = () => reject(Error('No pudimos iniciar. Revisa tu conexión y vuelve a intentarlo.'));
     document.head.append(script);
   });
 }
@@ -96,7 +96,7 @@ async function firebaseClient() {
   if (!clientPromise) clientPromise = (async () => {
     const cfg = await loadConfig();
     if (cfg.enabled !== true || !cfg.apiKey || !cfg.authDomain || !cfg.projectId || !cfg.appId)
-      throw Error('La configuración Firebase está incompleta.');
+      throw Error('El acceso no está disponible. Avisa al administrador.');
     const [appSDK, authSDK, dbSDK] = await Promise.all([
       import(SDK + 'firebase-app.js'),
       import(SDK + 'firebase-auth.js'),
@@ -122,14 +122,14 @@ function errorMessage(error) {
     'auth/user-disabled': 'Esta cuenta está desactivada.',
     'auth/too-many-requests': 'Demasiados intentos. Inténtalo más tarde.',
     'auth/network-request-failed': 'Sin conexión. Comprueba internet.',
-    'auth/missing-email': 'Escribe tu correo de Firebase.',
+    'auth/missing-email': 'Escribe tu correo.',
     'permission-denied': 'No tienes permiso para entrar. Consulta al administrador.',
-    'unavailable': 'No se pudo contactar a Firebase. Comprueba internet.'
+    'unavailable': 'No pudimos conectar. Revisa tu acceso a internet.'
   };
-  return messages[error?.code] || error?.message || 'No fue posible iniciar sesión.';
+  return messages[error?.code] || (error?.code||error instanceof TypeError?null:error?.message) || 'No fue posible iniciar sesión.';
 }
 async function authorizedIdentity(client, firebaseUser) {
-  if (!firebaseUser) throw Error('Debes iniciar sesión con Firebase.');
+  if (!firebaseUser) throw Error('Inicia sesión para continuar.');
   // No autorizar perfiles locales ni perfiles solo en caché del navegador.
   const ref = client.dbSDK.doc(client.db, 'authorized_users', firebaseUser.uid);
   const snap = await client.dbSDK.getDocFromServer(ref);
@@ -198,9 +198,9 @@ function mountShell() {
     <div class="ga-title">Gestark</div>
     <div class="ga-sub">Greenbox · Acceso de trabajadores</div>
     <div class="ga-spinner" aria-hidden="true"></div>
-    <div class="ga-sub" id="ga-loading" role="status">Verificando sesión segura…</div>
+    <div class="ga-sub" id="ga-loading" role="status">Preparando tu sesión…</div>
     <form class="ga-form" id="ga-form" autocomplete="on" hidden>
-      <label for="ga-email">Usuario o correo Firebase</label>
+      <label for="ga-email">Usuario o correo</label>
       <input id="ga-email" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" placeholder="Ej.: MJXM" required>
       <label for="ga-pass">Contraseña</label>
       <input id="ga-pass" type="password" autocomplete="current-password" required>
@@ -208,7 +208,7 @@ function mountShell() {
       <div class="ga-err" id="ga-error" role="alert" aria-live="polite"></div>
     </form>
     <button type="button" class="ga-link" id="ga-reset" hidden>¿Olvidaste tu contraseña?</button>
-    <div class="ga-foot" id="ga-foot" hidden>Usa tu usuario habitual. En un dispositivo nuevo, escribe tu correo Firebase una sola vez. Acceso protegido con Firebase.</div>
+    <div class="ga-foot" id="ga-foot" hidden>Si es tu primera vez en este dispositivo, usa tu correo. Después podrás entrar con tu usuario.</div>
   </div>`;
   if(launch?.isConnected){
     const card=screen.querySelector('.ga-card');
@@ -253,7 +253,7 @@ async function handleSubmit(event) {
     button.textContent='Verificando permisos…';
     const profile=await authorizedIdentity(client,credentials.user);
     if (!login.includes('@') && profile.username !== login.toUpperCase())
-      throw Error('El usuario ingresado no coincide con la cuenta Firebase. Usa tu correo una vez para actualizar el acceso.');
+      throw Error('Ese usuario corresponde a otra cuenta. Ingresa con tu correo.');
     rememberAlias(profile,credentials.user);
     $('#ga-pass').value='';
     showAuthenticated(profile);
@@ -274,7 +274,7 @@ async function handleSubmit(event) {
 }
 async function resetPassword() {
   const login=$('#ga-email')?.value.trim() || '';
-  if(!login){$('#ga-error').textContent='Escribe tu usuario o correo Firebase.';return;}
+  if(!login){$('#ga-error').textContent='Escribe tu usuario o correo.';return;}
   try {
     const email=resolveEmail(login);
     const client=await firebaseClient();
@@ -349,13 +349,13 @@ function showAuthenticated(user) {
   bar.setAttribute('aria-label','Sesión de Gestark');
   const name=document.createElement('span');
   name.append(document.createTextNode('Sesión: '));
-  const strong=document.createElement('strong');strong.textContent=user.name+(restricted?' · Practicante':'');name.append(strong,document.createTextNode(' · Firebase'));
+  const strong=document.createElement('strong');strong.textContent=user.name+(restricted?' · Practicante':'');name.append(strong);
   bar.append(name);
   const buttons=document.createElement('div');buttons.className='gestark-account-buttons';
   if(user.role==='admin'&&user.username==='CIBC') {
-    const adminLink=document.createElement('a');adminLink.href='./admin.html';adminLink.textContent='Administración Firebase';buttons.append(adminLink);
+    const adminLink=document.createElement('a');adminLink.href='./admin.html';adminLink.textContent='Administración';buttons.append(adminLink);
   }
-  const exit=document.createElement('button');exit.type='button';exit.textContent='Salir';exit.addEventListener('click',()=>{void logOut().catch(error=>alert('No se pudo cerrar la sesión Firebase: '+errorMessage(error)));});buttons.append(exit);
+  const exit=document.createElement('button');exit.type='button';exit.textContent='Salir';exit.addEventListener('click',()=>{void logOut().catch(error=>alert('No se pudo cerrar la sesión. '+errorMessage(error)));});buttons.append(exit);
   bar.append(buttons);document.body.prepend(bar);
   const brand=document.querySelector('.header-inner .brand')||document.querySelector('header.hero .brand');
   if (brand) {
@@ -449,7 +449,7 @@ async function start() {
   document.documentElement.classList.add('gestark-checking');
   // Solo Inicio: indicar progreso si la restauración tarda, sin tocar
   // la navegación silenciosa de módulos ni la ruta rápida de sesión válida.
-  if(launch&&(HOME_LOGIN||!EMBEDDED)){mountShell();phase('Conectando con Firebase…')}
+  if(launch&&(HOME_LOGIN||!EMBEDDED)){mountShell();phase('Preparando tu sesión…')}
   if(HOME_LOGIN||!EMBEDDED){
     setTimeout(()=>{if(!activeUser&&!screen)mountShell();},900);
     setTimeout(()=>{
@@ -498,7 +498,7 @@ async function start() {
       if(document.getElementById('gestark-native-error'))return;
       const box=document.createElement('div');box.id='gestark-native-error';
       box.style.cssText='padding:25px;font:600 13px system-ui;color:#8b3333';
-      box.textContent='No se pudo conectar esta sección con Firebase: '+errorMessage(error);
+      box.textContent='No pudimos abrir esta sección. '+errorMessage(error);
       const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar conexión';
       retry.onclick=()=>location.reload();box.append(' ',retry);
       document.body.append(box);

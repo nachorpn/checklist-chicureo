@@ -225,8 +225,8 @@ function getFormData(){
 }
 async function saveContact(event){
  event.preventDefault();t('contact-error','');
- if(!client||!serverReady){t('contact-error','Conéctate a Firebase antes de guardar.');return}
- if(!navigator.onLine){t('contact-error','Sin conexión a internet; no se puede guardar en la nube.');return}
+ if(!client||!serverReady){t('contact-error','Espera a que se actualice el directorio antes de guardar.');return}
+ if(!navigator.onLine){t('contact-error','Sin conexión. Conserva el formulario abierto e inténtalo al volver la red.');return}
  let data;try{data=getFormData()}catch(e){t('contact-error',e.message);return}
  const save=$('save');save.disabled=true;save.textContent='Guardando…';
  try{
@@ -243,17 +243,17 @@ async function saveContact(event){
      createdAt,updatedAt:fs.serverTimestamp(),updatedBy:user.uid});
    if(oldRef)tx.delete(oldRef);
   });
-  closeDialog('contact-dialog');setStatus('Contacto guardado en Firebase.',false);
- }catch(e){t('contact-error',e?.code==='permission-denied'?'Sin permiso en Firestore. Falta activar las reglas del directorio.':(e?.message||'No se pudo guardar en la nube.'));}
- finally{save.disabled=false;save.textContent='Guardar en la nube'}
+  closeDialog('contact-dialog');setStatus('Contacto guardado.',false);
+ }catch(e){t('contact-error',e?.code==='permission-denied'?'Tu cuenta no puede guardar contactos. Consulta al administrador.':(e?.code?'No pudimos guardar el contacto. Revisa la conexión.':e?.message||'No pudimos guardar el contacto.'));}
+ finally{save.disabled=false;save.textContent='Guardar contacto'}
 }
 async function deleteContact(id){
- if(!canDeleteContact(user)||!canDeleteContact(window.GestarkAuth?.getUser?.())||window.GestarkAuth.getUser().uid!==user.uid){setStatus('Solo el administrador CIBC puede eliminar clientes.',true);return;}
+ if(!canDeleteContact(user)||!canDeleteContact(window.GestarkAuth?.getUser?.())||window.GestarkAuth.getUser().uid!==user.uid){setStatus('Solo el administrador puede eliminar clientes.',true);return;}
  const c=contacts.find(x=>x.id===id);if(!c||!client)return;
  if(!confirm('¿Eliminar a '+c.nombre+' ('+c.rut+') del directorio?'))return;
  if(!navigator.onLine){setStatus('Sin internet. No se eliminó el contacto.',true);return}
- try{await client.fs.deleteDoc(client.fs.doc(client.db,COLLECTION,id));setStatus('Contacto eliminado de Firebase.',false)}
- catch(e){setStatus('No se pudo eliminar: '+(e?.message||'error'),true)}
+ try{await client.fs.deleteDoc(client.fs.doc(client.db,COLLECTION,id));setStatus('Contacto eliminado.',false)}
+ catch(e){setStatus('No pudimos eliminar el contacto. Revisa la lista antes de reintentar.',true)}
 }
 function buildExportFields(){
  const host=$('export-fields');host.replaceChildren();
@@ -309,8 +309,8 @@ function downloadExcel(){
  t('export-error','');const selected=[...$('export-fields').querySelectorAll('input:checked')].map(x=>x.value);
  const columns=FIELDS.filter(([k])=>selected.includes(k));
  if(!columns.length){t('export-error','Selecciona al menos un campo.');return}
- if(!loaded){t('export-error','Todavía no se han cargado los datos desde Firebase.');return}
- if(!serverReady){t('export-error','No se ha confirmado conexión al servidor. Reconéctate antes de exportar.');return}
+ if(!loaded){t('export-error','El directorio aún se está actualizando.');return}
+ if(!serverReady){t('export-error','Espera a que el directorio se actualice antes de exportar.');return}
  const scope=document.querySelector('input[name=export-scope]:checked')?.value;
  const rows=scope==='filtered'?matched():contacts;
  if(!rows.length){t('export-error','No hay contactos para exportar.');return}
@@ -323,14 +323,14 @@ function downloadExcel(){
 async function firebaseClient(){
  let cfg=window.GestarkFirebaseConfig;
  if(!cfg){cfg=await new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src='./gestark-firebase-config.js?v=2026.11.21.43';s.onload=()=>resolve(window.GestarkFirebaseConfig);s.onerror=()=>reject(Error('No se pudo cargar Firebase.'));document.head.append(s)
+  const s=document.createElement('script');s.src='./gestark-firebase-config.js?v=2026.11.21.43';s.onload=()=>resolve(window.GestarkFirebaseConfig);s.onerror=()=>reject(Error('No pudimos conectar. Revisa tu conexión.'));document.head.append(s)
  });}
- if(!cfg?.enabled)throw Error('Firebase no está configurado.');
+ if(!cfg?.enabled)throw Error('El directorio no está disponible. Avisa al administrador.');
  const [apps,authSDK,fs]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
  const app=apps.getApps().find(a=>a.name==='[DEFAULT]')||apps.initializeApp(cfg);
  const auth=authSDK.getAuth(app),db=fs.getFirestore(app);
  await auth.authStateReady();
- if(auth.currentUser?.uid!==user.uid)throw Error('La sesión de Firebase no coincide con el usuario autorizado.');
+ if(auth.currentUser?.uid!==user.uid)throw Error('Tu cuenta cambió. Vuelve a iniciar sesión.');
  return {auth,db,fs};
 }
 async function init(profile){
@@ -344,12 +344,12 @@ async function init(profile){
    const invoiceIds=new Set(list.filter(c=>c.factura).map(c=>c.id));
    for(const id of expandedInvoices)if(!invoiceIds.has(id))expandedInvoices.delete(id);
    serverReady=!snap.metadata.fromCache;
-   setStatus(serverReady?'Firebase sincronizado':('Datos en caché · reconectando con Firebase'),!serverReady);
+   setStatus(serverReady?'':('Mostramos la última lista disponible. Intentando conectar…'),!serverReady);
    queueRender();
   },err=>{
-   loaded=false;serverReady=false;setStatus(err.code==='permission-denied'?'Faltan permisos de Firestore para el directorio.':'No se pudo leer Firebase: '+(err.message||'error'),true);
+   loaded=false;serverReady=false;setStatus(err.code==='permission-denied'?'Tu cuenta no tiene acceso al directorio.':'No pudimos cargar los contactos. Revisa tu conexión.',true);
   });
- }catch(e){setStatus('No se pudo abrir el directorio: '+(e.message||'error'),true)}
+ }catch(e){setStatus('No pudimos abrir el directorio. Revisa tu sesión y la conexión.',true)}
 }
 // La tecla numérica de iPhone no muestra la letra K: botón accesible en cada RUT.
 function putRutK(id){
@@ -402,7 +402,7 @@ function setup(){
  document.addEventListener('gestark:sessionlost',()=>{unsub?.();unsub=null;user=null;contacts=[];expandedInvoices.clear();loaded=false;serverReady=false;queueRender();setStatus('Sesión finalizada.',true)});
  // Conservar el listener al suspender el documento mediante BFCache.
  window.addEventListener('pagehide',event=>{if(!event.persisted){unsub?.();unsub=null;}});
- window.addEventListener('online',()=>{if(client&&!serverReady)setStatus('Reconectando Firebase…',false)});
+ window.addEventListener('online',()=>{if(client&&!serverReady)setStatus('Recuperando la conexión…',false)});
  const existing=window.GestarkAuth?.getUser?.();if(existing)void init(existing);
  render();
 }

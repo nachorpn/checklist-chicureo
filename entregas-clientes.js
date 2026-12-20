@@ -108,7 +108,7 @@ function onDecode(raw){if(!cameraOn)return;const p=core.parseBarcode(raw);if(p?.
  function loadScript(url,global){
    if(window[global])return Promise.resolve(window[global]);
    if(scriptCache.has(url))return scriptCache.get(url);
-   const p=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.async=true;s.onload=()=>window[global]?resolve(window[global]):reject(Error('Motor no disponible'));s.onerror=()=>reject(Error('Sin conexión para cargar el motor'));document.head.append(s)});
+   const p=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.async=true;s.onload=()=>window[global]?resolve(window[global]):reject(Error('Motor no disponible'));s.onerror=()=>reject(Error('Sin conexión. Ingresa la OF manualmente.'));document.head.append(s)});
    scriptCache.set(url,p);p.catch(()=>scriptCache.delete(url));return p;
  }
  let scanAudio=null;

@@ -71,7 +71,7 @@ function render(){
  }
  if(rosterError||draftsError){
   const why=rosterError||draftsError;
-  host.append(makeNotice({critical:true,title:'No se pudieron verificar todas las alertas',detail:'Comprueba la conexión y los permisos de Firebase. '+why}));
+  host.append(makeNotice({critical:true,title:'No se pudieron verificar todas las alertas',detail:'Revisa tu conexión. Si el problema continúa, avisa al administrador.'}));
  }
  host.hidden=host.children.length===0;
  window.dispatchEvent(new Event('gestark:operational-summary'));
