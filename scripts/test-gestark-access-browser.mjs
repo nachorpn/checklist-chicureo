@@ -33,6 +33,7 @@ for(const engine of [chromium,webkit]){
      state.items=[{id:'a',client:'Prueba de nombre largo',amount:123456789,status:'no',source:'manual',date:'2026-12-20'}];
      $('workspace').hidden=false;$('manual-panel').hidden=false;render();
      window.testRender=render;
+     window.pendingDemo=()=>{state.queue=[{method:'transfer',of:'123456789'}];state.profile.deniedPermissions=['pagosCrear','pagosEditar','pagosEliminar'];render()};
     })();`);
     await page.addScriptTag({content:script});
     await page.getByText('+ Sumar monto',{exact:true}).click();
@@ -40,6 +41,11 @@ for(const engine of [chromium,webkit]){
     await page.locator('#clear-bank').click();assert.ok(await page.locator('#clear-bank-dialog').isVisible());
     assert.ok(await page.locator('#clear-bank-confirm').isDisabled());
     await page.locator('#clear-bank-cancel').click();assert.ok(!await page.locator('#clear-bank-dialog').isVisible());
+    await page.evaluate(()=>window.pendingDemo());
+    assert.ok(await page.locator('#pending-sync').isVisible());
+    assert.ok(await page.locator('#manual-panel').isHidden());
+    assert.ok(await page.locator('#clear-bank').isHidden());
+    assert.ok(await page.locator('.bank-confirm-select').isDisabled());
     assert.deepEqual(errors,[]);console.log('OK acceso, menú, pagos',engine.name(),width);
    }finally{await page.close()}
   }

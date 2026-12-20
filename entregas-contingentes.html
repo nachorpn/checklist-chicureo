@@ -103,13 +103,13 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:#c64d48!impo
 <label class="choice"><input name="pay-condition" type="radio" value="due"/>Por pagar al entregar</label>
 </fieldset>
 <div hidden="" id="payment-details">
-<div class="fieldgrid" style="margin-top:11px"><div class="wide"><label for="pay-amount">Monto recibido ($ CLP) *</label><input autocomplete="off" id="pay-amount" inputmode="numeric" maxlength="12" placeholder="Ej. 12500" type="text"/></div></div>
+<div class="fieldgrid" style="margin-top:11px"><div class="wide"><label for="pay-amount">Monto recibido ($ CLP) *</label><input autocomplete="off" id="pay-amount" inputmode="numeric" maxlength="32" placeholder="Ej. 12500" type="text"/></div></div>
 <fieldset class="choice-group"><legend>Medio de pago *</legend>
 <label class="choice"><input name="pay-method" type="radio" value="transfer"/>Transferencia bancaria</label>
 <label class="choice"><input name="pay-method" type="radio" value="cash"/>Efectivo</label>
 </fieldset>
 <div class="payment-conditional" hidden="" id="transfer-fields">
-<label for="pay-payer">Nombre del titular que transfiere *</label><input autocomplete="off" id="pay-payer" maxlength="90" placeholder="Nombre o razón social que figura en el comprobante" type="text"/>
+<label for="pay-payer">Nombre del titular que transfiere * (máx. 80 caracteres)</label><input autocomplete="off" id="pay-payer" maxlength="160" placeholder="Nombre o razón social que figura en el comprobante" type="text"/>
 <div class="evidence-box" id="evidence-box">
 <div class="evidence-head"><span class="camera-glyph">▣</span><div><strong>Fotografía del comprobante *</strong><small>Toma una foto al comprobante que muestra el cliente. No fotografíes a la persona.</small></div></div>
 <div class="btnrow"><label class="btn soft photo-label" for="payment-photo">Tomar fotografía</label><label class="btn outline photo-label" for="payment-photo-file">Seleccionar imagen</label></div>
@@ -175,7 +175,7 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:#c64d48!impo
 <script src="./laboratorio-core.js?v=2026.11.21.2"></script>
 <script src="./gestark-db-config.js?v=2026.11.21.19"></script>
 <script src="./gestark-db.js?v=2026.11.21.19"></script>
-<script src="./entregas-contingentes.js?v=2026.11.21.23"></script>
+<script src="./entregas-contingentes.js?v=20261220c1"></script>
 <script>(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=2026112946';document.body.appendChild(a)};u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div style="padding:25px">No se pudo cargar acceso. Vuelve al Inicio.</div>')};document.body.appendChild(u)})();</script>
 <noscript>Gestark necesita JavaScript.</noscript>
 <script src="./gestark-updates.js?v=2026112946"></script>

@@ -108,8 +108,8 @@
      case 'invoice-name':return invoice&&!val?'Ingresa la razón social.':'';
      case 'invoice-business':return invoice&&!val?'Ingresa el giro comercial.':'';
      case 'invoice-address':return invoice&&!val?'Ingresa la dirección tributaria.':'';
-     case 'pay-amount':return condition==='due'&&parsePaymentAmount(val)===null?'Ingresa un monto válido mayor que $0.':'';
-     case 'pay-payer':return condition==='due'&&method==='transfer'&&!val?'Ingresa el nombre del titular de la transferencia.':'';
+     case 'pay-amount':return condition==='due'&&parsePaymentAmount(val)===null?'Usa pesos enteros. Ejemplo 12.500.':'';
+     case 'pay-payer':return condition==='due'&&method==='transfer'?payerError(val):'';
      case 'reg-site':return val?'':'Indica el punto de entrega.';
      case 'reg-notes':return $('reg-reason').value==='Otro'&&!val?'Describe el motivo de contingencia.':'';
      default:return '';
@@ -160,9 +160,15 @@
  function paymentStatus(message='',kind=''){const el=$('payment-feedback');if(el){el.textContent=message;el.className='stat '+kind}}
  function money(amount){return new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(amount)}
  function parsePaymentAmount(value){
-   const raw=String(value||'').trim();if(!raw||!/^[\d. $]+$/.test(raw))return null;
-   const digits=raw.replace(/[^\d]/g,'');const num=Number(digits);
-   return /^\d+$/.test(digits)&&Number.isSafeInteger(num)&&num>0&&num<=999999999?num:null;
+ const raw=String(value??'').trim().replace(/^\$[ \u00a0\u202f]*/,'').replace(/[\u00a0\u202f]/g,' ');
+ if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+|\d{1,3}(?: \d{3})+)$/.test(raw))return null;
+ const n=Number(raw.replace(/[. ]/g,''));
+ return Number.isSafeInteger(n)&&n>0&&n<=999999999?n:null;
+}
+ function payerError(value){
+   const name=String(value??'').replace(/\s+/g,' ').trim();
+   if(!name)return 'Indica el nombre del titular que hizo la transferencia.';
+   return name.length>80?'El titular debe tener hasta 80 caracteres para sincronizar con Transferencias.':'';
  }
  function paymentChoice(name){return document.querySelector('input[name="'+name+'"]:checked')?.value||''}
  function updatePaymentUI(){
@@ -182,12 +188,12 @@
    if(!condition)return fail('Selecciona si la orden ya estaba pagada o requiere cobro.','pay-condition');
    if(condition==='prepaid')return {condition,method:'none',amount:0,status:'prepaid'};
    const amount=parsePaymentAmount($('pay-amount').value);
-   if(amount===null)return fail('Ingresa un monto en pesos válido y mayor que cero.','pay-amount');
+   if(amount===null)return fail('Usa pesos enteros de $1 a $999.999.999. Ejemplo 12.500.','pay-amount');
    const method=paymentChoice('pay-method');
    if(!method)return fail('Selecciona transferencia bancaria o efectivo.','pay-method');
    if(method==='transfer'){
      const payer=$('pay-payer').value.replace(/\s+/g,' ').trim();
-     if(!payer)return fail('Indica el nombre del titular que hizo la transferencia.','pay-payer');
+     if(payerError(payer))return fail(payerError(payer),'pay-payer');
      if(!paymentPhoto)return fail('Fotografía o adjunta el comprobante de transferencia.','payment-photo');
      if(!$('pay-transfer-declared').checked)return fail('Confirma que el cliente presentó el comprobante de transferencia.','pay-transfer-declared');
      return {condition,method,amount,status:'reported_unverified',payer,photoHash:paymentPhotoHash};

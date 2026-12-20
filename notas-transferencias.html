@@ -170,13 +170,14 @@ h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.hero p{font-size:12px;lin
  <div class="panel-heading"><h2 class="title" id="manual-title">Nueva transferencia</h2><span class="section-tag">Registro manual</span></div>
  <form id="note-form" class="form" autocomplete="off">
   <div class="field"><label for="client">Cliente</label><input id="client" placeholder="Nombre del cliente" required maxlength="80" autocomplete="off" enterkeyhint="next"></div>
-  <div class="field"><label for="amount">Monto ($)</label><input id="amount" inputmode="numeric" placeholder="Ej. 12000" required maxlength="12" autocomplete="off" enterkeyhint="done"></div>
+  <div class="field"><label for="amount">Monto ($)</label><input id="amount" inputmode="numeric" placeholder="Ej. 12000" required maxlength="32" autocomplete="off" enterkeyhint="done"></div>
   <button class="primary" type="submit">+ Guardar</button>
  </form>
 </section>
 <section class="panel priority-panel" aria-labelledby="pending-title">
  <div class="panel-heading"><h2 class="title" id="pending-title">Clientes y montos</h2><span class="section-tag" id="record-count">0 clientes</span></div>
  <div class="sheet-head" aria-hidden="true"><span>Cliente</span><span>Monto</span><span>Sí / No</span></div>
+ <p id="pending-sync" role="status" hidden style="background:#fff5dd;color:#664400;padding:12px;border-radius:12px;font-size:14px;line-height:1.45"></p>
  <ul id="entries" class="list" aria-label="Listado de clientes con transferencias y montos"></ul>
  <p id="empty" class="empty">Aún no hay transferencias para mostrar.</p>
  
@@ -216,7 +217,7 @@ h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.hero p{font-size:12px;lin
 </dialog>
 </main></div>
 <nav class="bottom-nav" aria-label="Navegación principal"><a href="./">Inicio</a><a href="./checklist.html">Checklist</a><a href="./entregas-contingentes.html">Entregas</a><a href="./notas-transferencias.html" class="active" aria-current="page">Transferencias</a></nav>
-<script src="./gestark-whatsapp-business.js?v=20261210apps2"></script><script src="./notas-transferencias.js?v=20261220a1"></script>
+<script src="./gestark-whatsapp-business.js?v=20261210apps2"></script><script src="./notas-transferencias.js?v=20261220c1"></script>
 <script>(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=2026112946';document.body.appendChild(a)};u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<p style="padding:20px;background:white">No se pudo cargar la lista de usuarios de Gestark.</p>')};document.body.appendChild(u)})();</script>
 <noscript>Gestark necesita JavaScript para iniciar sesión.</noscript>
 <script src="./gestark-updates.js?v=2026112946"></script><script src="./gestark-pwa.js?v=2026112946"></script>

@@ -51,6 +51,13 @@ env.completed={id:'r1'};env.ok=false;test.capture();check('failed finalization r
 env.ok=true;test.capture();check('confirmed local queue clears session',test.state().sessionId===''&&test.state().lastDraft===empty&&env.calls.at(-1).state==='awaiting-cloud');
 
 const transfer=read('notas-transferencias.js');new Function(transfer);
+const delivery=read('entregas-contingentes.js');
+const moneyA=new Function(extract(transfer,'function amountParse(','function today(')+'return amountParse')();
+const [moneyB,holder]=new Function(extract(delivery,'function parsePaymentAmount(','function paymentChoice(')+'return [parsePaymentAmount,payerError]')();
+for(const [input,expected] of [['$ 12.500',12500],['1 200 000',1200000],['999999999',999999999],['$ 1.000',1000],['00001',1],['12.5',null],['12,50',null],['1$2',null],['1.00.000',null],['-120',null],['1.000.000.000',null],['0',null],['1 2',null],['',null]]){
+ check('CLP '+input,moneyA(input)===expected&&moneyB(input)===expected);
+}
+check('80 characters after whitespace normalization',!holder('a'.repeat(78)+'   b')&&!!holder('a'.repeat(81))&&!!holder('  '));
 const logic=extract(transfer,'function paymentDenied(','function copyExcelText(')+extract(transfer,'async function clearBankData(','async function loadConfig(');
 const bankFn=new Function('state','activeSession','requireOnline',"const COLLECTION='mock';"+logic+'return {clearBankData,updateRecord,deleteRecord};');
 function bank({count=805,loseSession=false,failRead=false,denied=[]}={}){
