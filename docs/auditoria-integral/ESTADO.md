@@ -1,6 +1,6 @@
 # Estado de Gestark · 20 de diciembre de 2026
 
-La entrega vigente es [V71 · Mi jornada](APARIENCIA.md). Incluye los cambios de apariencia, pruebas, publicación verificada y reversión. El [informe de V70](EVOLUCION.md) conserva la etapa anterior.
+La entrega vigente es [V72 · Identidad corporativa](IDENTIDAD.md). Las etapas anteriores se conservan en [V71 · Mi jornada](APARIENCIA.md) y [V70 · Evolución](EVOLUCION.md).
 
 ## Corte histórico de la auditoría 360
 
