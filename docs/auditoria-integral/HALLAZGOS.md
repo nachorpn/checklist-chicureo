@@ -1,6 +1,6 @@
 # Hallazgos y correcciones · 20 de diciembre de 2026
 
-Se agruparon síntomas con una misma causa. Hay 13 hallazgos tratados en el árbol funcional [99909452](https://github.com/nachorpn/checklist-chicureo/commit/99909452209a44d75d0c90563589a0814d3b7836). El estado de publicación común figura en ESTADO.md. Las pruebas y sus límites están en PRUEBAS.md. Una calificación alta indica riesgo directo para un importe o registro. No se confirmó pérdida histórica ni acceso indebido.
+Se agruparon síntomas con una misma causa. Hay 13 hallazgos corregidos en [0a702a01](https://github.com/nachorpn/checklist-chicureo/commit/0a702a0175d4f3c509a2d1f0e319ad51e9bb807b) a partir de [99909452](https://github.com/nachorpn/checklist-chicureo/commit/99909452209a44d75d0c90563589a0814d3b7836). El estado de publicación común figura en ESTADO.md. Las pruebas y sus límites están en PRUEBAS.md. Una calificación alta indica riesgo directo para un importe o registro. No se confirmó pérdida histórica ni acceso indebido.
 
 | Categoría principal | Crítica | Alta | Media | Baja | Total |
 |---|---:|---:|---:|---:|---:|
@@ -29,7 +29,7 @@ Se agruparon síntomas con una misma causa. Hay 13 hallazgos tratados en el árb
 
 ### Claves de trazabilidad
 
-- A corresponde a [b49f81b7](https://github.com/nachorpn/checklist-chicureo/commit/b49f81b76867ed47ae14a59e4096ff399ba76028), B a [0396036d](https://github.com/nachorpn/checklist-chicureo/commit/0396036dd3ea6f8568e06713bc229539fe9b4de6) y C a 99909452. C se promovió como bloque. D completa G08 ante una confirmación tardía sin repintado.
+- A corresponde a [b49f81b7](https://github.com/nachorpn/checklist-chicureo/commit/b49f81b76867ed47ae14a59e4096ff399ba76028), B a [0396036d](https://github.com/nachorpn/checklist-chicureo/commit/0396036dd3ea6f8568e06713bc229539fe9b4de6) y C a 99909452. C se promovió como bloque. D ([0a702a01](https://github.com/nachorpn/checklist-chicureo/commit/0a702a0175d4f3c509a2d1f0e319ad51e9bb807b)) completa G08 ante una confirmación tardía sin repintado.
 - P abarca notas-transferencias.js y notas-transferencias.html. E abarca entregas-contingentes.js y entregas-contingentes.html.
 - S incluye gestark-app.html, gestark-inicio.html y gestark-auth.js. G incluye gestark-gestiones/{movil.html,oficina.html,sync-v16-noah.js}. W corresponde a gestark-sw.js.
 - Q comprende scripts/test-gestark-{nova-v64,oficina-icon,oficina-motion-v66}.mjs. La cobertura adicional figura en scripts/test-gestark-{safety,service-worker,access-browser,dialog-close-browser}.mjs.

@@ -16,7 +16,7 @@ El índice de esta revisión está en [ESTADO.md](ESTADO.md), [HALLAZGOS.md](HAL
 | Administración | admin.html, gestark-admin-v61.js, functions/perfiles/, rules/test-v43-perfiles.rules. | Pruebas de política, reglas y perfiles sintéticos. Sin crear usuarios ni modificar cuentas. No se verificaron los permisos efectivos de cada persona. |
 | Portal y preingresos | clientes/modachic/, functions/clientes-prod/, gestark-gestiones/preingresos-v678-prod.js. | Formulario público y pruebas aisladas de validación, límites, deduplicación, conversión y reintentos. Configuración efectiva de App Check e IAM pendiente. |
 | Identidad | nova/, nova-arkon/, iconos de Oficina, manifiestos y movimiento. | Conservar jade, geometría, iconos y reducción de movimiento. Se actualizan pruebas históricas. |
-| Auxiliares | repositorio.html, gestark-rapido.html, transferencias-firebase.html, cierre-piloto/, accesos, menús, pantallas de diagnóstico y pruebas de enlaces. | Revisión estática. Su presencia en Git no prueba su uso. No se borraron rutas, se activaron pilotos ni se accedió al laboratorio. |
+| Auxiliares | repositorio.html, gestark-rapido.html, transferencias-firebase.html, cierre-piloto/, accesos, menús, pantallas de diagnóstico y pruebas de enlaces. | Revisión estática. Su presencia en Git no prueba su uso. Se conservaron las rutas. No se activaron pilotos ni se accedió al laboratorio. |
 
 ## Decisiones, consumo y límites
 
