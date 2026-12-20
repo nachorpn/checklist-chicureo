@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#166747">
 <meta name="robots" content="noindex,nofollow">
 <title>Gestark | Escáner de códigos</title>
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest?v=72a">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=72a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 html:not(.gestark-unlocked) body>*:not(#gestark-login):not(noscript){display:none!important}
@@ -38,7 +38,7 @@ label{font-weight:750;font-size:12px;color:#3b614e;display:block;margin-bottom:6
 .bottom-nav svg{width:21px;height:21px}.bottom-nav a.active{color:#167855;background:#eaf7ef;border-radius:12px}
 @media(min-width:700px){header{padding-top:26px}main{grid-template-columns:1fr 1fr;align-items:start}.full{grid-column:1/-1}}@media(max-width:430px){.card{padding:14px}.btn{font-size:13px;padding:9px 11px}}
 </style>
-</head>
+<link rel="icon" type="image/x-icon" href="./identidad/v72/favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="./identidad/v72/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./identidad/v72/favicon-16.png"></head>
 <body>
 <header><div class="wrap"><a class="toplink" href="./">‹ Inicio</a><div class="kicker">Gestark · Agencia Chicureo</div><h1>Escáner de códigos</h1><p>Escanea, guarda y copia los códigos de tus encomiendas.</p></div></header>
 <main id="workspace" hidden>
@@ -131,7 +131,7 @@ window.addEventListener('pagehide',()=>{if(visible||starting)stop()});
 })();
 </script>
 <script>
-(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=71a';a.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div style="padding:24px;background:white">No se pudo cargar el inicio de sesión de Gestark.</div>')};document.body.appendChild(a)};u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div style="padding:24px;background:white">No se pudieron cargar los usuarios de Gestark.</div>')};document.body.appendChild(u)})();
+(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=72a';a.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div style="padding:24px;background:white">No se pudo cargar el inicio de sesión de Gestark.</div>')};document.body.appendChild(a)};u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div style="padding:24px;background:white">No se pudieron cargar los usuarios de Gestark.</div>')};document.body.appendChild(u)})();
 </script>
 <noscript>Gestark necesita JavaScript para iniciar sesión.</noscript>
 <script src="./gestark-updates.js?v=2026112946"></script>

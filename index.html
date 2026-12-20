@@ -21,9 +21,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Gestark">
 <meta name="description" content="Gestark: checklist, enlaces y gestiones de agencia en un solo lugar.">
-<link rel="manifest" href="./manifest.webmanifest?v=gs2">
-<link rel="icon" href="./icon-192.png?v=gs2" type="image/png">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=gs2">
+<link rel="manifest" href="./manifest.webmanifest?v=72a">
+
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=72a">
 <title>Gestark | Inicio</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f4f7f6;color:#152e36;font-synthesis:none}
@@ -175,13 +175,13 @@ main{padding-top:13px}
 }
 @media(max-width:340px){.tools{gap:7px}.tool h3{font-size:12px}.section-title h2{font-size:16px}}
 </style>
-</head>
+<link rel="icon" type="image/x-icon" href="./identidad/v72/favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="./identidad/v72/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./identidad/v72/favicon-16.png"></head>
 <body>
 <div class="app" id="inicio">
 <header>
   <div class="header-inner">
     <div class="brand">
-      <img class="brand-logo" src="./icon-192.png?v=gs2" alt="">
+      <img class="brand-logo" src="./identidad/v72/compacto.svg" alt="">
       <div>
         <div class="brand-name">Gestark</div>
         <div class="brand-sub">Greenbox</div>
@@ -356,7 +356,7 @@ document.addEventListener('gestark:ready', function(event){
 (() => {
  const u=document.createElement('script');
  u.src='./usuarios.js?actualizacion='+Date.now();
- u.onload=()=>{const auth=document.createElement('script');auth.src='./gestark-auth.js?v=71a';auth.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el acceso de Gestark. Comprueba tu conexión.</div>')};document.body.appendChild(auth)};
+ u.onload=()=>{const auth=document.createElement('script');auth.src='./gestark-auth.js?v=72a';auth.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el acceso de Gestark. Comprueba tu conexión.</div>')};document.body.appendChild(auth)};
  u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div id="gestark-login" style="padding:30px;color:#a22;background:#fff">No se pudo cargar el catálogo de usuarios. Comprueba tu conexión.</div>')};
  document.body.appendChild(u);
 })();

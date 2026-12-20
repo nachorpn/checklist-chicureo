@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const origin='https://jornada.invalid/';
 const pages=['gestark-app','gestark-inicio','checklist','calendario','directorio-clientes','cobranza','entregas-clientes','entregas-contingentes','admin','repositorio','escaner','clientes/modachic/portal','mis-viajes/index'];
-const assets=['gestark-apariencia.js','gestark-apariencia.css','gestark-apertura.css','gestark-jornada.css','gestark-jornada.js','icon-192.png','nova-arkon/firma-vector-v62b.svg'];
+const assets=['gestark-apariencia.js','gestark-apariencia.css','gestark-apertura.css','gestark-jornada.css','gestark-jornada.js','icon-192.png','identidad/v72/compacto.svg','identidad/v72/apertura.svg','identidad/v72/gestark.svg','nova-arkon/firma-vector-v62b.svg'];
 function fixture(file){
  const raw=read(file);
  let html=raw.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,s=>/^<script src="(?:\.\.\/|\.\/)+(gestark-apariencia|gestark-jornada)\.js/.test(s)?s:'');
@@ -39,6 +39,8 @@ for(const engine of [chromium,webkit]){
  await p.goto(origin+'gestark-app.html');
  const home=p.frameLocator('#frame-home'),heading=home.locator('h1');
  await heading.waitFor();
+ await p.locator('#native-header img').evaluate(img=>img.decode());
+ assert.ok(await p.locator('#native-header img').evaluate(img=>img.naturalWidth>0&&img.src.endsWith('/identidad/v72/compacto.svg')));
  const load=async()=>home.locator('#gs37-home').evaluate(h=>{
   const d=h.ownerDocument;
   for(const [id,value] of Object.entries({'gs37-date':'20 de diciembre','gs37-month':'diciembre','go-home-count':'2','gs37-pending':'16','go-month-sale':'$ 38.192.500','go-month-goal':'Meta $ 60.000.000','go-month-pct':'63,7%'}))d.getElementById(id).textContent=value;

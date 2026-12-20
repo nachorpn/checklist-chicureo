@@ -7,7 +7,7 @@ const base='https://offline.invalid/checklist-chicureo/';
 const version=JSON.parse(read('gestark-version.json')).version;
 const source=read('gestark-sw.js');
 // El recurso compartido conserva su propia versión, independiente del lanzamiento PWA.
-const cacheName='gestark-pwa-'+version+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71b';
+const cacheName='gestark-pwa-'+version+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71b-gs72a';
 const tag=/gestark-read-hub\.js\?v=(\d+)/.exec(source)?.[1];
 assert.ok(tag,'read hub version must be explicitly cached');
 let passed=0;
@@ -42,6 +42,10 @@ h=setup({missing:'nova/gestark-motion-v65.js?v=71b'});await h.dispatch('install'
 for (const file of ['gestark-apariencia.js','gestark-apariencia.css','gestark-jornada.css','gestark-jornada.js']){
  h=setup({missing:file+'?v='+(file==='gestark-jornada.css'?'71b':'71a')});rejected=false;try{await h.dispatch('install')}catch{rejected=true}
  check('mantener la versión anterior si falta '+file,rejected&&h.stats().skipped===0)
+}
+for(const resource of ['apertura.svg','compacto.svg','gestark.svg','icon-192.png?v=72a','manifest.webmanifest?v=72a']){
+ h=setup({missing:resource});rejected=false;try{await h.dispatch('install')}catch{rejected=true}
+ check('identidad íntegra antes de activar '+resource,rejected&&h.stats().skipped===0)
 }
 h=setup({missing:'icon-192.png'});await h.dispatch('install');check('noncritical missing image does not block install',h.stats().skipped===1);
 h=setup();await h.dispatch('install');
