@@ -7,10 +7,10 @@
 @media screen{
  html[data-gs-theme=light]{color-scheme:light}
  html[data-gs-theme=dark]{
-  color-scheme:dark;--g-base:#0c1919;--g-surface:#142625;--g-raised:#1c3431;--g-line:#304b47;--g-control:#6e938c;
-  --g-ink:#e7f2ee;--g-muted:#afc8c1;--g-accent:#8bdcbc;--g-primary:#84d5b7;--g-on:#082922;--g-soft:#20463d;
-  --g-warn:#ffd399;--g-wash:#433220;--g-danger:#ffb4b4;--g-alert:#46282d;--g-focus:#91cdfb;
-  --ink:var(--g-ink);--line:var(--g-line);--muted:var(--g-muted);--bg:var(--g-base);--green:var(--g-accent);--blue:#a9d2ff;--amber:var(--g-warn);--purple:#d6c3ff;
+  color-scheme:dark;--g-base:#000000;--g-blue:#61baff;--g-blue-soft:#0b2541;--g-violet:#c19aff;--g-violet-soft:#271b41;--g-surface:#121315;--g-raised:#1e2024;--g-line:#33363b;--g-control:#727880;
+  --g-ink:#f6f7fa;--g-muted:#b7bdc7;--g-accent:#37efb1;--g-primary:#21e9a8;--g-on:#031c14;--g-soft:#09342a;
+  --g-warn:#ffbd49;--g-wash:#372609;--g-danger:#ff7888;--g-alert:#3a141e;--g-focus:#65bdff;
+  --ink:var(--g-ink);--line:var(--g-line);--muted:var(--g-muted);--bg:var(--g-base);--green:var(--g-accent);--blue:#64b9ff;--amber:var(--g-warn);--purple:#c19aff;
   --gestark-jade:var(--g-accent);--gestark-bg:var(--g-base);--gestark-surface:var(--g-surface);--gestark-ink:var(--g-ink);--gestark-muted:var(--g-muted);--gestark-line:var(--g-line);--gestark-control:var(--g-control);--gestark-soft:var(--g-soft);--gestark-success:var(--g-accent);--gestark-info:#a7d5ff;--gestark-focus:var(--g-focus);--gestark-alert:var(--g-danger);--gestark-alert-bg:var(--g-alert);--gestark-alert-border:var(--g-danger);
   background:var(--g-base)
  }
@@ -44,7 +44,7 @@
   html[data-gs-theme] .top-right{gap:4px;flex-wrap:wrap;justify-content:flex-end}
  }
  /* Contenedor, navegación, menús y superficies reutilizadas. */
- html[data-gs-theme=dark] body{background-color:var(--g-base)!important;color:var(--g-ink)!important}
+ html[data-gs-theme=dark] body{background:var(--g-base)!important;color:var(--g-ink)!important}
  html[data-gs-theme=dark] :is(#native-header,#app-body,.pane,#more-view,#extra-banner,#native-tabs,#gs-quick,#app-menu,#gestark-home-alerts,.sheet,.gs-install-panel,.gestark-account-bar,.gestark-greeting,.gs-push-option,.menu-group,.menu-row,.bottom-nav,.cobro-panel,.dialog-panel,.preview-panel,.history-delete-panel,.gestark-cloud-modal>div,dialog:not(.gs-dawn),#gestark-login:not(.gs-dawn) .ga-card){
   background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important;box-shadow:none!important}
  html[data-gs-theme=dark] :is(#app-body,#more-view,#native-header,.pane,.pane iframe:not(#frame-home),#gestark-login:not(.gs-dawn),#gestark-home-alerts){background:var(--g-base)!important}
@@ -56,7 +56,7 @@
  html[data-gs-theme=dark].gestark-checking,html[data-gs-theme=dark].gestark-checking body{background:var(--g-base)!important}
  html[data-gs-theme=dark] :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),select,option,textarea):not(.gs-dawn *){
   background-color:var(--g-base)!important;color:var(--g-ink)!important;border-color:var(--g-control)!important;caret-color:var(--g-accent)}
- html[data-gs-theme=dark] :is(input,textarea):not(.gs-dawn *)::placeholder{color:#a2bcb5!important;opacity:1}
+ html[data-gs-theme=dark] :is(input,textarea):not(.gs-dawn *)::placeholder{color:#a1a8b4!important;opacity:1}
  html[data-gs-theme=dark] :is(input,textarea,select)[aria-invalid=true]{border-color:var(--g-danger)!important}
  html[data-gs-theme=dark] :is(.go-dialog,.go-row,.go-actions,.go-label,.go-msg,.go-sales,.go-dialog form,.go-dialog section,.gs-client-predict-list,.gs-client-predict-option,.gs-predictor,.gs-predictor button,.gs-trash-dialog article,.gs-trash-dialog li,.gs-exp-dialog,.gs-exp-edit,.gs-exp-field-info,.gs-exp-mail-preview){
   background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important}
@@ -118,7 +118,7 @@
  html[data-gs-theme] #native-tabs button:not([data-tab=clients]){--tab-color:var(--g-muted);--tab-bg:var(--g-soft);font-size:.72rem}
  html[data-gs-theme] #native-tabs button[aria-selected=true]{color:var(--g-accent)}
  html[data-gs-theme=dark] #native-tabs [data-tab=clients]:before{background:var(--g-surface);border-color:var(--g-line)}
- html[data-gs-theme=dark] #native-tabs [data-tab=clients] svg{box-shadow:0 0 0 3px var(--g-surface);background:#19755b!important}
+ html[data-gs-theme=dark] #native-tabs [data-tab=clients] svg{box-shadow:0 0 0 3px var(--g-surface);background:#21e9a8!important}
  html[data-gs-theme=dark] #gs-tools button{background:var(--g-surface)}
  html[data-gs-theme=dark] #gs-tools button[aria-current]::after{color:var(--g-accent)}
  html[data-gs-theme=dark] :is(.sales-stat,.sales-review,.sales-today,.sales-empty,.sales-record,.sales-line,.sales-hero,.sales-success,.sales-check,.sales-stats,.sales-dots,.sales-record-value,.sales-head,.sales-sub,.go-dialog .go-row,.go-dialog .go-count){background:var(--g-raised)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important}
@@ -127,7 +127,7 @@
 
 @media screen{
  html[data-gs-theme=dark] :is(#grid .day.today,#jump-today:active){color:var(--g-on)!important;background:var(--g-primary)!important}
- html[data-gs-theme=dark] #grid .day.other{background:var(--g-base)!important;color:#859d97!important}
+ html[data-gs-theme=dark] #grid .day.other{background:var(--g-base)!important;color:#949ba5!important}
  html[data-gs-theme=dark] #grid :is(.day.sun,.day.holiday):not(.today,.other){color:var(--g-danger)!important}
  html[data-gs-theme=dark] #grid .day.holiday:not(.today):after{background:var(--g-danger)}
  html[data-gs-theme=dark] #grid .day.holiday.today:after{background:var(--g-on)}
@@ -135,4 +135,55 @@
  html[data-gs-theme=dark] .bottom-nav a.active{color:var(--g-accent)!important;background:var(--g-soft)!important}
  html[data-gs-theme=dark] .photo{background:var(--g-raised)}
  html[data-gs-theme=dark] #analytics-root .ga-workspace button.ga-quick-advance:not(:disabled){background:var(--g-soft)!important}
+}
+
+/* V73 · Negro real en el lienzo. Grafito delimita las superficies.
+   Los estados conservan su etiqueta, además del acento cromático. */
+@media screen{
+ html[data-gs-theme] :is(.brand,.rail .logo,.header-brand) img[data-gs-mark]{background:transparent!important;box-shadow:none!important;object-fit:contain}
+ html[data-gs-theme] .rail .logo:has([data-gs-mark]){background:transparent!important}
+ html[data-gs-theme] .rail .logo img[data-gs-mark]{width:100%;height:100%;display:block}
+ html[data-gs-theme=dark] img[data-gs-mark=apertura]{content:url("./identidad/v73/apertura-oscura.svg?v=73a")}
+ html[data-gs-theme=dark] img[data-gs-mark=gestark]{content:url("./identidad/v73/oscuro.svg?v=73a")}
+ html[data-gs-theme=dark] :is(#native-header,#app-body,#frame-home,#more-view,#native-tabs,#shell-header,#shell-tabs,#gestark-login:not(.gs-dawn)){background:var(--g-base)!important}
+ html[data-gs-theme=dark] #native-tabs{border-top:1px solid var(--g-line)!important}
+ html[data-gs-theme=dark] #native-tabs [data-tab=clients]:before{background:var(--g-base)!important}
+ html[data-gs-theme=dark] #native-tabs button[data-tab=clients] svg{background:var(--g-primary)!important;color:var(--g-on)!important;box-shadow:0 0 0 3px var(--g-base)!important}
+ html[data-gs-theme=dark] #native-tabs button[aria-selected=true]:not([data-tab=clients]) svg{background:var(--g-soft)!important}
+ html[data-gs-theme=dark] :is(#gs-appearance,#gs-icon-update,.dialog,.go-dialog,.gs-exp-dialog,.gs-trash-dialog)::backdrop{background:#000b}
+ html[data-gs-theme=dark] :is(#gs-appearance,#gs-icon-update,.dialog,.gs-exp-dialog,.go-dialog){border:1px solid var(--g-line)}
+ html[data-gs-theme=dark] #gs-icon-update #gs-icon-refresh,html[data-gs-theme=dark] #gestark-login:not(.gs-dawn) .ga-form button{background:var(--g-primary)!important;color:var(--g-on)!important}
+ html[data-gs-theme=dark] #gestark-login:not(.gs-dawn) .ga-card{border:1px solid var(--g-line)}
+ html[data-gs-theme=dark] #gestark-login:not(.gs-dawn) :is(.ga-title,.ga-form label){color:var(--g-ink)!important}
+ html[data-gs-theme=dark] :is(.menu-row,.menu-group,.entry,.go-dialog,.gs-exp-dialog,.modal,.panel){box-shadow:none!important}
+ html[data-gs-theme=dark] :is(#shell-header,.top,.brand,.hero,.heading) :is(.brand-name,.brand-title,h1,h2,.big-number){color:var(--g-ink)!important}
+ html[data-gs-theme=dark] :is(.entry .tag.is-invoice,.invoice-details-title,.entry .invoice-toggle,.invoice-warning){background:var(--g-wash)!important;color:var(--g-warn)!important;border-color:#76521c!important}
+ html[data-gs-theme=dark] .entry .communication-button[data-communicate=call]{color:var(--g-blue)}
+ html[data-gs-theme=dark] .entry .communication-button[data-communicate=call]:is(:hover,:active){background:var(--g-blue-soft)}
+ html[data-gs-theme=dark] :is(.communication-recipient,#communication-name,#communication-heading,.dialog .modal-head h2,.invoice-detail dd,.fields label,.dialog .check){color:var(--g-ink)!important}
+ html[data-gs-theme=dark] :is(.invoice-detail dt,.entry .alternate-name,#directory #total,.dialog .explain,.dialog .help){color:var(--g-muted)!important}
+ html[data-gs-theme=dark] #directory #status:not([style*="173, 68, 57"]){color:var(--g-muted)!important}
+ html[data-gs-theme=dark] #directory #status[style*="173, 68, 57"]{color:var(--g-danger)!important}
+ html[data-gs-theme=dark] #phone-hint[data-invalid=true]{color:var(--g-danger)!important}
+ html[data-gs-theme=dark] :is(.entry .iconbtn[data-delete],.account-danger .menu-glyph){color:var(--g-danger)!important}
+ html[data-gs-theme=dark] #directory .entry.needs-invoice{box-shadow:inset 3px 0 var(--g-warn)!important}
+ html[data-gs-theme=dark] #directory .entry:not(.needs-invoice) .tag{background:var(--g-raised);color:var(--g-muted)}
+ html[data-gs-theme=dark] :is(.progress-track,.ga-track,.ga-green-track){background:var(--g-line)!important}
+ html[data-gs-theme=dark] :is(.progress-bar,.ga-track>i,.ga-green-track>i){background:var(--g-primary)!important}
+ html[data-gs-theme=dark][data-gs-page=checklist] :is(.date-card,.metric,.client-card,.client-fields,.client-list,.daily-filters){background:var(--g-surface)!important;border-color:var(--g-line)!important;color:var(--g-ink)!important}
+ html[data-gs-theme=dark][data-gs-page=checklist] :is(.big-number,.progress-head strong,.today,.metric strong){color:var(--g-accent)!important}
+ html[data-gs-theme=dark][data-gs-page=checklist] :is(.hero .brand small,.eyebrow,.caption,.metric label){color:var(--g-muted)!important}
+ html[data-gs-theme=dark] :is(.shell .inbox,.shell .columns,.shell .content,.shell .main,.shell .workspace,.shell .detail-scroll,.shell .detail,.shell .rail,.shell .statbar,.shell .toolbar,.shell .tabs){background:var(--g-base)!important}
+ html[data-gs-theme=dark] .shell .case:not(.selected):not(:hover){background:var(--g-surface)!important}
+ html[data-gs-theme=dark] .shell .case .of{color:var(--g-blue)!important}
+ html[data-gs-theme=dark] .shell :is(.step.done,.stat.ok,.tag.ok){background:var(--g-soft)!important;color:var(--g-accent)!important}
+ html[data-gs-theme=dark] .shell .step.current{color:var(--g-blue)!important;background:var(--g-blue-soft)!important}
+ html[data-gs-theme=dark] .shell :is(.tag.wait,.pill.urg,.wait-replacement){color:var(--g-warn)!important;background:var(--g-wash)!important}
+ html[data-gs-theme=dark] #analytics-root :is(.ga-shell,.ga-workspace,.ga-content,.ga-body,.ga-head,.ga-tabs){background:var(--g-base)!important}
+ html[data-gs-theme=dark] #analytics-root :is(.ga-hero,.ga-kpi,.ga-quick,.ga-block,.ga-current-period){background:var(--g-surface)!important;border-color:var(--g-line)!important}
+ html[data-gs-theme=dark] #analytics-root .ga-kpi:nth-child(2) strong{color:var(--g-blue)!important}
+ html[data-gs-theme=dark] #analytics-root .ga-kpi:nth-child(3) strong{color:var(--g-violet)!important}
+ html[data-gs-theme=dark] #analytics-root :is(.ga-tabs,.ga-head) button[aria-current=page]{color:var(--g-on)!important;background:var(--g-primary)!important}
+ html[data-gs-theme=dark] #analytics-root :is(.ga-track,.ga-green-track){background:var(--g-line)!important}
+ html[data-gs-theme=dark] :is(input[type=checkbox],input[type=radio]){accent-color:var(--g-primary)}
 }

@@ -24,10 +24,16 @@ for(const [name,sha] of Object.entries(assets)){
 for(const key of ['id','start_url','scope'])assert.equal(manifest[key],'./oficina.html');
 assert.equal(manifest.name,'Gestark Oficina');assert.equal(manifest.display,'standalone');
 assert.equal(manifest.icons.length,4);
-for(const icon of manifest.icons){assert.ok(icon.src.startsWith('./'+dir));assert.ok(assets[icon.src.split('/').at(-1)]);assert.ok(!icon.src.includes('dark'));}
-assert.ok(html.includes('oficina.webmanifest?v=20261212icon2'));
-assert.ok(html.includes('<source media="(prefers-color-scheme: dark)" srcset="./'+dir+'Gestark-Oficina-dark.svg"'));
-assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="./'+dir+'apple-touch-icon.png"'));
+// V2 se conserva en el archivo. La identidad GS V73 reutiliza el ID de instalación.
+for(const icon of manifest.icons){
+ assert.ok(icon.src.startsWith('../identidad/v73/oficina')&&icon.src.endsWith('?v=73a'));
+ const asset=read(base+icon.src.split('?')[0]);
+ if(icon.type==='image/png')assert.equal(asset.readUInt32BE(16)+'x'+asset.readUInt32BE(20),icon.sizes);
+}
+assert.ok(html.includes('oficina.webmanifest?v=73a'));
+assert.ok(html.includes('data-gs-mark="oficina" src="../identidad/v73/oficina.svg?v=73a"'));
+assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="../identidad/v73/oficina-180.png?v=73a"'));
+assert.ok(!html.includes('icons/oficina-v2/'));
 assert.ok(!html.includes('icons/oficina-v1/'));
 assert.equal(JSON.parse(read('manifest.webmanifest')).id,'./');
-console.log('PASS Oficina V2: nueve recursos originales, identidad estable, selección de tema local');
+console.log('PASS Oficina V73: nueve recursos originales, identidad estable, selección de tema local');

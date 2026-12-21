@@ -28,7 +28,7 @@ for(const [name,sha] of Object.entries(assets)){
 assert.equal(manifest.name,'Gestark Oficina');
 assert.equal(manifest.id,'./oficina.html');assert.equal(manifest.start_url,'./oficina.html');assert.equal(manifest.scope,'./oficina.html');
 assert.equal(manifest.display,'standalone');
-// Los checksums V1 pertenecen al archivo histórico. El manifiesto activo usa V2.
+// Los checksums V1 pertenecen al archivo histórico. El manifiesto activo usa V73.
 assert.ok(!html.includes('icons/oficina-v1/'));
 await import('./test-gestark-oficina-icon-v2.mjs');
 console.log('PASS: recursos históricos V1 y manifiesto activo de Oficina');

@@ -49,3 +49,26 @@ html.gestark-unlocked #gs-intro,.gs-dawn[hidden],.gs-dawn [hidden]{display:none!
 @media(prefers-reduced-motion:reduce),(update:slow){.gs-dawn .gs-wave,.gs-dawn .gs-orbit:before,.gs-dawn .gs-orbit:after{animation:none!important}}
 .gs-dawn.gs-lite .gs-wave,.gs-dawn.gs-lite .gs-orbit:before,.gs-dawn.gs-lite .gs-orbit:after{animation:none}
 .gs-dawn.gs-lite .gs-orbit:after{display:none}
+
+/* Mismo tratamiento en inicio, autenticación y reintentos. */
+@media screen{
+ html[data-gs-theme].gs-start:not(.gestark-unlocked),html[data-gs-theme].gs-start:not(.gestark-unlocked) body{background:var(--g-base)!important}
+ html[data-gs-theme] :is(#gs-intro.gs-dawn,#gestark-login.gs-dawn,.gs-access.gs-dawn){
+  background:var(--g-base)!important;color:var(--g-ink)!important;
+ }
+ html[data-gs-theme=light] :is(#gs-intro.gs-dawn,#gestark-login.gs-dawn,.gs-access.gs-dawn){
+  background:radial-gradient(ellipse at 50% 32%,#fafcfb 0%,#e6efeb 78%,#dae9e4)!important;
+ }
+ html[data-gs-theme=dark] .gs-dawn{color-scheme:dark}
+ html[data-gs-theme] .gs-dawn .gs-orbit:before{background:linear-gradient(90deg,transparent,var(--g-accent) 26%,transparent 39% 61%,var(--g-accent) 74%,transparent);opacity:.45}
+ html[data-gs-theme] .gs-dawn .gs-orbit:after{display:none}
+ html[data-gs-theme] .gs-dawn :is(.gs-word,.ga-form label,label){color:var(--g-ink)!important}
+ html[data-gs-theme] .gs-dawn :is(.gs-product,#ga-loading,#gs-access-msg,#ga-foot,[role=status]){color:var(--g-muted)!important}
+ html[data-gs-theme] .gs-dawn .gs-product{color:var(--g-accent)!important}
+ html[data-gs-theme] .gs-dawn .gs-wave{background:var(--g-accent);box-shadow:-12px 0 var(--g-warn),12px 0 var(--g-focus)}
+ html[data-gs-theme=light] .gs-dawn .gs-sign{filter:none;opacity:.85}
+ html[data-gs-theme] :is(#gestark-login.gs-dawn,.gs-access.gs-dawn) input{background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-control)!important;caret-color:var(--g-accent)}
+ html[data-gs-theme] .gs-dawn :is(button[type=submit],#ga-start-retry,.gs-retry),html[data-gs-theme] .gs-access.gs-dawn button{color:var(--g-on)!important;background:var(--g-primary)!important}
+ html[data-gs-theme] :is(#gestark-login.gs-dawn,.gs-access.gs-dawn) :is(#ga-reset,a){color:var(--g-accent)!important;background:transparent!important}
+ html[data-gs-theme] .gs-dawn :is(#ga-error,#gs-access-msg[role=alert]){color:var(--g-danger)!important}
+}

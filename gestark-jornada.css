@@ -101,3 +101,20 @@ html[data-gs-theme=dark] #gs37-home .nova-wordmark{filter:brightness(0) invert(1
 #gs37-home .day-queue [data-queue=waiting] :is(#go-home-count,#gs37-pending):after{content:'—';font-size:1.35rem}
 @media(min-width:420px){#gs37-home .gs37-ops .gs37-tile{min-height:72px;justify-content:center}}
 @media(max-width:359px){#gs37-home .gs37-ops .gs37-tile{padding-inline:3px}#gs37-home .gs37-ops strong{font-size:.82rem}}
+
+@media screen{
+ html[data-gs-theme=dark] #gs37-home .day-queue button{box-shadow:inset 0 0 0 1px #ffffff0f}
+ html[data-gs-theme=dark] #gs37-home .gs37-ops .gs37-tile:not(.new-operation){background:var(--g-surface);color:var(--g-ink)}
+ html[data-gs-theme=dark] #gs37-home .gs37-ops [data-home-action=directorio] .gs37-tileicon{color:var(--g-blue)}
+ html[data-gs-theme=dark] #gs37-home .gs37-ops a:not(.new-operation) .gs37-tileicon{color:var(--g-violet)}
+ html[data-gs-theme=dark] #gs37-home .gs37-ops .gs37-tile:not(.new-operation):is(:active,:hover){background:var(--g-raised)}
+ html[data-gs-theme=dark] #gs37-home #go-sales-banner{background:var(--g-surface);color:var(--g-ink);box-shadow:inset 0 0 0 1px #ffffff0f}
+ html[data-gs-theme=dark] #gs37-home .gs37-metric :is(small,em){color:var(--g-muted)}
+ html[data-gs-theme=dark] #gs37-home #go-month-pct{color:var(--g-accent)}
+ html[data-gs-theme=dark] #gs37-home #go-progress-bar{background:var(--g-primary)!important}
+ html[data-gs-theme=dark] #gs37-home .gs37-metric>span:has(>#go-progress-bar){background:#303a38!important}
+ html[data-gs-theme=dark] #gs37-home .gs37-metric>span:last-child{color:var(--g-blue);opacity:1!important}
+ html[data-gs-theme=dark] #gs37-home :is([data-home-action=contingencias],[data-home-action=notifications]) .gs37-toolicon{color:var(--g-warn)}
+ html[data-gs-theme=dark] #gs37-home :is(#ga-open,[data-home-action=calendario]) .gs37-toolicon{color:var(--g-blue)}
+ html[data-gs-theme=dark] #gs37-home :is([data-home-action=traslados],[data-home-action=repositorio]) .gs37-toolicon{color:var(--g-violet)}
+}

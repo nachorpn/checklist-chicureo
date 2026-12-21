@@ -7,7 +7,7 @@ const base='https://offline.invalid/checklist-chicureo/';
 const version=JSON.parse(read('gestark-version.json')).version;
 const source=read('gestark-sw.js');
 // El recurso compartido conserva su propia versión, independiente del lanzamiento PWA.
-const cacheName='gestark-pwa-'+version+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71b-gs72d';
+const cacheName='gestark-pwa-'+version+'-cob591a-vta1-analytics11-salespush1-advanceLV1-cob592a-apps2-practicante1-perfiles61a-nova62d-micro63a-nova64a-motion65b-close1-prioridad1-exp1-tel1-audit360d-ux70b-v71b-gs73a';
 const tag=/gestark-read-hub\.js\?v=(\d+)/.exec(source)?.[1];
 assert.ok(tag,'read hub version must be explicitly cached');
 let passed=0;
@@ -17,7 +17,7 @@ function setup({storageBlocked=false,stalled=false,status=200,missing='',staleHo
  let skipped=0,claimed=0,offline=false;
  const response=(content='ok')=>({ok:true,type:'basic',text:async()=>content,clone:()=>response(content)});
  const key=x=>typeof x==='string'?x:x.url;
- const content=url=>url.includes('gestark-inicio.html')?(staleHome?'old':read('gestark-inicio.html')):url.includes('gestark-app.html')?read('gestark-app.html'):url.includes('directorio-clientes.html')?read('directorio-clientes.html'):url.includes('directorio-clientes.js')?read('directorio-clientes.js'):'asset';
+ const content=url=>url.includes('gestark-inicio.html')?(staleHome?'old':read('gestark-inicio.html')):url.includes('gestark-app.html')?read('gestark-app.html'):url.includes('gestark-apariencia.css')?read('gestark-apariencia.css'):url.includes('manifest.webmanifest')?read('manifest.webmanifest'):url.includes('directorio-clientes.html')?read('directorio-clientes.html'):url.includes('directorio-clientes.js')?read('directorio-clientes.js'):'asset';
  const store={
   add:async req=>{if(missing&&req.url.endsWith(missing))throw Error('missing');cache.set(req.url,response(content(req.url)));},
   match:async k=>cache.get(key(k)),
@@ -40,10 +40,10 @@ h=setup({staleHome:true});rejected=false;try{await h.dispatch('install')}catch{r
 h=setup({missing:'gestark-operations-v38-noah.js?v=71a'});rejected=false;try{await h.dispatch('install')}catch{rejected=true}check('missing current operations module prevents activation',rejected&&h.stats().skipped===0);
 h=setup({missing:'nova/gestark-motion-v65.js?v=71b'});await h.dispatch('install');check('missing optional motion module does not block install',h.stats().skipped===1);
 for (const file of ['gestark-apariencia.js','gestark-apariencia.css','gestark-jornada.css','gestark-jornada.js']){
- h=setup({missing:file+'?v='+(file==='gestark-jornada.css'?'71b':'71a')});rejected=false;try{await h.dispatch('install')}catch{rejected=true}
+ h=setup({missing:file+'?v='+(file==='gestark-jornada.js'?'71a':'73a')});rejected=false;try{await h.dispatch('install')}catch{rejected=true}
  check('mantener la versión anterior si falta '+file,rejected&&h.stats().skipped===0)
 }
-for(const resource of ['apertura.svg?v=72b','compacto.svg?v=72b','gestark.svg?v=72b','icon-192.png?v=72c','manifest.webmanifest?v=72c','directorio-clientes.js?v=72d','directorio-clientes.html']){
+for(const resource of ['apertura-oscura.svg?v=73a','compacto-oscuro.svg?v=73a','oscuro.svg?v=73a','oficina.svg?v=73a','apertura.svg?v=73a','compacto.svg?v=73a','gestark.svg?v=73a','icon-192.png?v=73a','manifest.webmanifest?v=73a','directorio-clientes.js?v=72d','directorio-clientes.html']){
  h=setup({missing:resource});rejected=false;try{await h.dispatch('install')}catch{rejected=true}
  check('identidad íntegra antes de activar '+resource,rejected&&h.stats().skipped===0)
 }

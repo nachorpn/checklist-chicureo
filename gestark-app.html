@@ -1,7 +1,7 @@
 <!doctype html>
 <html data-gs-page="gestark-app" lang="es-CL">
 <head>
-<meta charset="utf-8"><script src="./gestark-apariencia.js?v=71a"></script><link rel="stylesheet" href="./gestark-apariencia.css?v=71a">
+<meta charset="utf-8"><script src="./gestark-apariencia.js?v=73a"></script><link rel="stylesheet" href="./gestark-apariencia.css?v=73a">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f2f6f4">
@@ -11,9 +11,9 @@
 <meta name="application-name" content="Gestark">
 <meta name="description" content="Gestark · Operaciones Sucursal Chicureo">
 <title>Gestark · App</title>
-<link rel="manifest" href="./manifest.webmanifest?v=72c">
+<link rel="manifest" href="./manifest.webmanifest?v=73a">
 
-<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=72c">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=73a">
 <script>
 // Android solamente: no alterar la ruta de renderizado de iOS ni escritorio.
 if (/\bAndroid\b/i.test(navigator.userAgent)) document.documentElement.classList.add('gestark-android-render');
@@ -157,7 +157,7 @@ html.gs-ios-installed #native-header{padding-top:calc(env(safe-area-inset-top,0p
 #gs-icon-update #gs-icon-refresh{background:var(--g-primary);color:var(--g-on)}
 #pull-status span:first-child{font-size:19px;line-height:1}
 </style>
-<style>#frame-home{background:#061e20}</style><style>
+<style>#frame-home{background:var(--g-base,#f2f6f4)}</style><style>
 #gs-launcher,#gs-dismiss{flex:none;width:44px;height:44px;display:grid;place-items:center;background:transparent;color:#1b614b;border:0;border-radius:13px}
 #gs-launcher:hover,#gs-quick button:hover,#gs-quick button:focus-visible{background:#e6f5ee}
 #gs-quick{padding:16px;border:1px solid #d5e9de;border-radius:22px;width:min(92vw,460px);color:#173f34;max-height:88dvh;margin:auto;box-shadow:0 22px 70px #04171040}
@@ -169,10 +169,10 @@ html.gs-ios-installed #native-header{padding-top:calc(env(safe-area-inset-top,0p
 #gs-tool-count{font-size:13px;color:#4d695d;margin:11px 8px}
 #gs-tools button{width:100%;text-align:left;padding:12px;min-height:46px;border:none;background:white;color:inherit;font:600 15px system-ui;border-radius:10px}
 #gs-tools button[aria-current]::after{content:'Actual';float:right;font:500 12px system-ui;color:#16654e}
-</style><link rel="icon" type="image/x-icon" href="./identidad/v72/favicon.ico?v=72b"><link rel="icon" type="image/png" sizes="32x32" href="./identidad/v72/favicon-32.png?v=72b"><link rel="icon" type="image/png" sizes="16x16" href="./identidad/v72/favicon-16.png?v=72b"></head>
+</style><link rel="icon" type="image/x-icon" href="./identidad/v73/favicon.ico?v=73a"><link rel="icon" type="image/png" sizes="32x32" href="./identidad/v73/favicon-32.png?v=73a"><link rel="icon" type="image/png" sizes="16x16" href="./identidad/v73/favicon-16.png?v=73a"><link rel="icon" type="image/svg+xml" sizes="any" data-gs-mark="micro" href="./identidad/v73/micro.svg?v=73a"></head>
 <body>
-<header id="native-header"><div class="header-brand"><img src="./identidad/v72/compacto.svg?v=72b" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label"></div><div class="brand-agency">Agencia Chicureo</div></div></div><button type="button" class="gs-appearance-toggle" data-gs-appearance aria-haspopup="dialog" aria-label="Apariencia" title="Apariencia"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 1 0 0 18Z"/></svg></button><button type="button" id="gs-launcher" aria-label="Buscar herramientas" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="Buscar herramientas (Ctrl o ⌘ + K)"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></header>
-<dialog id="gs-icon-update" aria-labelledby="gs-icon-heading"><img src="./icon-192.png?v=72c" width="64" height="64" alt=""><h2 id="gs-icon-heading">Actualizar icono de Gestark</h2><p id="gs-icon-guide"></p><button type="button" id="gs-icon-refresh">Actualizar aplicación</button><form method="dialog"><button type="submit">Listo</button></form></dialog>
+<header id="native-header"><div class="header-brand"><img data-gs-mark="compacto" src="./identidad/v73/compacto.svg?v=73a" alt=""><div class="brand-copy"><div class="brand-title">Gestark</div><div class="brand-sub" id="person-label"></div><div class="brand-agency">Agencia Chicureo</div></div></div><button type="button" class="gs-appearance-toggle" data-gs-appearance aria-haspopup="dialog" aria-label="Apariencia" title="Apariencia"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 1 0 0 18Z"/></svg></button><button type="button" id="gs-launcher" aria-label="Buscar herramientas" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="Buscar herramientas (Ctrl o ⌘ + K)"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></header>
+<dialog id="gs-icon-update" aria-labelledby="gs-icon-heading"><img src="./icon-192.png?v=73a" width="64" height="64" alt=""><h2 id="gs-icon-heading">Actualizar icono de Gestark</h2><p id="gs-icon-guide"></p><button type="button" id="gs-icon-refresh">Actualizar aplicación</button><form method="dialog"><button type="submit">Listo</button></form></dialog>
 <dialog id="gs-quick" aria-label="Buscar herramientas"><div><input id="gs-find" type="search" aria-label="Buscar por nombre o tarea" placeholder="Buscar una herramienta" autocomplete="off" enterkeyhint="go"><button type="button" id="gs-dismiss" aria-label="Cerrar">×</button></div><p role="status" id="gs-tool-count"></p><section id="gs-tools"></section></dialog>
 <main id="app-body">
  <section class="pane active" id="pane-home" aria-label="Inicio"><div id="gestark-home-alerts" hidden aria-live="polite"></div><iframe id="frame-home" data-src="./gestark-inicio.html?v=2026120759" title="Inicio de Gestark" allow="camera; clipboard-write" referrerpolicy="same-origin"></iframe></section>
@@ -220,7 +220,7 @@ html.gs-ios-installed #native-header{padding-top:calc(env(safe-area-inset-top,0p
 (() => {
 'use strict';
  const BUILD='2026.12.07.59';
- const WEB_REVISION='72d';
+ const WEB_REVISION='73a';
 const base=new URL('./',location.href);
 const available={
  home:{path:'./gestark-inicio.html?v=2026120759',title:'Inicio'}, checklist:{path:'./checklist.html',title:'Checklist'},

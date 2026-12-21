@@ -3,11 +3,11 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {inflateSync} from 'node:zlib';
 const bytes=name=>readFileSync(new URL('../'+name,import.meta.url));
 const source=name=>bytes(name).toString();
-const dir='identidad/v72/';
+const dir='identidad/v73/';
 const manifest=JSON.parse(source('manifest.webmanifest'));
 assert.deepEqual([manifest.id,manifest.start_url,manifest.scope],['./','./gestark-app.html','./']);
 for(const icon of manifest.icons){
- assert.ok(icon.src.endsWith('?v=72c'));
+ assert.ok(icon.src.endsWith('?v=73a'));
  assert.ok(source('gestark-sw.js').includes("'"+icon.src+"'"));
  assert.equal(bytes(icon.src.split('?')[0]).readUInt32BE(16)+'',icon.sizes.split('x')[0]);
 }
@@ -15,8 +15,13 @@ for(const name of readdirSync(new URL('../'+dir,import.meta.url)).filter(n=>n.en
  const svg=source(dir+name);
  assert.doesNotMatch(svg,/<image|<script|<text|<foreignObject|data:|href=/i);
  assert.doesNotMatch(svg,/M317 386L356 425|M10 13.7L11.2/);
- if(name!=='micro.svg')assert.ok(svg.includes('H374C419 424 449 394 449 349V163'));
- if(name!=='micro.svg')assert.equal(svg.split('id="firma">')[1].match(/<path /g).length,3,name);
+ assert.ok(svg.includes('id="gs"')&&svg.includes('id="estrellas"'));
+ assert.equal(svg.split('id="estrellas">')[1].split('</g>')[0].match(/<path /g).length,3,name);
+ assert.equal(svg.split('id="gs">')[1].split('</g>')[0].match(/<path /g).length,2,name);
+ assert.ok(svg.includes('M245 128L272 101V131L245 158Z'));
+ if(!name.startsWith('mono-')){
+  for(const c of name.includes('oscur')?['#22edaa','#ffb936','#57baff']:['#00a86b','#e8a838','#5b8bb3'])assert.ok(svg.includes(c),name);
+ }
  if(name.startsWith('mono-'))assert.equal(new Set(svg.match(/#[a-f0-9]{6}/gi)).size,1);
 }
 for(const [name,n] of Object.entries({'icon-512':512,'icon-192':192,'icon-maskable-512':512,'apple-touch-icon':180,'favicon-16':16,'favicon-32':32,'badge-96':96})){
@@ -46,6 +51,9 @@ for(const [name,n] of Object.entries({'icon-512':512,'icon-192':192,'icon-maskab
  else assert.ok(transparent>0);
  if(name==='icon-maskable-512'){assert.ok(radius>155&&radius<=n*.4);console.log('Radio visible',radius.toFixed(2),'de',n*.4)}
 }
+for(const [key,size] of [['oficina-180',180],['oficina-192',192],['oficina-512',512],['oficina-maskable-512',512]]){
+ const b=bytes(dir+key+'.png');assert.equal(b.readUInt32BE(16),size);assert.equal(b.readUInt32BE(20),size)
+}
 const ico=bytes(dir+'favicon.ico');
 assert.equal(ico.readUInt16LE(2),1);assert.equal(ico.readUInt16LE(4),3);
 for(const [i,n] of [16,32,48].entries()){
@@ -53,4 +61,4 @@ for(const [i,n] of [16,32,48].entries()){
  assert.equal(ico[p],n);assert.equal(ico.readUInt32BE(offset+16),n);
  assert.ok(offset+ico.readUInt32LE(p+8)<=ico.length);
 }
-console.log('OK Gestark V72 · PWA, trazados, dimensiones, máscaras, alfa e ICO');
+console.log('OK Gestark V73 · PWA, trazados, dimensiones, máscaras, alfa e ICO');

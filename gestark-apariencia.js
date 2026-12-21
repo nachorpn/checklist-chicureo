@@ -10,13 +10,26 @@
   try{data=JSON.parse(localStorage.getItem(key))}catch{}
   return {mode:Object.prototype.hasOwnProperty.call(names,data?.mode)?data.mode:'auto',quiet:data?.quiet===true};
  }
+ // La preferencia de Gestark también controla los iconos cuando difiere del sistema.
+ const marks={compacto:'compacto-oscuro',oficina:'compacto-oscuro',apertura:'apertura-oscura',gestark:'oscuro',micro:'micro-oscuro'};
+ function updateMarks(mode){
+  for(const tag of document.querySelectorAll('img[data-gs-mark],link[rel=icon][data-gs-mark]')){
+   const key=tag.dataset.gsMark;
+   if(!Object.prototype.hasOwnProperty.call(marks,key))continue;
+   const attr=tag.tagName==='LINK'?'href':'src',old=tag.getAttribute(attr);
+   if(!old)continue;
+   const next=old.replace(/[^/]+\.svg(?=\?v=73a$)/,(mode==='dark'?marks[key]:key)+'.svg');
+   if(old!==next)tag.setAttribute(attr,next);
+  }
+ }
  function apply(){
   const mode=pref.mode==='auto'?(media.matches?'dark':'light'):pref.mode;
   root.dataset.gsTheme=mode;
+  updateMarks(mode);
   root.toggleAttribute('data-gs-quiet',quiet.matches||pref.quiet);
   document.dispatchEvent(new Event('gestark:appearance'));
   const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta){meta.dataset.day??=meta.content;meta.content=mode==='dark'?'#0c1919':meta.dataset.day}
+  if(meta){meta.dataset.day??=meta.content;meta.content=mode==='dark'?'#000000':meta.dataset.day}
   if(dialog){
    dialog.querySelector('input[value="'+pref.mode+'"]').checked=true;
    dialog.querySelector('input[type=checkbox]').checked=pref.quiet;

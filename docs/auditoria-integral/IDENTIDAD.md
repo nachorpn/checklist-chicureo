@@ -1,6 +1,22 @@
-# Gestark V72b · Identidad corporativa
+# Gestark V73 · Monograma GS y modo negro
 
-[Abrir Gestark](https://nachorpn.github.io/checklist-chicureo/gestark-app.html?actualizar=72b#home) · [Guía vigente](marca-v72/Guia-de-marca.md)
+20 de diciembre de 2026 · [Aplicación](https://nachorpn.github.io/checklist-chicureo/gestark-app.html?actualizar=73a#home) · [Referencia anterior V72d](https://github.com/nachorpn/checklist-chicureo/commit/0ccf31af41047e762f2c8c967549ca655b959e33)
+
+| Gestark | Dentro de la aplicación en oscuro | Oficina |
+|---|---|---|
+| <img src="../../identidad/v73/gestark.svg" width="136" alt="GS sobre gris mineral"> | <img src="../../identidad/v73/oscuro.svg" width="136" alt="GS sobre grafito"> | <img src="../../identidad/v73/oficina.svg" width="136" alt="GS sobre gris azulado"> |
+
+Se trazó el monograma de la guía «Gestark elegante» con geometría vectorial. Letras y marco en verde profundo, corte diagonal jade y tres estrellas en oro, jade y azul. Los fondos de instalación son gris mineral `#E6EFEB` y gris azulado `#E0E9F2` para distinguir Oficina. Cabeceras, aperturas, accesos y favicon adaptan su variante a Claro, Oscuro o Automático. Las páginas de Mis Viajes y Moda Chic conservan su propia identidad y usan el nuevo tema. Se preservan la firma de NOVA ARKON, informes e impresión.
+
+- Los SVG se encuentran en `identidad/v73/`. Los PNG de instalación de Gestark se mantienen en la raíz. El icono Apple es opaco. La máscara Android preserva la distancia de seguridad. Los avisos usan un icono y una silueta monocroma específicos.
+- La actualización del icono en pantalla de inicio depende del sistema y puede requerir añadir de nuevo el acceso. Se mantienen los identificadores, rutas de inicio y ámbitos de ambas aplicaciones.
+- El tema Oscuro utiliza negro puro, superficies grafito y controles de acento jade. El azul distingue información, el ámbar advierte y el coral señala errores. Se conserva la preferencia local existente. La revisión de recursos es `73a`.
+- Verificaciones reproducibles en `scripts/test-gestark-identidad-v72.mjs`, `scripts/test-gestark-oficina-icon.mjs`, `scripts/test-gestark-apariencia-browser.mjs` y `scripts/test-gestark-service-worker.mjs`. Se conserva el nombre histórico de los scripts para compatibilidad.
+- Para revertir, restaurar los cambios de presentación y recursos de V72d, conservando cambios posteriores ajenos y usando un sufijo de caché nuevo. No requiere migración de datos.
+
+## Histórico V72b · Identidad corporativa
+
+[Abrir Gestark](https://nachorpn.github.io/checklist-chicureo/gestark-app.html?actualizar=72b#home) · [Guía histórica](marca-v72/Guia-de-marca.md)
 
 V72b retira el visto bueno inferior del monograma GS y prolonga el marco con el mismo radio de las otras esquinas. Las tres estrellas, las letras y los colores permanecen intactos. La variante de 16 px utiliza una línea inferior continua. Se actualizaron los vectores, firmas, PNG, ICO, avisos y referencias de caché de la identidad. El punto de retorno es [3f6740f1](https://github.com/nachorpn/checklist-chicureo/commit/3f6740f184c5a620d1cb56a3ce2efc5881c99a6a).
 

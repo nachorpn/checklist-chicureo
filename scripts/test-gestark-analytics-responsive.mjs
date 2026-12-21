@@ -1,3 +1,5 @@
+import './test-gestark-identidad-v72.mjs';
+import './test-gestark-oficina-icon.mjs';
 import './test-gestark-apariencia-browser.mjs';
 import "./test-gestark-directorio-browser.mjs";
 

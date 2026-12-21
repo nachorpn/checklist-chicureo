@@ -3,8 +3,8 @@ import {chromium,webkit} from 'playwright';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const origin='https://jornada.invalid/';
-const pages=['gestark-app','gestark-inicio','checklist','calendario','directorio-clientes','cobranza','entregas-clientes','entregas-contingentes','admin','repositorio','escaner','clientes/modachic/portal','mis-viajes/index'];
-const assets=['gestark-apariencia.js','gestark-apariencia.css','gestark-apertura.css','gestark-jornada.css','gestark-jornada.js','icon-192.png','identidad/v72/compacto.svg','identidad/v72/apertura.svg','identidad/v72/gestark.svg','nova-arkon/firma-vector-v62b.svg'];
+const pages=['gestark-app','gestark-inicio','checklist','calendario','directorio-clientes','cobranza','entregas-clientes','entregas-contingentes','admin','repositorio','escaner','clientes/modachic/portal','mis-viajes/index','gestark-analytics','gestark-gestiones/oficina','gestark-gestiones/movil','index','notas-transferencias','traslados','gestark-rapido'];
+const assets=['gestark-apariencia.js','gestark-apariencia.css','gestark-apertura.css','gestark-jornada.css','gestark-jornada.js','icon-192.png','identidad/v73/compacto.svg','identidad/v73/compacto-oscuro.svg','identidad/v73/oscuro.svg','identidad/v73/apertura-oscura.svg','identidad/v73/oficina.svg','identidad/v73/micro-oscuro.svg','identidad/v73/micro.svg','identidad/v73/apertura.svg','identidad/v73/gestark.svg','nova-arkon/firma-vector-v62b.svg'];
 function fixture(file){
  const raw=read(file);
  let html=raw.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,s=>/^<script src="(?:\.\.\/|\.\/)+(gestark-apariencia|gestark-jornada)\.js/.test(s)?s:'');
@@ -63,7 +63,7 @@ for(const engine of [chromium,webkit]){
  assert.ok(await p.evaluate(()=>window.iconRefreshManual===true));
  assert.equal(await p.locator('#gs-icon-update[open]').count(),0);
  await p.locator('#native-header img').evaluate(img=>img.decode());
- assert.ok(await p.locator('#native-header img').evaluate(img=>img.naturalWidth>0&&img.src.endsWith('/identidad/v72/compacto.svg?v=72b')));
+ assert.ok(await p.locator('#native-header img').evaluate(img=>img.naturalWidth>0&&img.src.endsWith('/identidad/v73/compacto.svg?v=73a')));
  const load=async()=>home.locator('#gs37-home').evaluate(h=>{
   const d=h.ownerDocument;
   for(const [id,value] of Object.entries({'gs37-date':'20 de diciembre','gs37-month':'diciembre','go-home-count':'2','gs37-pending':'16','go-month-sale':'$ 38.192.500','go-month-goal':'Meta $ 60.000.000','go-month-pct':'63,7%'}))d.getElementById(id).textContent=value;
@@ -94,6 +94,18 @@ for(const engine of [chromium,webkit]){
  await p.getByLabel('Oscuro',{exact:true}).check();
  await p.getByLabel('Reducir movimiento').check();
  await home.locator('html[data-gs-theme=dark][data-gs-quiet]').waitFor({state:'attached'});
+ await p.locator('#native-header img').evaluate(i=>i.decode());
+ assert.ok(await p.locator('#native-header img').evaluate(i=>i.naturalWidth>0&&i.src.endsWith('compacto-oscuro.svg?v=73a')));
+ assert.equal(await p.locator('meta[name=theme-color]').getAttribute('content'),'#000000');
+ assert.equal(await p.locator('link[data-gs-mark=micro]').getAttribute('href'),'./identidad/v73/micro-oscuro.svg?v=73a');
+ for(const selector of ['body','#app-body','#native-header','#native-tabs']){
+  assert.equal(await p.locator(selector).evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(0, 0, 0)',selector)
+ }
+ const colors=await home.locator('#gs37-home').evaluate(h=>{
+  const css=q=>h.ownerDocument.defaultView.getComputedStyle(h.querySelector(q));
+  return [css('#go-sales-banner').backgroundColor,css('#go-month-pct').color,css('.new-operation').backgroundColor,css('#go-home-count').color,css('#gs37-pending').color];
+ });
+ assert.deepEqual(colors,['rgb(18, 19, 21)','rgb(55, 239, 177)','rgb(33, 233, 168)','rgb(255, 189, 73)','rgb(55, 239, 177)']);
  await p.getByRole('button',{name:'Listo',exact:true}).click();
  assert.ok(await trigger.evaluate(b=>b===document.activeElement));
  await p.reload();await heading.waitFor();await load();
@@ -143,6 +155,20 @@ for(const engine of [chromium,webkit]){
   await p.goto(origin+name+'.html');
   assert.equal(await p.locator('html').getAttribute('data-gs-theme'),'dark',name);
   assert.ok(await p.evaluate(()=>getComputedStyle(document.documentElement).colorScheme==='dark'),name);
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(0, 0, 0)',name);
+  const logos=p.locator('img[data-gs-mark]');
+  if(await logos.count()){
+   const checkLogos=async dark=>logos.evaluateAll(async (images,dark)=>{
+    await Promise.all(images.map(img=>img.decode()));
+    return images.every(img=>img.naturalWidth>0&&img.src.includes('identidad/v73/')&&img.src.includes('oscur')===dark)
+   },dark);
+   assert.ok(await checkLogos(true),name+' nocturno');
+   await p.emulateMedia({colorScheme:'light'});
+   await p.locator('html[data-gs-theme=light]').waitFor({state:'attached'});
+   assert.ok(await checkLogos(false),name+' claro');
+   await p.emulateMedia({colorScheme:'dark'});
+   await p.locator('html[data-gs-theme=dark]').waitFor({state:'attached'});
+  }
   if(name==='checklist'||name==='calendario'){
    const js=read(name+'.html').split('<script>').find(s=>s.includes(name==='checklist'?'const tasks=[':'function chileNow()')).split('</script>')[0];
    await p.addScriptTag({content:js});
@@ -152,6 +178,6 @@ for(const engine of [chromium,webkit]){
   await p.emulateMedia({colorScheme:'dark'});
  }
  assert.deepEqual(errors,[]);
- console.log('OK V71',engine.name(),'preferencias, persistencia, marcos, movimiento, contraste, tamaños y temas');
+ console.log('OK V73',engine.name(),'preferencias, persistencia, marcos, movimiento, contraste, tamaños y temas');
  }finally{await browser.close()}
 }
