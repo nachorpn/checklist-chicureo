@@ -45,9 +45,9 @@
  }
  /* Contenedor, navegación, menús y superficies reutilizadas. */
  html[data-gs-theme=dark] body{background:var(--g-base)!important;color:var(--g-ink)!important}
- html[data-gs-theme=dark] :is(#native-header,#app-body,.pane,#more-view,#extra-banner,#native-tabs,#gs-quick,#app-menu,#gestark-home-alerts,.sheet,.gs-install-panel,.gestark-account-bar,.gestark-greeting,.gs-push-option,.menu-group,.menu-row,.bottom-nav,.cobro-panel,.dialog-panel,.preview-panel,.history-delete-panel,.gestark-cloud-modal>div,dialog:not(.gs-dawn),#gestark-login:not(.gs-dawn) .ga-card){
+ html[data-gs-theme=dark] :is(#extra-banner,#gs-quick,#app-menu,.sheet,.gs-install-panel,.gestark-account-bar,.gestark-greeting,.gs-push-option,.menu-group,.menu-row,.bottom-nav,.cobro-panel,.dialog-panel,.preview-panel,.history-delete-panel,.gestark-cloud-modal>div,dialog:not(.gs-dawn)),html[data-gs-theme=dark] #gestark-login:not(.gs-dawn) .ga-card{
   background:var(--g-surface)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important;box-shadow:none!important}
- html[data-gs-theme=dark] :is(#app-body,#more-view,#native-header,.pane,.pane iframe:not(#frame-home),#gestark-login:not(.gs-dawn),#gestark-home-alerts){background:var(--g-base)!important}
+ html[data-gs-theme=dark] :is(#app-body,#more-view,#native-header,#native-tabs,.pane,.pane iframe,#frame-home,#gestark-login:not(.gs-dawn),#gestark-home-alerts,#shell-header,#shell-tabs){background:var(--g-base)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important;box-shadow:none!important}
  html[data-gs-theme=dark] :is(#gs-launcher,#gs-dismiss,#gs-tools button,#native-header .icon-button,.gs-dialog-x,.menu-chevron,.brand-title,.menu-copy,#extra-title,#back-more,.gs-install-cta,.gs-open-menu,.gs-push-desc,.gs-push-foot,#gs-push-status){color:var(--g-ink)!important}
  html[data-gs-theme=dark] :is(.section-label,#gs-tool-count,.brand-agency,.brand-sub,.app-footnote,.ga-sub,.ga-foot,.ga-form label,.ga-link,.gs-sync,.gs-home,.gs-directory){color:var(--g-muted)!important}
  html[data-gs-theme=dark] :is(.menu-glyph,#online-pill,#gs-tools button:hover,#gs-tools button:focus-visible,#pull-status,.menu-row:active,.gs-dialog-x,.icon-button){background:var(--g-soft)!important;color:var(--g-accent)!important}
@@ -145,7 +145,6 @@
  html[data-gs-theme] .rail .logo img[data-gs-mark]{width:100%;height:100%;display:block}
  html[data-gs-theme=dark] img[data-gs-mark=apertura]{content:url("./identidad/v73/apertura-oscura.svg?v=73a")}
  html[data-gs-theme=dark] img[data-gs-mark=gestark]{content:url("./identidad/v73/oscuro.svg?v=73a")}
- html[data-gs-theme=dark] :is(#native-header,#app-body,#frame-home,#more-view,#native-tabs,#shell-header,#shell-tabs,#gestark-login:not(.gs-dawn)){background:var(--g-base)!important}
  html[data-gs-theme=dark] #native-tabs{border-top:1px solid var(--g-line)!important}
  html[data-gs-theme=dark] #native-tabs [data-tab=clients]:before{background:var(--g-base)!important}
  html[data-gs-theme=dark] #native-tabs button[data-tab=clients] svg{background:var(--g-primary)!important;color:var(--g-on)!important;box-shadow:0 0 0 3px var(--g-base)!important}
