@@ -5,9 +5,9 @@
 
 /* La política del portal solo admite estilos incluidos en el documento. */
 @media screen{
- :root[data-gs-theme=dark]{color-scheme:dark;--paper:var(--g-base);--ink:var(--g-ink);--muted:#bfcac6;--brand:#f3b29c;--line:var(--g-line)}
- :root[data-gs-theme=dark] :is(.formcard,.attach,.receipt,.success,.logo){background:var(--g-surface);color:var(--ink);border-color:var(--line)}
- :root[data-gs-theme=dark] :is(input:not([type=checkbox]),textarea,select){background:var(--g-base);color:var(--ink);border-color:var(--g-control);font-size:1rem}
+ :root[data-gs-theme=dark]{color-scheme:dark;--paper:#000000;--ink:#f6f7fa;--muted:#b7bdc7;--brand:#ffb298;--line:#33363b}
+ :root[data-gs-theme=dark] :is(.formcard,.attach,.receipt,.success,.logo){background:#121315;color:var(--ink);border-color:var(--line)}
+ :root[data-gs-theme=dark] :is(input:not([type=checkbox]),textarea,select){background:var(--paper);color:var(--ink);border-color:#727880;font-size:1rem}
  :root[data-gs-theme=dark] :is(.receipt strong,.eyebrow){color:var(--brand)}
  :root[data-gs-theme=dark] .foot{color:var(--muted)}
  :root[data-gs-theme=dark] .primary{color:#321709}
