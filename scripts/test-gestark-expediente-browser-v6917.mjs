@@ -33,6 +33,44 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  const next=page.locator('[data-exp-dir="1"]'),prev=page.locator('[data-exp-dir="-1"]');check(await prev.isDisabled(),'anterior inicio');check(await next.isEnabled(),'siguiente disponible');
  // No cambia hasta que termine guardado confirmado; luego respeta solo filas visibles.
  await page.evaluate(()=>window.deferFlush=true);await next.click();await page.waitForFunction(()=>typeof window.resolveFlush==='function');eq(await page.evaluate(()=>selected),14,'espera guardado');await page.evaluate(()=>window.resolveFlush());await page.waitForFunction(()=>selected===13);eq(await page.locator('.gs-exp-position').textContent(),'2 / 2','posición');check(await next.isDisabled(),'fin');
+ if(mode==='oficina'&&width===1440){
+  // Simula los controles que incorporan sincronización y NOVA tras el acceso.
+  await page.evaluate(()=>{
+   const heading=document.querySelector('.heading');
+   heading.firstElementChild.insertAdjacentHTML('beforeend','<button class="go-count">Por anular <b>6</b></button>');
+   heading.insertAdjacentHTML('afterend','<aside class="gn64-card gn64-office"><div class="gn64-avatar">✦</div><div class="gn64-copy">Consejo de prueba</div></aside>');
+   document.querySelector('.top-right').insertAdjacentHTML('afterbegin','<a class="gs-home">Móvil</a><a class="gs-home">← Inicio</a><span class="gs-sync">Guardado</span>');
+   $('close-panel').before(Object.assign(document.createElement('button'),{className:'gs-trash-delete',textContent:'Eliminar'}));
+   $('close-panel').textContent='×';$('close-panel').style.cssText='min-height:44px;min-width:44px';
+   window.originalDetail=$('stage-root').firstElementChild;
+  });
+  await page.addStyleTag({content:'.gn64-card{display:flex;align-items:center;min-height:44px;padding:5px 10px}.gn64-avatar{width:47px;height:43px;flex:none}.gn64-copy{display:flex}.go-count{display:flex;gap:6px}.gs-trash-delete{padding:6px 10px}'});
+  const wide=await page.locator('#detail-scroll').evaluate(e=>e.clientHeight);
+  const state=await page.evaluate(()=>[selected,stage,window.testFlushes]);
+  for(const [w,h] of [[1024,870],[850,760],[720,820],[640,730],[512,540],[390,780],[360,740]]){
+   await page.setViewportSize({width:w,height:h});
+   await page.waitForFunction(()=>document.querySelector('.shell.gs-split'));
+   await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await Promise.all(document.getAnimations().filter(a=>a.constructor.name==='CSSTransition').map(a=>a.finished.catch(()=>{})))});
+   const m=await page.evaluate(()=>{
+    const rect=e=>e.getBoundingClientRect(),detail=rect($('detail')),scroll=rect($('detail-scroll'));
+    const bad=[...document.querySelectorAll('.detail-head button:not([hidden]),.stepper .step,.go-count,#new-case,.gs-nova-disclosure')].filter(e=>{
+     const r=rect(e);return !r.width||r.x<0||r.right>innerWidth+1||r.bottom>innerHeight||e.scrollWidth>e.clientWidth+2||e.closest('.detail')&&(r.x<detail.left-1||r.right>detail.right+1);
+    }).map(e=>e.className);
+    return {bad,height:Math.round(scroll.height),top:Math.round(scroll.top),same:window.originalDetail===$('stage-root').firstElementChild,overflow:document.documentElement.scrollWidth-innerWidth};
+   });
+   console.log('Oficina dividida',w,h,JSON.stringify(m));
+   eq(m.bad,[],'controles dentro de la ventana '+w);check(m.overflow<=1&&m.same,'sin redibujar '+w);check(m.height>h*.45,'espacio para etapa '+w);
+   eq(await page.evaluate(()=>[selected,stage,window.testFlushes]),state,'conserva etapa sin guardar '+w);
+   if(w===640){
+    const toggle=page.locator('.gs-nova-disclosure');await toggle.click();eq(await toggle.getAttribute('aria-expanded'),'true','abre NOVA');check(await page.locator('.gn64-copy').evaluate(e=>e.clientWidth>100),'consejo legible');await toggle.click();
+    await page.locator('#detail-title .gs-exp-copy').first().click();eq(await page.evaluate(()=>testClipboard.at(-1)),'700000013','copiar en compacto');
+   }
+  }
+  await page.setViewportSize({width:1440,height:820});await page.waitForFunction(()=>!document.querySelector('.shell.gs-split'));
+  eq(await page.locator('#detail-scroll').evaluate(e=>e.clientHeight),wide,'regresa al tamaño normal');
+  check(await page.locator('#page-title').isVisible(),'título restaurado');
+  await page.evaluate(()=>{document.querySelector('.gn64-office').remove();document.querySelector('.gs-trash-delete').remove()});
+ }
  const header=page.locator('#detail-title');eq(await header.locator('.gs-exp-copy').count(),2,'dos OF copiables en expediente');eq(await page.locator('#list .gs-exp-copy').count(),0,'sin copia en bandeja');check(await header.locator('.subof').isVisible(),'mini tarjeta original conservada');
  await header.getByRole('button',{name:'Copiar OF original',exact:true}).click();await header.getByRole('button',{name:'Copiar nueva OF',exact:true}).click();eq(await page.evaluate(()=>window.testClipboard.slice(-2)),['700000013','700000113'],'solo número');
  const summary=page.locator('.gs-exp-followup');check(await summary.isVisible(),'resumen Por cerrar');check((await summary.textContent()).includes('TD-13'),'ticket real');await summary.getByRole('button',{name:'Copiar ticket',exact:true}).click();eq(await page.evaluate(()=>window.testClipboard.at(-1)),'TD-13','copia ticket');await summary.getByRole('button',{name:'Copiar correo de insistencia',exact:true}).click();check((await page.evaluate(()=>window.testClipboard.at(-1))).includes('Nueva OF: 700000113'),'copia insistencia');check((await page.evaluate(()=>window.testClipboard.at(-1))).includes('Ticket Topdesk: TD-13'),'copia ticket correo');
