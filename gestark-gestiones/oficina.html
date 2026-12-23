@@ -206,7 +206,17 @@
  .gs-split #detail-title .gs-exp-nav{grid-column:2;grid-row:1/3;margin:0}
  .gs-split #detail-title p{grid-column:1/-1}
 }
-@container (max-width: 485px){
+@container (min-width: 435px) and (max-width: 634.99px){
+ .gs-split .workspace.open .detail-head{display:grid;grid-template-columns:minmax(0,1fr) 108px minmax(64px,auto) 44px;align-items:center;gap:2px 5px}
+ .gs-split #detail-title{display:contents}
+ .gs-split #detail-title h2{grid-row:1;grid-column:1/3}
+ .gs-split .gs-trash-delete{grid-column:3;grid-row:1}
+ .gs-split #close-panel{grid-column:4;grid-row:1}
+ .gs-split #detail-title .eyebrow{grid-column:1;grid-row:2}
+ .gs-split #detail-title p{grid-column:1;grid-row:3}
+ .gs-split #detail-title .gs-exp-nav{grid-column:2/-1;grid-row:2/4;justify-content:flex-end;min-width:210px;justify-self:end}
+}
+@container (max-width: 434.99px){
  .gs-split .workspace.open .step .num{display:none}
  .gs-split .workspace.open .step{font-size:10.5px;overflow-wrap:anywhere}
  .gs-split .workspace.open .detail-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:3px 6px}

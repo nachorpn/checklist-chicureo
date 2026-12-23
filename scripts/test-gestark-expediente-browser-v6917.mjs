@@ -22,6 +22,10 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  }
  await page.addScriptTag({content:advance+`\nlet ready=true,blocked=false,epoch=1,actor={uid:'test',username:'CIBC'},known=new Map();const MOBILE=${mode==='movil'};\nconst cleanCase=x=>structuredClone(x),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nwindow.testClipboard=[];window.testFlushes=0;window.failFlush=false;window.deferFlush=false;window.resolveFlush=null;copy=async v=>window.testClipboard.push(v);\nasync function flush(){window.testFlushes++;if(window.deferFlush){await new Promise(r=>window.resolveFlush=r);window.deferFlush=false;}if(window.failFlush)throw Error('fallo prueba');for(const c of cases)known.set(String(c.id),{data:cleanCase(c)});}\ncases=${JSON.stringify(cases)};known=new Map(cases.map(c=>[String(c.id),{data:cleanCase(c)}]));document.querySelector('.shell').inert=false;document.querySelector('.shell').style.visibility='visible';renderList();`});
  await page.addScriptTag({content:js});
+ if(mode==='oficina'){
+  await page.addStyleTag({content:read('gestark-apertura.css')});
+  await page.evaluate(()=>document.documentElement.classList.add('gestark-unlocked'));
+ }
  const ids=()=>page.locator('#list button.case').evaluateAll(els=>els.map(el=>Number(el.dataset.id)));
  eq(await ids(),[12,14,11,13,16],mode+' priority');
  await page.locator('#query').fill('redestinacion 700.000.012');
@@ -60,6 +64,7 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
    window.originalDetail=$('stage-root').firstElementChild;
   });
   await page.addStyleTag({content:'.gn64-card{display:flex;align-items:center;min-height:44px;padding:5px 10px}.gn64-avatar{width:47px;height:43px;flex:none}.gn64-copy{display:flex}.go-count{display:flex;gap:6px}.gs-trash-delete{padding:6px 10px}'});
+  await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await Promise.all(document.getAnimations().filter(a=>a.constructor.name==='CSSTransition').map(a=>a.finished.catch(()=>{})))});
   const wide=await page.locator('#detail-scroll').evaluate(e=>e.clientHeight);
   const state=await page.evaluate(()=>[selected,stage,window.testFlushes]);
   for(const [w,h] of [[1024,870],[850,760],[720,820],[640,730],[512,540],[390,780],[360,740]]){
@@ -74,7 +79,7 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
     return {bad,height:Math.round(scroll.height),top:Math.round(scroll.top),same:window.originalDetail===$('stage-root').firstElementChild,overflow:document.documentElement.scrollWidth-innerWidth};
    });
    console.log('Oficina dividida',w,h,JSON.stringify(m));
-   eq(m.bad,[],'controles dentro de la ventana '+w);check(m.overflow<=1&&m.same,'sin redibujar '+w);check(m.height>h*.45,'espacio para etapa '+w);
+   eq(m.bad,[],'controles dentro de la ventana '+w);check(m.overflow<=1&&m.same,'sin redibujar '+w);check(m.top+m.height<=h+1&&m.height>h*.45,'espacio para etapa '+w);
    eq(await page.evaluate(()=>[selected,stage,window.testFlushes]),state,'conserva etapa sin guardar '+w);
    if(w===640){
     const toggle=page.locator('.gs-nova-disclosure');await toggle.click();eq(await toggle.getAttribute('aria-expanded'),'true','abre NOVA');check(await page.locator('.gn64-copy').evaluate(e=>e.clientWidth>100),'consejo legible');await toggle.click();
@@ -82,7 +87,8 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
    }
   }
   await page.setViewportSize({width:1440,height:820});await page.waitForFunction(()=>!document.querySelector('.shell.gs-split'));
-  eq(await page.locator('#detail-scroll').evaluate(e=>e.clientHeight),wide,'regresa al tamaño normal');
+  await page.waitForFunction(expected=>Math.abs(document.getElementById('detail-scroll').clientHeight-expected)<=1,wide,{timeout:4000});
+  check(await page.locator('#detail-scroll').evaluate((e,expected)=>Math.abs(e.clientHeight-expected)<=1,wide),'regresa al tamaño normal');
   check(await page.locator('#page-title').isVisible(),'título restaurado');
   await page.evaluate(()=>{document.querySelector('.gn64-office').remove();document.querySelector('.gs-trash-delete').remove()});
  }
