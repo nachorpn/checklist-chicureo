@@ -11,6 +11,8 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  for(const [mode,width] of [['oficina',1440],['oficina',360],['movil',320],['movil',390]]){
  const page=await browser.newPage({viewport:{width,height:820}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',route=>route.abort());
  try{
+ // Playwright redimensiona la pantalla emulada junto con la ventana. Simular monitor fijo.
+ if(mode==='oficina'&&width===1440)await page.evaluate(()=>Object.defineProperty(screen,'availWidth',{configurable:true,get:()=>1440}));
  const html=read('gestark-gestiones/'+mode+'.html').replace(/<script\s+src=[^>]+><\/script>/gi,'').replace(/<link\b[^>]*>/gi,'');
  await page.setContent(html,{waitUntil:'domcontentloaded'});await page.addStyleTag({content:css});
  await page.addStyleTag({content:read('gestark-apariencia.css')});
@@ -30,6 +32,19 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  await page.evaluate(()=>{$('filter').value='0';renderList()});eq(await ids(),[14],mode+' filtro combinado');
  await page.evaluate(()=>{$('filter').value='all';renderList()});
  await page.locator('#list button[data-id="14"]').click();eq(await page.evaluate(()=>selected),14,mode+' selección');
+ if(mode==='oficina'&&width===1440){
+  await page.locator('#stepper [data-step="1"]').click();
+  const ticket=page.locator('#ticket');
+  await ticket.fill('BORRADOR-42');
+  await page.evaluate(()=>{window.ticketBeforeResize=$('ticket')});
+  for(const w of [512,1440]){
+   await page.setViewportSize({width:w,height:820});
+   await page.waitForFunction(w=>document.querySelector('.shell').classList.contains('gs-split')===(w===512),w);
+   eq(await page.evaluate(()=>[selected,stage,$('ticket')===window.ticketBeforeResize,$('ticket').value,$('requirement-filter').value]),[14,1,true,'BORRADOR-42','Reemplazo de orden'],'mantiene borrador y filtro '+w);
+  }
+  await ticket.fill('');
+  await page.locator('#stepper [data-step="0"]').click();
+ }
  const next=page.locator('[data-exp-dir="1"]'),prev=page.locator('[data-exp-dir="-1"]');check(await prev.isDisabled(),'anterior inicio');check(await next.isEnabled(),'siguiente disponible');
  // No cambia hasta que termine guardado confirmado; luego respeta solo filas visibles.
  await page.evaluate(()=>window.deferFlush=true);await next.click();await page.waitForFunction(()=>typeof window.resolveFlush==='function');eq(await page.evaluate(()=>selected),14,'espera guardado');await page.evaluate(()=>window.resolveFlush());await page.waitForFunction(()=>selected===13);eq(await page.locator('.gs-exp-position').textContent(),'2 / 2','posición');check(await next.isDisabled(),'fin');
