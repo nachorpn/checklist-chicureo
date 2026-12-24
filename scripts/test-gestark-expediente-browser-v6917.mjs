@@ -13,7 +13,14 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  try{
  // Playwright redimensiona la pantalla emulada junto con la ventana. Simular monitor fijo.
  if(mode==='oficina'&&width===1440)await page.evaluate(()=>Object.defineProperty(screen,'availWidth',{configurable:true,get:()=>1440}));
- const html=read('gestark-gestiones/'+mode+'.html').replace(/<script\s+src=[^>]+><\/script>/gi,'').replace(/<link\b[^>]*>/gi,'');
+ let html=read('gestark-gestiones/'+mode+'.html').replace(/<script\s+src=[^>]+><\/script>/gi,'').replace(/<link\b[^>]*>/gi,'');
+ if(mode==='movil'){
+  // Controles insertados por sync antes del último script móvil, sin conectar a Firebase.
+  html=html.replace('<div class="top-right">','<div class="top-right"><a class="gs-home">← Inicio</a><span class="gs-sync">Guardado</span>')
+   .replace('</h1>','</h1><button class="go-count"><span class="go-count-label">Por anular<small class="go-count-sub">Gestiones</small></span><b>6</b></button>')
+   .replace('<div class="toolbar">','<div class="toolbar"><button class="gs-trash-open">Papelera (16)</button>')
+   .replace('<button class="close" id="close-panel"','<button class="gs-trash-delete">Eliminar</button><button class="close" id="close-panel"');
+ }
  await page.setContent(html,{waitUntil:'domcontentloaded'});await page.addStyleTag({content:css});
  await page.addStyleTag({content:read('gestark-apariencia.css')});
  await page.evaluate(t=>document.documentElement.dataset.gsTheme=t,(width===320||width===1440)?'dark':'light');
@@ -32,7 +39,24 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  eq(await ids(),[12],mode+' búsqueda compuesta sin tildes');
  await page.locator('#query').press('Enter');eq(await page.evaluate(()=>selected),12,mode+' entrada directa');
  await page.evaluate(()=>{closePanel();$('query').value='';renderList()});
- await page.locator('#requirement-filter').selectOption('Reemplazo de orden');eq(await ids(),[14,13],mode+' filtro tipo');
+ if(mode==='movil'){
+  const filters=page.locator('#mobile-filters'),apply=page.locator('#mobile-sheet .primary');
+  const layout=await page.evaluate(()=>({
+   overflow:['.heading','.tools','#statbar','#list','.top'].filter(s=>{const el=document.querySelector(s);return el.scrollWidth>el.clientWidth+2}),
+   cards:[...$('list').querySelectorAll('.case')].filter(el=>el.getBoundingClientRect().bottom<=$('list').getBoundingClientRect().bottom+1).length,
+   search:$('query').clientWidth, start:$('list').getBoundingClientRect().top
+  }));
+  console.log('Móvil '+width+' '+JSON.stringify(layout));
+  eq(layout.overflow,[],'bandeja sin desbordes');
+  check(layout.cards>=4&&layout.search>=175,'espacio útil');
+  await page.locator('#mobile-more summary').click();check(await page.locator('.gs-trash-open').isVisible(),'papelera accesible');
+  await filters.click();await page.locator('#mf-client').fill('REEMPLÁZO');await page.locator('#mf-ticket').selectOption('yes');
+  await page.locator('#mf-age').selectOption('recent');await apply.click();eq(await ids(),[13],'cliente + ticket + antigüedad');
+  await filters.click();await page.locator('#mf-clear').click();await page.locator('#mobile-sheet-close').click();eq(await ids(),[13],'descarta cambios');
+  await filters.click();await page.locator('#mf-clear').click();await page.locator('#mf-type').selectOption('Reemplazo de orden');await apply.click();
+  eq(await page.locator('#statbar .stat b').allTextContents(),['2','1','0','1'],'contadores filtrados');
+ }else await page.locator('#requirement-filter').selectOption('Reemplazo de orden');
+ eq(await ids(),[14,13],mode+' filtro tipo');
  await page.evaluate(()=>{$('filter').value='0';renderList()});eq(await ids(),[14],mode+' filtro combinado');
  await page.evaluate(()=>{$('filter').value='all';renderList()});
  await page.locator('#list button[data-id="14"]').click();eq(await page.evaluate(()=>selected),14,mode+' selección');
@@ -50,6 +74,19 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
   await page.locator('#stepper [data-step="0"]').click();
  }
  const next=page.locator('[data-exp-dir="1"]'),prev=page.locator('[data-exp-dir="-1"]');check(await prev.isDisabled(),'anterior inicio');check(await next.isEnabled(),'siguiente disponible');
+ if(mode==='movil'){
+  const swipe=(target,x,y)=>page.evaluate(([target,x,y])=>{
+   const node=document.querySelector(target);
+   for(const [event,clientX,clientY] of [['touchstart',150,250],['touchend',x,y]]){
+    const point={clientX,clientY},ev=new Event(event,{bubbles:true});
+    Object.assign(ev,{touches:event==='touchstart'?[point]:[],changedTouches:[point]});node.dispatchEvent(ev);
+   }
+  },[target,x,y]);
+  await swipe('#detail-title p',45,460);await swipe('#close-panel',45,250);eq(await page.evaluate(()=>selected),14,'ignora vertical y controles');
+  await swipe('#detail-title p',40,250);await page.waitForFunction(()=>selected===13,null,{timeout:3000});
+  check(await page.locator('#detail-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'expediente sin desborde');
+  await swipe('#detail-title p',260,250);await page.waitForFunction(()=>selected===14,null,{timeout:3000});
+ }
  // No cambia hasta que termine guardado confirmado; luego respeta solo filas visibles.
  await page.evaluate(()=>window.deferFlush=true);await next.click();await page.waitForFunction(()=>typeof window.resolveFlush==='function');eq(await page.evaluate(()=>selected),14,'espera guardado');await page.evaluate(()=>window.resolveFlush());await page.waitForFunction(()=>selected===13);eq(await page.locator('.gs-exp-position').textContent(),'2 / 2','posición');check(await next.isDisabled(),'fin');
  if(mode==='oficina'&&width===1440){

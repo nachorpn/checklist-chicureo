@@ -1,7 +1,7 @@
 name: Gestark - expediente visual V69.17
 on:
   push:
-    branches: ['optimizacion-segura-gestark-prioridad-registrados-*', 'optimizacion-segura-gestark-oficina-compacta-*']
+    branches: ['optimizacion-segura-gestark-movil-*', 'optimizacion-segura-gestark-prioridad-registrados-*', 'optimizacion-segura-gestark-oficina-compacta-*']
   pull_request:
     paths:
       - 'gestark-gestiones/**'
