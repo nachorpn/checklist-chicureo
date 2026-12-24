@@ -29,7 +29,7 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  }
  await page.addScriptTag({content:advance+`\nlet ready=true,blocked=false,epoch=1,actor={uid:'test',username:'CIBC'},known=new Map();const MOBILE=${mode==='movil'};\nconst cleanCase=x=>structuredClone(x),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nwindow.testClipboard=[];window.testFlushes=0;window.failFlush=false;window.deferFlush=false;window.resolveFlush=null;copy=async v=>window.testClipboard.push(v);\nasync function flush(){window.testFlushes++;if(window.deferFlush){await new Promise(r=>window.resolveFlush=r);window.deferFlush=false;}if(window.failFlush)throw Error('fallo prueba');for(const c of cases)known.set(String(c.id),{data:cleanCase(c)});}\ncases=${JSON.stringify(cases)};known=new Map(cases.map(c=>[String(c.id),{data:cleanCase(c)}]));document.querySelector('.shell').inert=false;document.querySelector('.shell').style.visibility='visible';renderList();`});
  await page.addScriptTag({content:js});
- if(mode==='oficina'){
+ if(mode==='oficina'||mode==='movil'){
   await page.addStyleTag({content:read('gestark-apertura.css')});
   await page.evaluate(()=>document.documentElement.classList.add('gestark-unlocked'));
  }
