@@ -84,7 +84,11 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
   },[target,x,y]);
   await swipe('#detail-title p',45,460);await swipe('#close-panel',45,250);eq(await page.evaluate(()=>selected),14,'ignora vertical y controles');
   await swipe('#detail-title p',40,250);await page.waitForFunction(()=>selected===13,null,{timeout:3000});
-  check(await page.locator('#detail-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'expediente sin desborde');
+  const size=await page.locator('#detail-scroll').evaluate(el=>({
+   width:el.clientWidth,scroll:el.scrollWidth,
+   outside:[...el.querySelectorAll('*')].filter(n=>n.getBoundingClientRect().right>el.getBoundingClientRect().right+2).slice(0,6).map(n=>[n.tagName,n.className,n.offsetWidth])
+  }));
+  check(size.scroll<=size.width+2,'expediente sin desborde '+JSON.stringify(size));
   await swipe('#detail-title p',260,250);await page.waitForFunction(()=>selected===14,null,{timeout:3000});
  }
  // No cambia hasta que termine guardado confirmado; luego respeta solo filas visibles.
@@ -140,7 +144,7 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  await header.getByRole('button',{name:'Editar descripción',exact:true}).click();await area.fill('Descartada');await dialog.getByRole('button',{name:'Cerrar ventana',exact:true}).click();eq(await page.evaluate(()=>cases.find(c=>c.id===14).note),'Descripción 14','cancelar sin modificación');
  await page.evaluate(()=>{closePanel();$('requirement-filter').value='all';renderList();selectCase(16);});check(await header.getByRole('button',{name:/Editar descripción/}).isDisabled(),'Noah protegido');
  // En pantallas estrechas se mantienen visibles y sin desbordes los nuevos controles.
- const fit=await page.evaluate(()=>{const h=document.getElementById('detail-title');return {width:h.clientWidth,scroll:h.scrollWidth,viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth};});check(fit.scroll<=fit.width+2,mode+' título sin desbordar '+JSON.stringify(fit));check(fit.document<=fit.viewport+2,mode+' viewport sin desbordar');
+ const fit=await page.evaluate(()=>{const h=document.querySelector('html[data-gs-page=movil] .detail-head')||document.getElementById('detail-title');return {width:h.clientWidth,scroll:h.scrollWidth,viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth};});check(fit.scroll<=fit.width+2,mode+' título sin desbordar '+JSON.stringify(fit));check(fit.document<=fit.viewport+2,mode+' viewport sin desbordar');
  if(process.env.GESTARK_SCREENSHOTS)await page.screenshot({path:process.env.GESTARK_SCREENSHOTS+'/'+mode+'-'+width+'.png'});
  await page.evaluate(()=>showView('finished'));eq(await page.locator('#requirement-filter').inputValue(),'all','reset filtro en vista');await page.locator('#list button[data-id="15"]').click();eq(await header.getByRole('button',{name:/Editar descripción/}).count(),0,'historial protegido');eq(await page.locator('.gs-exp-followup').count(),0,'historial sin insistencia');eq(errors,[],mode+' sin errores JS');console.log('OK '+engineName+' '+mode+' '+width+'px');
  }finally{await page.close();}
