@@ -353,6 +353,58 @@ const mobileInbox=(()=>{
  },{passive:true});
  return {applicable,reset};
 })();
+// V74.1 · Una sola entrada de historial por visita al expediente.
+// La URL y el historial del dispositivo nunca contienen datos de la gestión.
+const mobileBack=(()=>{
+ const marker='gsMobileDetail',session=String(Date.now());
+ let armed=false,returning=false,scroll=0,last=null;
+ const own=()=>history.state?.[marker]===session;
+ function arm(){
+  if(armed||returning)return;
+  try{
+   if(!own())history.pushState({...history.state,[marker]:session},'');
+   armed=true;
+  }catch{/* En un contexto restringido la X permanece disponible. */}
+ }
+ function enter(id){
+  if(selected===null)scroll=$('list').scrollTop;
+  last=id;
+  arm();
+ }
+ function leave(){
+  if(armed&&own()&&!returning){
+   returning=true;
+   try{history.back()}catch{returning=false}
+  }
+  armed=false;
+  $('list').scrollTop=scroll;
+ }
+ window.addEventListener('popstate',async()=>{
+  if(returning){
+   returning=false;
+   // Reabrir una gestión puede cerrar y volver a abrir el panel en el mismo turno.
+   if(selected!==null)arm();
+   return;
+  }
+  if(own()){
+   if(selected===null&&last!==null&&ready&&!blocked&&!finalizing&&!document.querySelector('dialog[open]')&&
+      Array.from($('list').querySelectorAll('.case')).some(row=>row.dataset.id===String(last)))selectCase(last);
+   return;
+  }
+  if(!armed||selected===null)return;
+  armed=false;
+  if(finalizing||blocked||!ready||document.querySelector('dialog[open]')){arm();return}
+  const id=selected,token=epoch;
+  try{
+   await flush();
+   if(epoch===token&&selected===id&&ready&&!blocked&&!finalizing&&!document.querySelector('dialog[open]'))closePanel();
+  }catch{
+   if(epoch===token&&selected===id)toast('No se confirmó el guardado. Permanece en el expediente.');
+  }
+  if(selected!==null)arm();
+ });
+ return {enter,leave};
+})();
 function renderStats(pending){const bar=$('statbar');bar.hidden=view==='finished';const options=[{name:'Todas',color:'#34495e',tint:'#edf1f5',value:'all',count:pending.length},...states.slice(0,3).map((a,i)=>({...a,value:String(i),count:pending.filter(c=>completedState(c)===i).length}))];bar.innerHTML=options.map(a=>`<button class="stat ${$('filter').value===a.value?'active':''}" style="--status:${a.color};--soft:${a.tint}" data-filter="${a.value}" aria-pressed="${$('filter').value===a.value}"><b>${a.count}</b><span>${a.name}</span></button>`).join('');}
 function renderList(){let pending=cases.filter(c=>c.state<3).length;$('pending-count').textContent=pending;$('finished-count').textContent=cases.length-pending;$('pending').classList.toggle('active',view==='pending');$('finished').classList.toggle('active',view==='finished');$('pending').setAttribute('aria-pressed',view==='pending');$('finished').setAttribute('aria-pressed',view==='finished');$('page-title').textContent=view==='pending'?'Pendientes':'Historial';$('summary').textContent=view==='pending'?'Todas las solicitudes sin finalizar':'Historial de gestiones finalizadas';const foldQuery=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const terms=foldQuery($('query').value).trim().replace(/\b(?:\d[.\s-]?){8}\d\b/g,m=>m.replace(/\D/g,'')).split(/\s+/).filter(Boolean);
@@ -363,8 +415,8 @@ function renderList(){let pending=cases.filter(c=>c.state<3).length;$('pending-c
  if(view==='pending'&&f==='all'){const registered=[],other=[];for(const c of rows)(completedState(c)===0?registered:other).push(c);rows=registered.concat(other);}const scroll=$('list').scrollTop;
  const comparable=s=>foldQuery(String(s||'')).trim().replace(/[.\s]+$/g,'');
  const markup=rows.map(c=>`<button class="case ${selected===c.id?'selected':''}" data-id="${c.id}" data-state="${completedState(c)}" style="--rowcolor:${states[completedState(c)].color};--rowtint:${states[completedState(c)].tint}" aria-label="Abrir ${h(c.of)}, ${h(c.name)}, ${stateName(c)}" aria-pressed="${selected===c.id}"><span class="ofwrap"><span class="of">${h(c.of)}</span>${c.replacement?`<span class="subof" data-of-state="${completedState(c)}">↳ ${h(c.replacement)}</span>`:''}<span class="customer">${h(c.name)}</span></span><span class="req"><span class="req-title">${h(c.type)}</span>${comparable(c.note)&&comparable(c.note)!==comparable(c.type)?`<span class="req-note">${h(c.note)}</span>`:received(c)&&c.ticket?`<span class="req-note">Ticket Topdesk: ${h(c.ticket)}</span>`:''}${waitMarkup(c)}</span><span class="age" title="${h(registeredDate(c))}" data-age="${c.id}"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>${h(ageText(c))}</span></span><span class="statewrap">${stateMarkup(c)}</span><span class="arrow">${icon('chevron')}</span></button>`).join('');$('list').innerHTML=`<div class="columns"><span>Orden / cliente</span><span>Requerimiento</span><span>Antigüedad</span><span>Estado</span><span></span></div>${markup||`<div class="empty">${icon('inbox')}${terms.length||f!=='all'||t!=='all'||$('mobile-filters')?.hasAttribute?.('data-active')?'Sin coincidencias. Ajusta la búsqueda o los filtros.':'No hay gestiones en esta vista.'}</div>`}`;$('list').scrollTop=scroll;$('list-count').textContent=`${rows.length} ${rows.length===1?'gestión':'gestiones'}`;$('mobile-count').textContent=String(rows.length);$('mobile-count').setAttribute('aria-label',rows.length+(rows.length===1?' gestión':' gestiones'));}
-function selectCase(id){if(finalizing)return;selected=id;accordionOpen=null;stage=openStage(getCase());$('workspace').classList.add('open');$('detail').inert=false;$('detail').setAttribute('aria-hidden','false');renderList();renderDetail();requestAnimationFrame(()=>{$('list').querySelector(`[data-id="${id}"]`)?.scrollIntoView({block:'nearest'})});}
-function closePanel(){selected=null;accordionOpen=null;$('workspace').classList.remove('open');$('detail').inert=true;$('detail').setAttribute('aria-hidden','true');renderList()}
+function selectCase(id){if(finalizing)return;mobileBack.enter(id);selected=id;accordionOpen=null;stage=openStage(getCase());$('workspace').classList.add('open');$('detail').inert=false;$('detail').setAttribute('aria-hidden','false');renderList();renderDetail();requestAnimationFrame(()=>{$('list').querySelector(`[data-id="${id}"]`)?.scrollIntoView({block:'nearest'})});}
+function closePanel(){const wasOpen=selected!==null;selected=null;accordionOpen=null;$('workspace').classList.remove('open');$('detail').inert=true;$('detail').setAttribute('aria-hidden','true');renderList();if(wasOpen)mobileBack.leave()}
 function showView(v){if(finalizing)return;mobileInbox.reset();view=v;$('filter').value='all';$('requirement-filter').value='all';$('filter').disabled=v==='finished';closePanel();$('list').scrollTop=0}
 function guide(t){return `<div class="guide">${icon('list')}<div><strong>¿Qué debes hacer?</strong>${t}</div></div>`}
 function ticketReady(c){return !!(c.ticketSaved&&c.ticket.trim()||replacement(c)&&c.contingency)}

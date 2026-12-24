@@ -21,6 +21,10 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
    .replace('<div class="toolbar">','<div class="toolbar"><button class="gs-trash-open">Papelera (16)</button>')
    .replace('<button class="close" id="close-panel"','<button class="gs-trash-delete">Eliminar</button><button class="close" id="close-panel"');
  }
+ if(mode==='movil'){
+  await page.route('https://gestark.test/movil.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+  await page.goto('https://gestark.test/movil.html');
+ }
  await page.setContent(html,{waitUntil:'domcontentloaded'});await page.addStyleTag({content:css});
  await page.addStyleTag({content:read('gestark-apariencia.css')});
  await page.evaluate(t=>document.documentElement.dataset.gsTheme=t,(width===320||width===1440)?'dark':'light');
@@ -75,6 +79,21 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  }
  const next=page.locator('[data-exp-dir="1"]'),prev=page.locator('[data-exp-dir="-1"]');check(await prev.isDisabled(),'anterior inicio');check(await next.isEnabled(),'siguiente disponible');
  if(mode==='movil'){
+  const inbox=()=>page.waitForFunction(()=>selected===null&&!$('workspace').classList.contains('open'),null,{timeout:4000});
+  const open14=()=>page.locator('#list button[data-id="14"]').click();
+  const depth=await page.evaluate(()=>history.length);
+  await next.click();await page.waitForFunction(()=>selected===13);
+  eq(await page.evaluate(()=>history.length),depth,'sin pasos entre expedientes');
+  await page.goBack();await inbox();
+  eq(await ids(),[14,13],'volver nativo conserva filtro y bandeja');
+  await open14();await page.evaluate(()=>window.failFlush=true);
+  await page.goBack();await page.waitForFunction(()=>history.state?.gsMobileDetail,null,{timeout:4000});
+  eq(await page.evaluate(()=>selected),14,'volver con error conserva expediente');
+  await page.evaluate(()=>window.failFlush=false);
+  await page.goBack();await inbox();await open14();
+  await page.locator('#close-panel').click();await inbox();
+  await page.waitForFunction(()=>!history.state?.gsMobileDetail,null,{timeout:4000});
+  await open14();eq(await page.evaluate(()=>history.length),depth,'cerrar y reabrir no acumula pasos');
   const swipe=(target,x,y)=>page.evaluate(([target,x,y])=>{
    const node=document.querySelector(target);
    for(const [event,clientX,clientY] of [['touchstart',150,250],['touchend',x,y]]){
