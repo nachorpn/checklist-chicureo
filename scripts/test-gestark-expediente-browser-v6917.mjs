@@ -53,7 +53,34 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
   console.log('Móvil '+width+' '+JSON.stringify(layout));
   eq(layout.overflow,[],'bandeja sin desbordes');
   check(layout.cards>=4&&layout.search>=175,'espacio útil');
-  await page.locator('#mobile-more summary').click();check(await page.locator('.gs-trash-open').isVisible(),'papelera accesible');
+  eq(await page.locator('#dock75 button').count(),5,'cinco accesos');
+  check(await page.locator('#dock75 button').evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth+1&&n.clientWidth>=44)),'barra sin recortes');
+  await page.locator('#m-more').click();check(await page.locator('.gs-trash-open').isVisible(),'papelera accesible');
+  check(await page.locator('#cancel75').isVisible(),'por anular');
+  await page.locator('#more75 header button').click();
+  await page.locator('#m-track').click();
+  eq(await page.locator('#orders75 a').count(),6,'pendientes y reemplazo');
+  const newer=page.locator('#orders75 a').filter({hasText:'Nueva'});
+  eq(await newer.getAttribute('href'),'https://starken.cl/seguimiento?codigo=700000113','seguimiento nueva OF');
+  eq(await newer.getAttribute('target'),'_blank','apertura externa');
+  await page.evaluate(()=>{
+   window.originalOpen=window.open;window.open=url=>window.lastTracking=url;
+   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia(){}}});
+   window.Html5Qrcode=class{async start(a,b,decode){setTimeout(()=>decode('700000012'),50)}async stop(){}clear(){}};
+  });
+  await page.locator('#of75').fill('123');await page.locator('#lookup75 .primary').click();
+  eq(await page.evaluate(()=>window.lastTracking),undefined,'OF inválida bloqueada');
+  await page.locator('[data-scan-of="of75"]').click();
+  await page.locator('#of-scan-use').click({timeout:4500});
+  eq(await page.locator('#of75').inputValue(),'700000012','escáner simulado');
+  await page.locator('#lookup75 .primary').click();
+  eq(await page.evaluate(()=>window.lastTracking),'https://starken.cl/seguimiento?codigo=700000012','consulta manual');
+  await page.evaluate(()=>window.open=window.originalOpen);
+  await page.locator('#track75 header button').click();await page.locator('#m-track').click();
+  eq(await page.locator('#recent75 a').count(),1,'recientes');
+  await page.locator('#track75 header button').click();
+  eq(await ids(),[12,14,11,13,16],'bandeja conservada');
+
   await filters.click();await page.locator('#mf-client').fill('REEMPLÁZO');await page.locator('#mf-ticket').selectOption('yes');
   await page.locator('#mf-age').selectOption('recent');await apply.click();eq(await ids(),[13],'cliente + ticket + antigüedad');
   await filters.click();await page.locator('#mf-clear').click();await page.locator('#mobile-sheet-close').click();eq(await ids(),[13],'descarta cambios');
