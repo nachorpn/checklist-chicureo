@@ -46,6 +46,15 @@ await assertFails(getDocs(collection(D('p'),'gestark_gestiones_v1')));await asse
  };
  await assertFails(mark(deny('cobranzaMarcar'),'deny-cobranzaMarcar','C'.repeat(20)));
  await assertSucceeds(mark(D('w'),'w','D'.repeat(20)));
+
+const newCase={id:90501,of:'700090501',name:'Prueba emulador',type:'Encomienda mal entregada',source:'normal',note:'Entrega incorrecta',phone:'',rut:'',ticket:'',replacement:'',destination:'',destinationPhone:'',result:'',state:0,createdAt:Date.now(),dls:false,mail:false,managed:false,notified:false,verified:false,cancelled:false,contingency:false,ticketSaved:false,dataRequested:false,ticketClosed:false,newOfConfirmed:false,responseInitialized:false,initialSent:false,history:[]};
+const caseEnvelope=(uid,data,revision=1)=>({data,revision,createdBy:uid,updatedBy:uid,updatedAt:serverTimestamp()});
+const newRef=doc(D('w'),'gestark_gestiones_v1','90501');
+await assertSucceeds(setDoc(newRef,caseEnvelope('w',newCase)));
+await assertSucceeds(setDoc(newRef,caseEnvelope('w',{...newCase,state:1,managed:true,ticket:'S-TEST',ticketSaved:true},2)));
+await assertFails(setDoc(doc(D('r'),'gestark_gestiones_v1','90502'),caseEnvelope('r',{...newCase,id:90502})));
+await assertFails(setDoc(doc(D('w'),'gestark_gestiones_v1','90503'),caseEnvelope('w',{...newCase,id:90503,type:'Tipo desconocido'})));
+console.log('OK nueva categoría, registro, avance y permisos.');
  // El cambio de membresía debe afectar incluso una sesión ya abierta.
  const existing=D('w');
  await assertSucceeds(getDoc(saleRef(existing)));

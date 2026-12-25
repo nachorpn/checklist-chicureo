@@ -753,7 +753,7 @@ service cloud.firestore {
           && d.of is string && d.of.matches('^[0-9]{9}$')
           && d.name is string && d.name.size() > 0 && d.name.size() <= 100
           && d.source in ['normal','topdesk']
-          && ((d.source == 'normal' && d.type in ['Reemplazo de orden','Redestinación','Corregir comuna dentro de Santiago','Traer de Colina','Sacar a reparto','Recuperación de rezago','Modificación de datos','Devolución a origen','Seguimiento de encomienda','Otro requerimiento'])
+          && ((d.source == 'normal' && d.type in ['Reemplazo de orden','Redestinación','Corregir comuna dentro de Santiago','Traer de Colina','Sacar a reparto','Recuperación de rezago','Modificación de datos','Devolución a origen','Seguimiento de encomienda','Otro requerimiento','Encomienda mal entregada'])
             || (d.source == 'topdesk' && d.type in ['Reemplazo de orden','Cambio de datos destinatario / Sacar a reparto'] && d.ticket.size() > 0))
           && bounded(d.note, 1000) && bounded(d.phone, 20) && bounded(d.rut, 16)
           && bounded(d.ticket, 80) && bounded(d.replacement, 9)

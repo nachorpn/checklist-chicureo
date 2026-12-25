@@ -58,6 +58,6 @@ for(const file of ['oficina','movil']){
  const replacement=make('Reemplazo de orden',{ticket:'S-TEST',ticketSaved:true,replacement:'700000002'});
  ok(f.validManaged(replacement),file+' reemplazo exige correo');
  const colina=make('Traer de Colina',{dls:true});ok(f.validManaged(colina),file+' Colina exige correo');
- ok(!f.catalog.includes('Encomienda mal entregada'),file+' nuevo tipo no se muestra antes de habilitar Firestore');
+ ok(f.catalog.includes('Encomienda mal entregada'),file+' nuevo tipo activo');
 }
 console.log('OK nuevos flujos, correos, compatibilidad histórica y alcance Noah.');
