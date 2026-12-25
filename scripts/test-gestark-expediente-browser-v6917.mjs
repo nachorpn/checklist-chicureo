@@ -160,7 +160,7 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
    await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await Promise.all(document.getAnimations().filter(a=>a.constructor.name==='CSSTransition').map(a=>a.finished.catch(()=>{})))});
    const m=await page.evaluate(()=>{
     const rect=e=>e.getBoundingClientRect(),detail=rect($('detail')),scroll=rect($('detail-scroll'));
-    const bad=[...document.querySelectorAll('.detail-head button:not([hidden]),.stepper .step,.go-count,#new-case,.gs-nova-disclosure')].filter(e=>{
+    const bad=[...document.querySelectorAll('.detail-head button:not([hidden]),.stepper .step,.go-count,#new-case,.gs-nova-disclosure,.gs-drawer-toggle')].filter(e=>{
      const r=rect(e);return !r.width||r.x<0||r.right>innerWidth+1||r.bottom>innerHeight||e.scrollWidth>e.clientWidth+2||e.closest('.detail')&&(r.x<detail.left-1||r.right>detail.right+1);
     }).map(e=>e.className);
     return {bad,height:Math.round(scroll.height),top:Math.round(scroll.top),same:window.originalDetail===$('stage-root').firstElementChild,overflow:document.documentElement.scrollWidth-innerWidth};
@@ -168,12 +168,46 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
    console.log('Oficina dividida',w,h,JSON.stringify(m));
    eq(m.bad,[],'controles dentro de la ventana '+w);check(m.overflow<=1&&m.same,'sin redibujar '+w);check(m.top+m.height<=h+1&&m.height>h*.45,'espacio para etapa '+w);
    eq(await page.evaluate(()=>[selected,stage,window.testFlushes]),state,'conserva etapa sin guardar '+w);
+   if(w===1024||w===640||w===360){
+    const toggle=page.locator('.gs-drawer-toggle'),inbox=page.locator('#office-inbox');
+    const before=await page.locator('#detail-scroll').boundingBox();
+    await toggle.click();await page.waitForFunction(()=>document.querySelector('.shell.gs-drawer-open'));
+    eq(await toggle.getAttribute('aria-expanded'),'true','bandeja abierta');
+    eq(await page.locator('#office-inbox').evaluate(e=>[e.inert,$('detail').inert]),[false,true],'foco del panel');
+    check(await page.locator('#query').isVisible()&&await page.locator('#statbar').isVisible(),'controles reales');
+    eq(await ids(),[14,13],'lista filtrada real');
+    eq(await page.locator('#detail-scroll').boundingBox(),before,'expediente no cambia de tamaño');
+    check(await inbox.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.width>=250&&$('list').clientHeight>100}),'bandeja cabe y lista útil');
+    await page.locator('#query').fill('700000014');eq(await ids(),[14],'búsqueda dentro de bandeja');
+    await page.keyboard.press('Escape');eq(await toggle.getAttribute('aria-expanded'),'false','Escape cierra');
+    eq(await page.evaluate(()=>[selected,stage,window.testFlushes]),state,'cerrar no guarda ni pierde etapa');
+    await toggle.click();await page.locator('#query').fill('');
+    await page.evaluate(()=>window.failFlush=true);
+    await page.locator('#list [data-id="14"]').click();await page.waitForFunction(()=>!finalizing);
+    eq(await page.evaluate(()=>selected),13,'error de guardado no cambia expediente');
+    eq(await toggle.getAttribute('aria-expanded'),'true','error deja bandeja abierta');
+    await page.evaluate(()=>{window.failFlush=false;window.testFlushes--});
+    await page.locator('.gs-drawer-head button').click();
+    eq(await page.locator('#office-inbox').evaluate(e=>[e.inert,$('detail').inert]),[true,false],'foco devuelto');
+   }
    if(w===640){
     const toggle=page.locator('.gs-nova-disclosure');await toggle.click();eq(await toggle.getAttribute('aria-expanded'),'true','abre NOVA');check(await page.locator('.gn64-copy').evaluate(e=>e.clientWidth>100),'consejo legible');await toggle.click();
     await page.locator('#detail-title .gs-exp-copy').first().click();eq(await page.evaluate(()=>testClipboard.at(-1)),'700000013','copiar en compacto');
    }
   }
+  await page.setViewportSize({width:850,height:760});
+  await page.locator('.gs-drawer-toggle').click();
+  await page.evaluate(()=>{window.deferFlush=true;window.resolveFlush=null});
+  await page.locator('#list [data-id="14"]').click();await page.waitForFunction(()=>typeof window.resolveFlush==='function');
+  eq(await page.evaluate(()=>selected),13,'selección desde bandeja espera guardado');
+  await page.evaluate(()=>window.resolveFlush());await page.waitForFunction(()=>selected===14);
+  eq(await page.locator('.gs-drawer-toggle').getAttribute('aria-expanded'),'false','selección confirmada oculta bandeja');
+  await page.locator('[data-exp-dir="1"]').click();await page.waitForFunction(()=>selected===13);
+  await page.locator('.gs-drawer-toggle').click();
   await page.setViewportSize({width:1440,height:820});await page.waitForFunction(()=>!document.querySelector('.shell.gs-split'));
+  check(!await page.locator('.gs-drawer-toggle').isVisible(),'botón oculto en pantalla completa');
+  eq(await page.locator('#office-inbox').evaluate(e=>[e.inert,$('detail').inert]),[false,false],'bandeja completa restaurada');
+
   await page.waitForFunction(expected=>Math.abs(document.getElementById('detail-scroll').clientHeight-expected)<=1,wide,{timeout:4000});
   check(await page.locator('#detail-scroll').evaluate((e,expected)=>Math.abs(e.clientHeight-expected)<=1,wide),'regresa al tamaño normal');
   check(await page.locator('#page-title').isVisible(),'título restaurado');

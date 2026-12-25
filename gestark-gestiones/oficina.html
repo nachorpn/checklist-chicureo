@@ -237,6 +237,41 @@
  .gs-split .gs-exp-nav-btn,.gs-split .gs-exp-copy{min-width:44px}
 }
 </style>
+<style id="office-inbox-drawer">
+/* Bandeja lateral flotante: solo en el modo adaptado de Oficina. */
+.gs-drawer-toggle,.gs-drawer-head,.gs-drawer-mask{display:none}
+.gs-split .heading>div:first-child{display:flex;align-items:center;gap:5px;min-width:0}
+.gs-split .gs-drawer-toggle,.gs-split .gs-drawer-head button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;
+ padding:5px 9px;border:1px solid var(--line);border-radius:9px;background:#f6f9f8;color:#386650;font:inherit;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap
+}
+.gs-split .gs-drawer-toggle svg{width:18px;height:18px;flex:none}
+.gs-split .gs-drawer-toggle[aria-expanded=true]{background:#dceee3;border-color:#87ac96}
+.gs-split :is(.gs-drawer-toggle,.gs-drawer-head button):focus-visible{outline:2px solid #50866b;outline-offset:2px}
+.gs-split .workspace.open{position:relative;grid-template-columns:minmax(0,1fr);gap:0}
+.gs-split .workspace.open .detail{grid-column:1/-1;grid-row:1;min-width:0}
+.gs-split .workspace.open .inbox{
+ position:absolute;inset:0 auto 0 0;width:min(390px,calc(100% - 18px));max-width:100%;z-index:12;
+ visibility:hidden;pointer-events:none;transform:translateX(-12px);opacity:0;
+ transition:opacity .16s ease,transform .16s ease,visibility .16s;box-shadow:5px 0 26px #172e3830
+}
+.gs-split.gs-drawer-open .workspace.open .inbox{visibility:visible;pointer-events:auto;transform:none;opacity:1}
+.gs-split.gs-drawer-open .workspace.open .gs-drawer-mask{display:block;position:absolute;inset:0;z-index:11;border:0;border-radius:var(--radius);background:#152e4026;cursor:default}
+.gs-split .gs-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);flex:none;color:var(--ink)}
+.gs-split .gs-drawer-head button{min-width:36px;padding:4px 9px;font-size:19px;line-height:1}
+.gs-split .workspace.open .inbox .statbar:not([hidden]){display:grid;margin:0 8px 6px}
+.gs-split .inbox .stat{font-size:10px;gap:3px;padding:4px 2px;flex-wrap:wrap}
+.gs-split .inbox .stat b{font-size:14px}
+.gs-split .inbox .tools .search{flex:1 1 100%;min-width:0}
+.gs-split .inbox .tools .filter{flex:1 1 95px;min-width:0;max-width:100%}
+.gs-split .inbox .tools .gs-requirement-filter{flex:1 1 130px;min-width:0}
+.gs-split .inbox .toolbar{flex:none;overflow:auto;max-height:45%}
+html[data-gs-theme=dark] .gs-split :is(.gs-drawer-toggle,.gs-drawer-head button){background:var(--g-surface);color:var(--g-ink);border-color:var(--g-line)}
+html[data-gs-theme=dark] .gs-split .gs-drawer-toggle[aria-expanded=true]{background:var(--g-soft)}
+html[data-gs-theme=dark] .gs-split .gs-drawer-head{color:var(--g-ink);border-color:var(--g-line)}
+@media(max-width:540px){.gs-split .gs-drawer-toggle{min-width:36px;padding:5px}.gs-split .gs-drawer-toggle span{display:none}}
+@media(prefers-reduced-motion:reduce){.gs-split .workspace.open .inbox{transition:none}}
+</style>
 </head><body><div id="gs-intro" class="gs-dawn"><div class="gs-stage"><div class="gs-crest"><div class="gs-orbit"><img width="84" height="84" data-gs-mark="apertura" src="../identidad/v73/apertura.svg?v=73a" alt=""></div><span class="gs-word">Gestark</span><span class="gs-product">Oficina</span></div><span role="status" style="margin-top:20px;font-size:14px">Iniciando Gestark…</span><span class="gs-wave" aria-hidden="true"></span><img class="gs-sign" src="../nova-arkon/firma-vector-v62b.svg" alt="NOVA ARKON"><button type="button" class="gs-retry" hidden onclick="location.reload()">Reintentar conexión</button></div></div><script>(()=>{const el=document.getElementById('gs-intro');if((navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=2||navigator.connection?.saveData)el.classList.add('gs-lite');setTimeout(()=>{if(!el.isConnected)return;el.querySelector('[role=status]').textContent=navigator.onLine===false?'Sin conexión. Revisa la red.':'El acceso está tardando más de lo habitual.';el.querySelector('button').hidden=false},15000)})();</script>
 <div class="shell" inert style="visibility:hidden"><aside class="rail" aria-label="Gestark"><div class="logo" role="img" aria-label="Gestark Oficina"><img data-gs-mark="oficina" src="../identidad/v73/oficina.svg?v=73a" alt="" width="37" height="37" decoding="async"></div><div class="navicon" id="rail-icon" title="Gestiones"></div><div class="bottom">CH</div></aside><main class="main"><header class="top"><div class="brand">Gestark <small>Oficina</small></div><div class="top-right"><button type="button" class="gs-appearance-toggle" data-gs-appearance aria-haspopup="dialog" aria-label="Apariencia" title="Apariencia"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 1 0 0 18Z"/></svg></button><span class="demo">PILOTO V7 · DATOS FICTICIOS</span><span class="avatar">CH</span></div></header><div class="content"><div class="heading"><div><h1 id="page-title">Gestiones pendientes</h1><p id="summary">Todas las solicitudes sin finalizar</p></div><div class="entry-actions"><button class="primary" id="new-case">+ Nueva solicitud</button><button class="primary td-entry" id="new-topdesk">＋ Agregar solicitud Topdesk</button></div></div><div class="workspace" id="workspace"><section class="inbox" aria-label="Bandeja de gestiones"><div class="toolbar"><div class="tabs" role="group" aria-label="Bandeja"><button class="tab active" id="pending">Pendientes <span class="count" id="pending-count"></span></button><button class="tab" id="finished">Finalizadas <span class="count" id="finished-count"></span></button></div><div class="tools"><label class="search"><span id="search-icon"></span><span class="screenreader">Buscar gestión</span><input id="query" type="search" enterkeyhint="search" aria-label="Buscar por cliente, orden o ticket" placeholder="Buscar OF, cliente o descripción…" autocomplete="off"></label><select class="filter" id="filter" aria-label="Filtrar estado"><option value="all">Todos los estados</option><option value="0">Registrado</option><option value="1">Gestionado</option><option value="2">Por cerrar</option></select><select id="requirement-filter" class="gs-requirement-filter" aria-label="Filtrar por tipo de requerimiento"><option value="all">Todos los requerimientos</option></select></div></div><div class="statbar" id="statbar" role="group" aria-label="Filtrar gestiones por estado"></div><div class="list" id="list"></div><footer class="foot"><span id="list-count"></span><button id="reset">Reiniciar prueba</button></footer></section><section class="detail" id="detail" aria-label="Expediente" aria-hidden="true" inert><header class="detail-head"><div id="detail-title"></div><button class="close" id="close-panel" aria-label="Ampliar lista"></button></header><div class="stepper" id="stepper"></div><div class="detail-scroll" id="detail-scroll"><div id="stage-root"></div></div></section></div></div></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <dialog class="modal" id="new-dialog"><form id="new-form"><h2>Nueva gestión</h2><p>Registro de solicitud.</p><div class="field"><label for="new-name">Cliente</label><input required maxlength="100" id="new-name" placeholder="Buscar cliente o escribir nombre"></div><div class="field"><label for="m-phone">Teléfono (opcional)</label><input id="m-phone" type="tel" maxlength="64"></div><div class="field"><label for="m-rut">RUT (opcional)</label><input id="m-rut" maxlength="12"></div><div class="field"><label for="new-of">Orden de flete</label><input required pattern="[0-9]{9}" inputmode="numeric" maxlength="9" id="new-of" placeholder="9 dígitos"></div><div class="field"><label for="new-type">Requerimiento</label><select id="new-type" required></select></div><div class="field"><label for="new-note">Detalle</label><textarea id="new-note" maxlength="400" placeholder="Motivo o destino solicitado"></textarea></div><p id="new-form-notice" role="alert" aria-live="assertive" hidden style="padding:10px 12px;margin:10px 0 4px;border:1px solid #d3aaa4;border-radius:8px;background:#fff0ee;color:#8c302c;font-size:13px;font-weight:650;overflow-wrap:anywhere"></p><div class="bottom-actions"><button type="button" class="ghost" id="cancel-new">Cancelar</button><button class="primary" type="submit">Registrar gestión</button></div></form></dialog>
@@ -459,5 +494,75 @@ $('stage-root').addEventListener('input',e=>{const c=getCase();if(!c||!received(
  observer.observe(panel,{attributes:true,attributeFilter:['class']});
  observer.observe(content,{childList:true});
  window.addEventListener('resize',adapt);window.addEventListener('pageshow',adapt);adapt();
+})();
+// La bandeja es el nodo original: sin duplicar datos, filtros ni escuchas de Firebase.
+(()=>{
+ const shell=document.querySelector('.shell'),workspace=$('workspace'),inbox=workspace.querySelector('.inbox'),detail=$('detail'),heading=shell.querySelector('.heading');
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='gs-drawer-toggle';toggle.title='Abrir bandeja de gestiones';toggle.setAttribute('aria-label','Bandeja de gestiones');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','office-inbox');
+ toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 9h1M5.5 13h1"/></svg><span>Bandeja</span>';
+ heading.firstElementChild.prepend(toggle);
+ inbox.id='office-inbox';
+ const head=document.createElement('header');head.className='gs-drawer-head';head.innerHTML='<strong>Bandeja de gestiones</strong><button type="button" aria-label="Ocultar bandeja" title="Ocultar bandeja">×</button>';inbox.prepend(head);
+ const mask=document.createElement('div');mask.className='gs-drawer-mask';mask.setAttribute('aria-hidden','true');workspace.append(mask);
+ let opened=false,busy=false,previous=null;
+ const split=()=>shell.classList.contains('gs-split')&&workspace.classList.contains('open');
+ function paint(){
+  shell.classList.toggle('gs-drawer-open',opened&&split());
+  toggle.setAttribute('aria-expanded',String(opened&&split()));
+  inbox.inert=split()&&!opened;
+  if(inbox.inert)inbox.setAttribute('aria-hidden','true');else inbox.removeAttribute('aria-hidden');
+  if(workspace.classList.contains('open'))detail.inert=opened&&split();
+ }
+ function close(restore=true){
+  if(!opened)return;
+  opened=false;paint();
+  if(restore&&!shell.inert&&split()){
+   const target=previous?.isConnected&&!previous.closest('[inert]')&&previous!==document.body?previous:toggle;
+   target.focus({preventScroll:true});
+  }
+  previous=null;
+ }
+ function adapt(){if(!split()||shell.inert)close(false);paint();}
+ new MutationObserver(adapt).observe(shell,{attributes:true,attributeFilter:['class','inert']});
+ new MutationObserver(adapt).observe(workspace,{attributes:true,attributeFilter:['class']});
+ toggle.addEventListener('click',()=>{
+  if(busy||finalizing||!split())return;
+  if(opened){close();return;}
+  previous=toggle;opened=true;paint();head.querySelector('button').focus({preventScroll:true});
+ });
+ head.querySelector('button').addEventListener('click',()=>{if(!busy)close()});
+ mask.addEventListener('click',()=>{if(!busy)close()});
+ document.addEventListener('click',e=>{
+  if(opened&&!busy&&!inbox.contains(e.target)&&!toggle.contains(e.target)&&!mask.contains(e.target)&&!document.querySelector('dialog[open]'))close(false);
+ },true);
+ document.addEventListener('keydown',e=>{
+  if(!opened||document.querySelector('dialog[open]'))return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!busy)close();return;}
+  if(!inbox.contains(e.target)||!['ArrowUp','ArrowDown'].includes(e.key)||!e.target.closest('button.case')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  const rows=[...$('list').querySelectorAll('button.case[data-id]')],i=rows.indexOf(e.target.closest('button.case'));
+  const next=rows[i+(e.key==='ArrowDown'?1:-1)];
+  e.preventDefault();e.stopImmediatePropagation();next?.focus();
+ },true);
+ // Interceptar únicamente los cambios de expediente/vista desde el panel flotante.
+ inbox.addEventListener('click',async e=>{
+  if(!opened)return;
+  const row=e.target.closest('button.case[data-id]'),tab=e.target.closest('#pending,#finished');
+  if(!row&&!tab)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(busy||finalizing||!ready||blocked||!actor)return;
+  const id=row?Number(row.dataset.id):null,viewNext=tab?(tab.id==='pending'?'pending':'finished'):null;
+  if(id===selected||viewNext===view){close();return;}
+  const token=epoch,old=selected,root=$('stage-root');busy=true;finalizing=true;root.inert=true;root.setAttribute('aria-busy','true');inbox.setAttribute('aria-busy','true');
+  try{
+   await flush();
+   if(!opened||!split()||epoch!==token||!ready||blocked||selected!==old||document.querySelector('dialog[open]'))return;
+   if(row&&!$('list').querySelector('button.case[data-id="'+id+'"]'))return;
+   finalizing=false;close(false);
+   if(row){selectCase(id);toggle.focus({preventScroll:true});}
+   else{showView(viewNext);$(viewNext==='pending'?'pending':'finished').focus({preventScroll:true});}
+  }catch{if(epoch===token&&ready&&!blocked)toast('No se confirmó el guardado. Permanece en el expediente.');}
+  finally{busy=false;inbox.removeAttribute('aria-busy');if(epoch===token){finalizing=false;root.inert=false;root.removeAttribute('aria-busy');}}
+ },true);
+ adapt();
 })();
 </script><script src="../gestark-firebase-config.js"></script><script src="../gestark-operations-v38-noah.js?v=71a"></script><script src="../gestark-whatsapp-business.js?v=20261210apps2"></script><script src="../nova/nova-v111.js?v=20261212v64a"></script><script src="../nova/gestark-nova-v64.js?v=71a"></script><script src="./oficina-jade-pulse-v694.js?v=20261213v694"></script><script src="./sync-v16-noah.js?v=71a"></script><script src="./oficina-field-feedback-v698.js?v=20261214save1"></script><script src="../clientes/modachic/oficina-config.js?v=678prod"></script><script src="./preingresos-v678-prod.js?v=20261217exp1"></script><script src="./portal-visual-v678-prod.js?v=678prod"></script><script src="../gestark-dialog-close.js?v=20261214close1"></script><script src="./expediente-v6917.js?v=20261217exp1"></script></body></html>
