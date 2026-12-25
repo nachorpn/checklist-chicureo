@@ -174,7 +174,8 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
     await toggle.click();await page.waitForFunction(()=>document.querySelector('.shell.gs-drawer-open'));
     eq(await toggle.getAttribute('aria-expanded'),'true','bandeja abierta');
     eq(await page.locator('#office-inbox').evaluate(e=>[e.inert,$('detail').inert]),[false,true],'foco del panel');
-    check(await page.locator('#query').isVisible()&&await page.locator('#statbar').isVisible(),'controles reales');
+    await page.locator('#query').waitFor({state:'visible',timeout:3500});await page.locator('#statbar').waitFor({state:'visible',timeout:3500});
+    await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await Promise.all(document.getAnimations().filter(a=>a.constructor.name==='CSSTransition').map(a=>a.finished.catch(()=>{})))});
     eq(await ids(),[14,13],'lista filtrada real');
     eq(await page.locator('#detail-scroll').boundingBox(),before,'expediente no cambia de tamaño');
     check(await inbox.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.width>=250&&$('list').clientHeight>100}),'bandeja cabe y lista útil');
@@ -186,7 +187,7 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
     await page.locator('#list [data-id="14"]').click();await page.waitForFunction(()=>!finalizing);
     eq(await page.evaluate(()=>selected),13,'error de guardado no cambia expediente');
     eq(await toggle.getAttribute('aria-expanded'),'true','error deja bandeja abierta');
-    await page.evaluate(()=>{window.failFlush=false;window.testFlushes--});
+    await page.evaluate(()=>window.failFlush=false);state[2]++;
     await page.locator('.gs-drawer-head button').click();
     eq(await page.locator('#office-inbox').evaluate(e=>[e.inert,$('detail').inert]),[true,false],'foco devuelto');
    }

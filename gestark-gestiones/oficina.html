@@ -253,7 +253,7 @@
 .gs-split .workspace.open .inbox{
  position:absolute;inset:0 auto 0 0;width:min(390px,calc(100% - 18px));max-width:100%;z-index:12;
  visibility:hidden;pointer-events:none;transform:translateX(-12px);opacity:0;
- transition:opacity .16s ease,transform .16s ease,visibility .16s;box-shadow:5px 0 26px #172e3830
+ transition:opacity .16s ease,transform .16s ease;box-shadow:5px 0 26px #172e3830
 }
 .gs-split.gs-drawer-open .workspace.open .inbox{visibility:visible;pointer-events:auto;transform:none;opacity:1}
 .gs-split.gs-drawer-open .workspace.open .gs-drawer-mask{display:block;position:absolute;inset:0;z-index:11;border:0;border-radius:var(--radius);background:#152e4026;cursor:default}
@@ -551,7 +551,7 @@ $('stage-root').addEventListener('input',e=>{const c=getCase();if(!c||!received(
   e.preventDefault();e.stopImmediatePropagation();
   if(busy||finalizing||!ready||blocked||!actor)return;
   const id=row?Number(row.dataset.id):null,viewNext=tab?(tab.id==='pending'?'pending':'finished'):null;
-  if(id===selected||viewNext===view){close();return;}
+  if(id!==null&&id===selected){close();return;}
   const token=epoch,old=selected,root=$('stage-root');busy=true;finalizing=true;root.inert=true;root.setAttribute('aria-busy','true');inbox.setAttribute('aria-busy','true');
   try{
    await flush();
@@ -559,7 +559,7 @@ $('stage-root').addEventListener('input',e=>{const c=getCase();if(!c||!received(
    if(row&&!$('list').querySelector('button.case[data-id="'+id+'"]'))return;
    finalizing=false;close(false);
    if(row){selectCase(id);toggle.focus({preventScroll:true});}
-   else{showView(viewNext);$(viewNext==='pending'?'pending':'finished').focus({preventScroll:true});}
+   else{tab.click();tab.focus({preventScroll:true});}
   }catch{if(epoch===token&&ready&&!blocked)toast('No se confirmó el guardado. Permanece en el expediente.');}
   finally{busy=false;inbox.removeAttribute('aria-busy');if(epoch===token){finalizing=false;root.inert=false;root.removeAttribute('aria-busy');}}
  },true);
