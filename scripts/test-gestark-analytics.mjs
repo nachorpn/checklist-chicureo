@@ -69,3 +69,4 @@ const thRows=sample.rows.map(r=>({...r,sale:100,orders:10}));const thMonth=month
 assert.equal(dailyGoal(sample,'2026-12-08').remaining,19);assert.equal(forecast(fs,'2026-12-08').sale,2500);assert.equal(weeklyData(week,wm).sale,600);
 console.log('OK termómetro L–V, avance esperado, importes, sábado, feriado y aislamiento');
 await import('./test-gestark-projection.cjs');
+await import('./test-gestark-future.cjs');

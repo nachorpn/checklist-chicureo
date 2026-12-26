@@ -156,6 +156,109 @@ function indicatorCard(a){
   details.append(grid,el('p','Importaciones chilenas en USD desde China. Vestuario incluye los capítulos 61 y 62. El dólar y la TPM usan promedios mensuales.'));
   return details;
 }
+function switches(label,values,value,change){
+  const row=el('div',undefined,'ga-switches');
+  row.setAttribute('role','group');row.setAttribute('aria-label',label);
+  for(const [id,name] of values){
+    const b=button(name,()=>{if(value!==id)change(id);});
+    b.setAttribute('aria-pressed',String(value===id));row.append(b);
+  }
+  return row;
+}
+function planningCard(plan,state,analysis){
+  const card=section('Proyecciones futuras');
+  card.classList.add('ga-future','ga-projection');
+  if(!plan){
+    card.append(el('p','Sin histórico suficiente. Se requieren al menos 12 meses con totales positivos y conciliados, con un cierre en los últimos cuatro meses.','ga-note'));
+    return card;
+  }
+  const engine=root.GestarkFuture;
+  const years=[...new Set(plan.rows.map(r=>r.month.slice(0,4)))];
+  if(!years.includes(state.year))state.year=years.find(y=>plan.rows.filter(r=>r.month.startsWith(y)).length===12)||years[0];
+  const presets={low:['Pesimista',-5,-2],base:['Central',0,0],high:['Optimista',5,2],custom:['Personalizado',state.volume,state.ticket]};
+  const fields=[['sale','Ventas',clp],['orders','Órdenes de flete',fmt]];
+  const horizon=el('small',monthLabel(plan.rows[0].month)+' – '+monthLabel(plan.rows.at(-1).month));
+  const yearSelect=select(years.map(y=>[y,y]),state.year,y=>{state.year=y;draw();},'Año proyectado');
+  const scenarioSelect=select(Object.entries(presets).map(([k,v])=>[k,v[0]]),state.mode,k=>{state.mode=k;draw();},'Escenario');
+  const selectors=el('div',undefined,'ga-future-fields');
+  function label(name,input){
+    const l=el('label');l.append(el('span',name),input);return l;
+  }
+  selectors.append(label('Año',yearSelect),label('Escenario',scenarioSelect));
+  const inputs=el('div',undefined,'ga-future-fields');
+  for(const [key,title] of [['volume','Variación de OF'],['ticket','Variación del valor por OF']]){
+    const options=Array.from({length:61},(_,i)=>[String(i-30),pct(i-30)]);
+    inputs.append(label(title,select(options,String(state[key]),v=>{state[key]=Number(v);draw();},title)));
+  }
+  const note=el('small'), result=el('div',undefined,'ga-planning'), toggle=el('div');
+  const detail=el('details');
+  detail.append(el('summary','Datos y método de cálculo'));
+  for(const [k,name] of fields){
+    const stat=plan.summary[k];
+    detail.append(el('p',!stat?name+' sin cobertura suficiente.':name+' · '+stat.months+' meses cerrados hasta '+monthLabel(stat.last)+'. '+
+      (stat.hasLive?'Incluye una señal temporal del cierre en curso. ':'Se utilizan solo meses cerrados. ')+
+      (stat.count?'Error absoluto ponderado a un mes: '+percentage(stat.wape)+' en '+stat.count+' pruebas cronológicas.':'Aún no hay suficientes meses para evaluar el error.')));
+  }
+  detail.append(el('p','Se estima cada mes con su patrón estacional y una tendencia interanual que pierde fuerza con el tiempo. La prueba usa solo meses anteriores a cada corte y excluye el ajuste del mes en curso. No mide la precisión a 24 meses.'),
+    el('p','Los escenarios simulan cambios anuales de volumen y valor por orden respecto del central. Se aplican de forma compuesta y gradual. Son supuestos de planificación, sin atribuir efectos automáticos a los indicadores económicos.'),
+    el('p','El rango orientativo usa el percentil 80 de los errores absolutos en escala logarítmica de al menos ocho pruebas. Se amplía con el horizonte. En trimestres y años se suman los extremos mensuales. No es una probabilidad de cumplimiento.'));
+  card.append(horizon,selectors,inputs,note,result,toggle);
+  const rowsBox=el('div',undefined,'ga-future-rows');
+  card.append(rowsBox,detail);
+  if(analysis?.signals)card.append(indicatorCard(analysis));
+  function draw(){
+    inputs.hidden=state.mode!=='custom';
+    const [,v,t]=presets[state.mode];
+    const volume=state.mode==='custom'?state.volume:v, ticket=state.mode==='custom'?state.ticket:t;
+    note.textContent=state.mode==='base'?'Tendencia y estacionalidad de Chicureo · sin ajustes de escenario.':
+      'Supuesto anual frente al escenario central · OF '+pct(volume)+' · valor por OF '+pct(ticket)+'.';
+    const data=engine.scenario(plan,volume,ticket), year=state.year;
+    const {totals,selected,quarters,growth,baseline}=engine.group(plan,data,year);
+    const full=selected.length===12;
+    const title=full?'Proyección anual · '+year:'Período parcial · '+monthLabel(selected[0].month)+' – '+monthLabel(selected.at(-1).month);
+    result.replaceChildren(el('h3',title));
+    const grid=el('div',undefined,'ga-future-grid');
+    for(const [k,name,format] of fields){
+      const b=baseline[k],value=totals[k];
+      const tile=kpi(name,format(value),b?pct(growth[k])+' frente a '+(full?Number(year)-1:'igual período anterior'):'Sin comparación disponible');
+      if(totals[k+'Low']!==null)tile.append(el('small','Rango '+format(totals[k+'Low'])+' – '+format(totals[k+'High'])));
+      grid.append(tile);
+    }
+    result.append(grid);
+    const bases=Object.values(baseline), estimates=[...new Set(bases.flatMap(b=>b.estimated))];
+    if(bases.length){
+      const suffix=[];
+      if(bases.some(b=>b.future))suffix.push('proyecciones del mismo escenario');
+      if(bases.some(b=>b.current))suffix.push('el cierre estimado del mes actual');
+      if(estimates.length)suffix.push('estimación para '+estimates.map(monthLabel).join(', '));
+      const comparison=fields.filter(([k])=>baseline[k]).map(([k,,format])=>format(baseline[k].total)+(k==='orders'?' OF':''));
+      result.append(el('small','Base de comparación '+(Number(year)-1)+' · '+comparison.join(' y ')+'. '+(suffix.length?'Incluye '+suffix.join(' y ')+'.':'Cierres confirmados.')));
+    }
+    if(!bases.length)result.append(el('small','No hay una base comparable suficiente para el cálculo interanual.'));
+    toggle.replaceChildren(switches('Desglose',[['months','Mensual'],['quarters','Trimestral']],state.view,value=>{
+      state.view=value;draw();toggle.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    }));
+    const parts=state.view==='months'?selected.map(r=>({...r,label:months[Number(r.month.slice(5))-1]})):
+      quarters.map(q=>({...q,label:'T'+q.quarter+' · '+q.rows.map(r=>months[+r.month.slice(5)-1].slice(0,3)).join(' / ')}));
+    const metric=plan.summary.sale?'sale':'orders',max=Math.max(...parts.map(r=>r[metric]));
+    rowsBox.replaceChildren(el('small','Barras según '+(metric==='sale'?'ventas':'órdenes')+' · abre un período para ver el detalle.'));
+    for(const part of parts){
+      const row=el('details'), header=el('summary'), bar=el('span',undefined,'ga-future-bar'), fill=el('i');
+      fill.style.width=(100*part[metric]/max)+'%';bar.setAttribute('aria-hidden','true');bar.append(fill);
+      header.append(el('span',part.label),el('strong',clp(part.sale)),el('small',part.orders?fmt(part.orders)+' OF':'OF sin datos'),bar);
+      row.append(header);
+      if(part.sale&&part.orders)row.append(el('p','Valor medio por OF · '+clp(part.sale/part.orders)));
+      for(const [k,name,format] of fields)if(part[k+'Low']!=null){
+        row.append(el('p',name+' · '+format(part[k+'Low'])+' – '+format(part[k+'High'])));
+      }
+      if(part[metric+'Low']==null)row.append(el('p','Sin suficientes pruebas históricas para estimar un rango.'));
+      rowsBox.append(row);
+    }
+  }
+  draw();
+  return card;
+}
+
 function projectionCard(d,{p,analysis:a}){
   const s=section('Proyecciones');s.classList.add('ga-projection');
   if(!p){s.append(el('p','Proyección no disponible. Se requieren calendario, al menos tres jornadas, cobertura completa y ausencia de diferencias pendientes.','ga-note'));return s;}
@@ -230,7 +333,8 @@ async function open(){
  try{
  const sdk='https://www.gstatic.com/firebasejs/12.11.0/',[app,A,F]=await Promise.all([import(sdk+'firebase-app.js'),import(sdk+'firebase-auth.js'),import(sdk+'firebase-firestore.js')]);if(!valid())return;
  const auth=A.getAuth(app.getApp()),db=F.getFirestore(app.getApp());if(auth.currentUser?.uid!==user.uid)throw Error('Sesión no confirmada');off=A.onAuthStateChanged(auth,u=>{if(u?.uid!==user.uid)clear();});
- let advanceConfig={mode:'month',start:today().slice(0,7)+'-01',end:today()};let history=new Map(),cache=new Map(),tab='Resumen',selected=today().slice(0,7),left=String(Number(selected.slice(0,4))-1)+selected.slice(4),right=selected,mode='Tres años',request=0,selectedByTab=new Map(),liveMonth=null,liveRows=null,liveGoal=null,liveSig=null,liveError=false,lastDay=today();
+ const future={enabled:location.hash==='#futuro',year:null,view:'months',mode:'base',volume:0,ticket:0};
+ let advanceConfig={mode:'month',start:today().slice(0,7)+'-01',end:today()};let history=new Map(),cache=new Map(),tab=future.enabled?'Proyecciones':'Resumen',selected=today().slice(0,7),left=String(Number(selected.slice(0,4))-1)+selected.slice(4),right=selected,mode='Tres años',request=0,selectedByTab=new Map(),liveMonth=null,liveRows=null,liveGoal=null,liveSig=null,liveError=false,lastDay=today();
  async function readHistory(){try{const s=await F.getDocsFromServer(F.collection(db,HIST));if(!valid())throw Error('Sesión finalizada');history=new Map(s.docs.map(d=>[d.id,d.data()]));}catch(e){if(!valid()||e.code!=='permission-denied')throw e;history=new Map();}}
  async function readMonth(m){if(m===liveMonth&&liveRows!==null){const d=monthData(m,history.get(m),liveRows,today());d.officialGoal=liveGoal;return d;}if(cache.has(m))return cache.get(m);const s=await F.getDocsFromServer(F.query(F.collection(db,SALES),F.where('month','==',m)));if(!valid())throw Error('Sesión finalizada');const d=monthData(m,history.get(m),s.docs.map(x=>x.data()),today());if(m===today().slice(0,7)){const g=await F.getDocFromServer(F.doc(db,'gestark_metas_mensuales_v1',m));if(!valid())throw Error('Sesión finalizada');d.officialGoal=g.exists()?g.data().target:null;}if(m===liveMonth&&liveRows!==null){const latest=monthData(m,history.get(m),liveRows,today());latest.officialGoal=liveGoal;return latest;}cache.set(m,d);return d;}
  async function readYear(y,limit){const keys=Array.from({length:limit},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));const missing=keys.filter(m=>!cache.has(m));if(missing.length){const s=await F.getDocsFromServer(F.query(F.collection(db,SALES),F.where('month','>=',keys[0]),F.where('month','<=',keys.at(-1))));if(!valid())throw Error('Sesión finalizada');const rows=s.docs.map(x=>x.data());for(const m of missing)cache.set(m,monthData(m,history.get(m),rows.filter(r=>r.month===m),today()));}return annualData(y,keys.map(m=>cache.get(m)),limit);}
@@ -241,7 +345,32 @@ async function open(){
  const nav=el('nav',undefined,'ga-tabs');nav.setAttribute('aria-label','Navegación Analytics');const body=el('div',undefined,'ga-body');const toolbar=el('div',undefined,'ga-toolbar');const title=el('h2','Resumen');toolbar.append(title);const workspace=el('div',undefined,'ga-workspace');workspace.append(toolbar,body);
  async function render(){const seq=++request;if(!valid())return;title.textContent=tab;if(body.dataset.tab!==tab)body.replaceChildren();body.dataset.tab=tab;for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.tab===tab));if(!body.children.length)body.replaceChildren(el('p','Consultando…','ga-note'));body.setAttribute('aria-busy','true');try{const nodes=[];
  if(!history.size)nodes.push(el('p','Histórico privado no disponible. Solo se muestran registros Gestark confirmados.','ga-note'));
- if(tab==='Emergencia'){const model=await readEmergency();nodes.push(emergencyCard(model,()=>valid()&&seq===request,()=>{tab='Resumen';selected=today().slice(0,7);void render();}));}
+ if(tab==='Proyecciones'){
+   nodes.push(switches('Horizonte de proyección',[['current','Cierre mensual'],['future','Próximos 24 meses']],future.enabled?'future':'current',v=>{
+     future.enabled=v==='future';
+     if(future.enabled)selected=today().slice(0,7);
+     void render();
+   }));
+ }
+ if(tab==='Proyecciones'&&future.enabled){
+   const current=today().slice(0,7);
+   try{
+     const [,d]=await Promise.all([import('./gestark-analytics-future.js?v=24m1'),readMonth(current)]);
+     if(!valid()||seq!==request)return;
+     const {p,analysis}=await projection(d,history,()=>valid()&&seq===request);
+     if(!valid()||seq!==request)return;
+     const safe=p&&p.sale>=d.sale&&p.orders>=d.orders&&d.rows.length===p.completed?p:null;
+     const prior=[...history.values()].map(h=>{
+       const m=cache.get(h.month);
+       return m?.issues.length||m?.conflicts.length?{...h,closed:false}:h;
+     });
+     const plan=root.GestarkFuture.build(prior,current,safe);
+     nodes.push(planningCard(plan,future,analysis));
+   }catch{
+     nodes.push(el('p','No se pudo preparar la planificación. Actualiza los datos o vuelve a Cierre mensual.','ga-note'));
+   }
+ }
+ else if(tab==='Emergencia'){const model=await readEmergency();nodes.push(emergencyCard(model,()=>valid()&&seq===request,()=>{tab='Resumen';selected=today().slice(0,7);void render();}));}
  else if(tab==='Comparar'){const controls=section('Comparación de períodos');controls.append(select([['Tres años','Mismo mes · tres años'],['Mes','Mes vs. mes'],['Año','Año vs. año (meses cerrados equivalentes)']],mode,v=>{mode=v;void render();},'Tipo de comparación'));
  let a,b;
  if(mode==='Tres años'){controls.append(monthControls(selected,v=>{selected=v;void render();}));const ys=years().filter(y=>y<=selected.slice(0,4)).slice(-3),ds=await Promise.all(ys.map(y=>readMonth(y+selected.slice(4))));nodes.push(block('01 / Períodos',controls),block('02 / Tendencias',trends(ds,ys,ds.length>=2&&ds.every(d=>d.closed&&d.conflicts.length===0&&d.issues.length===0))));for(const d of ds){const n=notice(d);if(n)nodes.push(n);}}else{if(mode==='Mes'){controls.append(el('small','Referencia'),monthControls(left,v=>{left=v;void render();}),el('small','Comparado'),monthControls(right,v=>{right=v;void render();}));[a,b]=await Promise.all([readMonth(left),readMonth(right)]);}
