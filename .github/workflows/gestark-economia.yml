@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Validar fuentes y calcular variaciones públicas
@@ -26,7 +26,7 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           COMTRADE_API_KEY: ${{ secrets.COMTRADE_API_KEY }}
         run: python3 -I scripts/gestark_economia.py fetch
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: github.ref == 'refs/heads/main'
         with:
           name: variaciones
@@ -41,8 +41,8 @@ jobs:
       contents: write
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           name: variaciones
       - name: Actualizar exclusivamente la rama de indicadores

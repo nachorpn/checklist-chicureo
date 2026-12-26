@@ -31,7 +31,13 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def query(base, params, headers=None):
     req = urllib.request.Request(base + '?' + urllib.parse.urlencode(params), headers=headers or {})
     with urllib.request.build_opener(NoRedirect).open(req, timeout=15) as res:
-        return json.loads(res.read(4000000).decode('utf-8-sig'))
+        raw = res.read(4000000)
+        try:
+            return json.loads(raw.decode('utf-8-sig'))
+        except UnicodeDecodeError:
+            if not base.startswith('https://si3.bcentral.cl/'):
+                raise
+            return json.loads(raw.decode('latin-1'))
 
 
 def credential(name):
@@ -59,8 +65,10 @@ def chile(code):
     series = doc['Series']
     if doc['Codigo'] != 0 or series['seriesId'] != code:
         raise ValueError()
+    obs = series['Obs']
+    print('BDE', code, len(obs), 'registros, válidos:', sum(r.get('statusCode') == 'OK' for r in obs), flush=True)
     return monthly((dt.datetime.strptime(r['indexDateString'], '%d-%m-%Y').date(), r['value'])
-                   for r in series['Obs'] if r['statusCode'] == 'OK')
+                   for r in obs if r['statusCode'] == 'OK')
 
 
 def brent():
