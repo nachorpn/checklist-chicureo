@@ -230,5 +230,6 @@ for(const [engineName,engine] of tests){const browser=await engine.launch({headl
  await page.evaluate(()=>showView('finished'));eq(await page.locator('#requirement-filter').inputValue(),'all','reset filtro en vista');await page.locator('#list button[data-id="15"]').click();eq(await header.getByRole('button',{name:/Editar descripción/}).count(),0,'historial protegido');eq(await page.locator('.gs-exp-followup').count(),0,'historial sin insistencia');eq(errors,[],mode+' sin errores JS');console.log('OK '+engineName+' '+mode+' '+width+'px');
  }finally{await page.close();}
  }
+ await (await import("./test-gestark-lite.mjs")).testLite(browser);
  }finally{await browser.close();}}
 console.log('OK '+checks+' comprobaciones visuales y de interacción sin Firebase real.');

@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const origin='https://nachorpn.github.io/checklist-chicureo/';
+const sdk=`
+const user={uid:'lite-test',email:'test@example.invalid'};
+const profile={active:true,username:'LITE',role:'user',name:'Prueba',deniedPermissions:window.denied||[]};
+export function getApps(){return [{name:'[DEFAULT]'}]}
+export function getAuth(){return {currentUser:user}}
+export function getFirestore(){return {}}
+export const doc=(_,name,id)=>({name,id}),collection=doc,query=x=>x,where=()=>0,orderBy=()=>0,limit=()=>0;
+export function onAuthStateChanged(a,cb){queueMicrotask(()=>cb(user));return ()=>{}}
+const metadata={fromCache:false,hasPendingWrites:false};
+const member={metadata,data:()=>profile,exists:()=>true};
+export async function getDocFromServer(){return member}
+export async function getDocsFromServer(){return {docs:[],metadata}}
+export function onSnapshot(ref,opts,cb){
+ const docs=[];
+ if(ref.name==='gestark_gestiones_v1')for(let n=1;n<=54;n++){
+  const data={id:n,state:n===54?3:0,type:n===53?'Redestinación':'Sacar a reparto',name:'Prueba '+n,of:String(700000000+n),createdAt:Date.now()-n*600000};
+  docs.push({id:String(n),data:()=>({revision:1,data})});
+ }
+ if(ref.name==='gestark_transfers_v1')for(const amount of [1200,3000])docs.push({id:String(amount),data:()=>({source:'manual',client:'Cliente prueba',amount,status:'no',date:'2026-12-01'})});
+ queueMicrotask(()=>cb(ref.name==='authorized_users'?member:{metadata,docs}));
+ return ()=>{}
+}`;
+export async function testLite(browser){
+ const page=await browser.newPage({viewport:{width:1024,height:768}});
+ page.setDefaultTimeout(4500);
+ const errors=[],loads=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  loads.push(url.pathname);
+  if(url.hostname==='www.gstatic.com'&&url.pathname.includes('/firebasejs/'))return route.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:sdk});
+  if(!url.href.startsWith(origin))return route.abort();
+  let path=url.pathname.slice('/checklist-chicureo/'.length);
+  if(path.endsWith('/'))path+='index.html';
+  try{return route.fulfill({body:readFileSync(new URL('../'+path,import.meta.url)),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.html')?'text/html; charset=utf-8':'image/svg+xml'})}catch{errors.push('Falta '+path);return route.abort()}
+ });
+ let step='inicio';
+ try {
+  await page.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.clip=v}}})});
+  await page.goto(origin+'lite/');
+  assert.ok(!loads.some(x=>x.includes('firebase')));
+  await page.click('#modules a:first-child');
+  step='bandeja';
+  await page.waitForSelector('#list .case');
+  assert.equal(await page.locator('#list .case').count(),25);
+  assert.ok(!loads.some(x=>/nova-|jade-pulse|notas-transferencias|gestark-apertura/.test(x)));
+  const fit=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await fit();
+  await page.click('.lt-pages button:last-child');
+  assert.equal(await page.locator('.case').first().getAttribute('data-id'),'26');
+  await page.click('.lt-pages button:first-child');
+  step='teclado';
+  await page.click('.case[data-id="25"]');
+  await page.waitForSelector('.gs-exp-nav');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(()=>selected===26);
+  await page.waitForSelector('.case[data-id="26"]',{state:'attached'});
+  await fit();
+  await page.click('.gs-drawer-toggle');
+  await page.waitForSelector('.gs-drawer-open .inbox');
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>closePanel());
+  step='filtros';
+  await page.selectOption('#requirement-filter','Redestinación');
+  assert.equal(await page.locator('.case').count(),1);
+  await page.click('#finished');
+  await page.waitForSelector('.case[data-id="54"]');
+  await page.click('#pending');
+  await page.fill('#query','700000053');
+  await page.waitForSelector('.case[data-id="53"]');
+  await page.click('#new-case');
+  await page.waitForSelector('#new-dialog[open]');
+  assert.ok((await page.locator('#new-type').textContent()).includes('Encomienda mal entregada'));
+  await page.click('#cancel-new');
+  step='transferencias';
+  await page.click('.lt-nav a');
+  await page.waitForSelector('#entries .entry');
+  await fit();
+  assert.equal(await page.locator('#entries .entry').count(),2);
+  await page.click('#copy-excel');
+  await page.waitForFunction(()=>window.clip?.includes('4200'));
+  assert.ok(await page.isVisible('#manual-panel'));
+  assert.deepEqual(errors,[]);
+  step='permisos';
+  await page.addInitScript(()=>{window.denied=['gestiones','pagos']});
+  await page.reload();
+  await page.getByText(/No tienes permiso para esta sección/).waitFor();
+  await page.goto(origin+'lite/oficina.html');
+  await page.getByText(/Cuenta no autorizada/).waitFor();
+  assert.equal(await page.isVisible('.shell'),false);
+  assert.deepEqual(errors,[]);
+  step='navegador limitado';
+  await page.addInitScript(()=>{window.structuredClone=undefined});
+  loads.length=0;
+  for(const path of ['oficina.html','notas-transferencias.html']){
+   await page.goto(origin+'lite/'+path,{waitUntil:'commit'}).catch(()=>{});
+   await page.waitForSelector('#preview');
+   await page.click('#add');assert.equal(await page.textContent('#sum'),'$6.000');
+   assert.ok(!loads.some(x=>x.includes('/firebasejs/')));
+  }
+  console.log('Gestark Lite OK');
+ }catch(e){
+  const info=await page.evaluate(()=>document.body.innerText.slice(0,160)).catch(()=>'');
+  console.log('::error::Lite '+step+' '+JSON.stringify([errors,info,e.message.slice(0,300)]).replaceAll('%','%25'));
+  throw e;
+ }finally{await page.close()}
+}

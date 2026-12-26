@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f3f7f6">
+<title>Gestark Lite · Chicureo</title>
+<link rel="icon" href="../identidad/v73/micro.svg?v=73a">
+<script src="./compat.js?v=1"></script>
+<link rel="stylesheet" href="./lite.css?v=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;color:#192f37;background:#f3f7f6}
+main{margin:0 auto;padding:0 24px;max-width:824px}
+header,footer,nav,.line{display:flex;align-items:center;justify-content:space-between}
+header{padding:24px 0;border-bottom:1px solid #d5e5dd}header span{font-size:14px;color:#4d6960}
+h1{margin:12vh 0 8px;font-size:34px;letter-spacing:-1.3px;line-height:1.15}p{line-height:1.55;margin:0 0 22px;color:#536d65}
+button,a{font:inherit;color:#08634e;cursor:pointer}
+button{padding:8px 0;background:none;border:0;font-weight:600}
+nav{align-items:stretch;margin:28px -8px 20px}
+nav a{flex:1;display:block;margin:0 8px;padding:24px;border:1px solid #ccdcd6;background:white;border-radius:16px;text-decoration:none;color:#18392f}
+nav a:hover,nav a:focus{border-color:#0b8062;box-shadow:0 0 0 1px #0b8062}
+nav svg{padding:10px;display:block;width:48px;height:48px;border-radius:14px;color:#06624c;background:#ddf4ec}
+nav a+a svg{color:#245476;background:#e4eff9}
+nav b{display:block;font-size:21px;letter-spacing:-.5px;margin:24px 0 6px}nav b span{float:right;color:#0a7659}
+nav small{font-size:14px;line-height:1.5;color:#546c66}
+footer{border-top:1px solid #d5e5dd;font-size:13px;padding:16px 0}
+#preview{background:white;padding:18px;border:1px solid #d5e5dd;border-radius:12px;margin:18px 0}
+.line{padding:12px 0;border-bottom:1px solid #d5e5dd;flex-wrap:wrap;gap:10px}
+.line b{color:#805b0c}#preview p{font-size:14px;margin:8px 0}
+[hidden]{display:none!important}
+@media(max-width:600px){nav{display:block;margin:15px 0}nav a{margin:0 0 12px;padding:18px}nav b{margin-top:14px}h1{font-size:28px;margin-top:40px}main{padding:0 16px}}
+@media(prefers-color-scheme:dark){body{background:#091412;color:#edf8f4}nav a,#preview{background:#101f1c;color:#edf8f4;border-color:#34534a}nav small,p,header span{color:#b3cbc4}a,button,.line b,nav b span{color:#79e7c5}}
+</style></head><body>
+<main>
+<header><div class="lt-brand"><img width="32" height="32" src="../identidad/v73/micro.svg?v=73a" alt="">Gestark <b>LITE</b></div><span>Chicureo</span></header>
+<h1>¿Qué quieres hacer?</h1>
+<p id="message">Abre un módulo con tu cuenta de Gestark.</p>
+<noscript>Activa JavaScript para continuar.</noscript>
+<nav aria-label="Módulos" hidden id="modules">
+<a href="./oficina.html"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="m9 13 2 2 4-4"/></svg><b>Gestiones <span>→</span></b><small>Registra solicitudes, revisa expedientes y consulta el historial.</small></a>
+<a href="./notas-transferencias.html"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg><b>Transferencias <span>→</span></b><small>Anota montos por cliente, revisa pagos y copia los registros a Excel.</small></a>
+</nav>
+<section hidden id="preview" aria-label="Ejemplos sin conexión">
+<strong>Prueba local · Datos ficticios</strong>
+<p>Los cambios se descartan al salir.</p>
+<div class="line"><span>Gestiones · OF de ejemplo<br>Sacar a reparto</span><b id="state">Registrado</b><button id="next">Avanzar etapa</button></div>
+<div class="line"><span>Transferencias · Cliente de prueba</span><b id="sum">$5.000</b><button id="add">Sumar $1.000</button></div>
+<button id="reset">Restablecer ejemplos</button>
+</section>
+<footer><a href="../gestark-app.html" id="full" hidden>Gestark completo ↗</a><button id="try" hidden>Ver ejemplos</button></footer>
+</main>
+<script>
+(function(){
+ function el(id){return document.getElementById(id)}
+ var step=0,total=5;
+ function show(){
+  el('state').textContent=['Registrado','Gestionado','Por cerrar','Finalizado'][step];
+  el('sum').textContent='$'+total+'.000';el('next').disabled=step===3;
+ }
+ el('next').onclick=function(){if(step<3)step++;show()};
+ el('add').onclick=function(){total++;show()};
+ el('reset').onclick=function(){total=5;step=0;show()};
+ if(window.gestarkLiteReady){
+  el('modules').hidden=el('full').hidden=el('try').hidden=false;
+  el('try').onclick=function(){el('preview').hidden=!el('preview').hidden;this.textContent=el('preview').hidden?'Ver ejemplos':'Ocultar ejemplos'};
+ }else{
+  document.querySelector('h1').textContent='Prueba Gestark Lite';
+  el('message').textContent='Este navegador no tiene las funciones necesarias para trabajar con datos reales. Abre este enlace en un navegador actualizado con almacenamiento habilitado.';
+  el('preview').hidden=false;
+ }
+})();
+</script></body></html>
