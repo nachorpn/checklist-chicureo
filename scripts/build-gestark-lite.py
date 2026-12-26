@@ -14,10 +14,10 @@ def save(name,s):
     Path('lite',name).write_text(s,encoding='utf-8')
 
 def head(s,base=''):
-    s=once(s,'<meta charset="utf-8">','<meta charset="utf-8">'+base+'<script src="'+('lite/' if base else './')+'compat.js?v=1"></script>')
+    s=once(s,'<meta charset="utf-8">','<meta charset="utf-8">'+base+'<script src="'+('lite/' if base else './')+'compat.js?v=2"></script>')
     s=re.sub(r'<link rel="(?:manifest|apple-touch-icon)"[^>]*>', '',s)
     s=re.sub(r'<script src="(?:\.\./nova/|\.\./clientes/|\./(?:preingresos-|portal-visual-|oficina-jade-|gestark-updates|gestark-pwa))[^"]+"></script>', '',s)
-    return once(s,'</head>','<link rel="stylesheet" href="'+('lite/' if base else './')+'lite.css?v=1"></head>')
+    return once(s,'</head>','<link rel="stylesheet" href="'+('lite/' if base else './')+'lite.css?v=2"></head>')
 
 brand='<img src="../identidad/v73/micro.svg?v=73a" data-gs-mark="micro" width="29" height="29" alt="">Gestark <b>LITE</b>'
 o=head(read('gestark-gestiones/oficina.html'))
@@ -94,8 +94,27 @@ p=re.sub(r'<nav class="bottom-nav".*?</nav>','',p)
 p=once(p,'<script src="./gestark-whatsapp-business','<script src="./gestark-firebase-config.js"></script><script src="./gestark-whatsapp-business')
 p=once(p,'<script>(()=>{const u=', '<script>if(window.gestarkLiteReady)(()=>{const u=')
 p=p[:p.index('<div class="wrap">')]+"""<header class="lt-bar"><a class="lt-brand" href="lite/">"""+brand.replace('../identidad','./identidad')+"""</a>
-<nav class="lt-nav" aria-label="Módulos"><a aria-label="Gestiones" href="lite/oficina.html">Gestiones</a><strong aria-current="page">Transferencias</strong></nav>
+<button type="button" id="quick-open" hidden>＋ Agregar gestión</button>
 <button type="button" data-gs-appearance aria-label="Apariencia" title="Apariencia">◐</button></header>
 <div class="wrap"><header class="hero lt-status"><h1 class="lt-title">Transferencias</h1></header>
 """+p[p.index('<main id="workspace"'):]
+p=once(p,'<section class="panel cash-panel"','<details class="cash-fold"><summary>Efectivo</summary><section class="panel cash-panel"')
+p=once(p,'<p class="micro-note data-note">','</details><p class="micro-note data-note">')
+p=once(p,'<main id="workspace" hidden>',"""<div id="quick-ok" role="status" hidden></div>
+<dialog id="quick-dialog" aria-labelledby="quick-title">
+<form id="quick-form" autocomplete="off">
+<h2 id="quick-title">Agregar gestión</h2>
+<label>Cliente<input required maxlength="100" name="client"></label>
+<label>Orden de flete<input required inputmode="numeric" pattern="[0-9]{9}" placeholder="9 dígitos" name="of"></label>
+<label>Requerimiento<select required name="kind"><option value="">Selecciona una opción</option></select></label>
+<label>Detalle<textarea rows="2" maxlength="1000" name="note"></textarea></label>
+<div class="quick-grid"><label>Teléfono opcional<input type="tel" name="phone" maxlength="24"></label><label>RUT opcional<input name="rut" maxlength="16"></label></div>
+<p id="quick-msg" role="alert"></p>
+<div class="quick-grid"><button type="button" id="quick-cancel">Cancelar</button><button type="submit">Registrar gestión</button></div>
+</form></dialog>
+<main id="workspace" hidden>""")
+p=once(p,'./notas-transferencias.js?v=71a','lite/pagos.js?v=2')
 save('notas-transferencias.html',p)
+catalog=o[o.index('const incorrectDeliveryType='):o.index('const received=c=>')]
+phone=o[o.index('function cleanPhoneInput('):o.index('function clPhone(')]+o[o.index('function clPhone('):].splitlines()[0]
+save('pagos.js',once(read('notas-transferencias.js'),'\ninitEvents();','\ninitEvents();\n'+catalog+phone+'\n'+read('scripts/lite-alta.js')))

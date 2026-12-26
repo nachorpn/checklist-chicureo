@@ -1,7 +1,7 @@
 <!doctype html>
 <html data-gs-page="notas-transferencias" lang="es-CL">
 <head>
-<meta charset="utf-8"><base href="../"><script src="lite/compat.js?v=1"></script><script src="./gestark-apariencia.js?v=73a"></script><link rel="stylesheet" href="./gestark-apariencia.css?v=73a"><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8"><base href="../"><script src="lite/compat.js?v=2"></script><script src="./gestark-apariencia.js?v=73a"></script><link rel="stylesheet" href="./gestark-apariencia.css?v=73a"><meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#126b52"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gestark">
 
@@ -159,12 +159,24 @@ h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.hero p{font-size:12px;lin
 .clear-bank-dialog-actions button{min-height:45px;border-radius:10px;padding:9px;font-size:12px;font-weight:800}
 .clear-bank-confirm{background:#a73342;color:white;border:1px solid #a73342}.clear-bank-confirm:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:360px){.clear-bank-dialog-body{padding:19px 15px 16px}.bank-clear-button{width:100%}}
-</style><link rel="icon" type="image/x-icon" href="./identidad/v73/favicon.ico?v=73a"><link rel="icon" type="image/png" sizes="32x32" href="./identidad/v73/favicon-32.png?v=73a"><link rel="icon" type="image/png" sizes="16x16" href="./identidad/v73/favicon-16.png?v=73a"><link rel="icon" type="image/svg+xml" sizes="any" data-gs-mark="micro" href="./identidad/v73/micro.svg?v=73a"><link rel="stylesheet" href="lite/lite.css?v=1"></head>
+</style><link rel="icon" type="image/x-icon" href="./identidad/v73/favicon.ico?v=73a"><link rel="icon" type="image/png" sizes="32x32" href="./identidad/v73/favicon-32.png?v=73a"><link rel="icon" type="image/png" sizes="16x16" href="./identidad/v73/favicon-16.png?v=73a"><link rel="icon" type="image/svg+xml" sizes="any" data-gs-mark="micro" href="./identidad/v73/micro.svg?v=73a"><link rel="stylesheet" href="lite/lite.css?v=2"></head>
 <body>
 <header class="lt-bar"><a class="lt-brand" href="lite/"><img src="./identidad/v73/micro.svg?v=73a" data-gs-mark="micro" width="29" height="29" alt="">Gestark <b>LITE</b></a>
-<nav class="lt-nav" aria-label="Módulos"><a aria-label="Gestiones" href="lite/oficina.html">Gestiones</a><strong aria-current="page">Transferencias</strong></nav>
+<button type="button" id="quick-open" hidden>＋ Agregar gestión</button>
 <button type="button" data-gs-appearance aria-label="Apariencia" title="Apariencia">◐</button></header>
 <div class="wrap"><header class="hero lt-status"><h1 class="lt-title">Transferencias</h1></header>
+<div id="quick-ok" role="status" hidden></div>
+<dialog id="quick-dialog" aria-labelledby="quick-title">
+<form id="quick-form" autocomplete="off">
+<h2 id="quick-title">Agregar gestión</h2>
+<label>Cliente<input required maxlength="100" name="client"></label>
+<label>Orden de flete<input required inputmode="numeric" pattern="[0-9]{9}" placeholder="9 dígitos" name="of"></label>
+<label>Requerimiento<select required name="kind"><option value="">Selecciona una opción</option></select></label>
+<label>Detalle<textarea rows="2" maxlength="1000" name="note"></textarea></label>
+<div class="quick-grid"><label>Teléfono opcional<input type="tel" name="phone" maxlength="24"></label><label>RUT opcional<input name="rut" maxlength="16"></label></div>
+<p id="quick-msg" role="alert"></p>
+<div class="quick-grid"><button type="button" id="quick-cancel">Cancelar</button><button type="submit">Registrar gestión</button></div>
+</form></dialog>
 <main id="workspace" hidden>
 <section class="panel manual-panel" id="manual-panel" hidden aria-labelledby="manual-title">
  <div class="panel-heading"><h2 class="title" id="manual-title">Nueva transferencia</h2><span class="section-tag">Registro manual</span></div>
@@ -194,14 +206,14 @@ h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.hero p{font-size:12px;lin
   <p>Solo después de traspasar los datos a Excel.</p>
  </div>
 </section>
-<section class="panel cash-panel" aria-labelledby="cash-title">
+<details class="cash-fold"><summary>Efectivo</summary><section class="panel cash-panel" aria-labelledby="cash-title">
  <div class="panel-heading"><h2 class="title" id="cash-title">Efectivo</h2><span class="section-tag" id="cash-count">0 cobros</span></div>
  <div class="sheet-head cash-head" aria-hidden="true"><span>Cliente</span><span>Monto</span></div>
  <ul id="cash-entries" class="list"></ul><p id="cash-empty" class="empty">Sin cobros en efectivo.</p>
  <button id="clear-auto-cash" type="button" class="small-action" hidden>Vaciar efectivo registrado</button>
  <p class="micro-note">El efectivo no se exporta con las transferencias.</p>
 </section>
-<p class="micro-note data-note">Registros guardados en este dispositivo. Verifica los comprobantes de pago.</p>
+</details><p class="micro-note data-note">Registros guardados en este dispositivo. Verifica los comprobantes de pago.</p>
 <p id="feedback" aria-live="polite" role="status"></p>
 <dialog id="clear-bank-dialog" class="clear-bank-dialog" aria-labelledby="clear-bank-title" aria-describedby="clear-bank-description">
  <div class="clear-bank-dialog-body">
@@ -217,7 +229,7 @@ h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.hero p{font-size:12px;lin
 </dialog>
 </main></div>
 
-<script src="./gestark-firebase-config.js"></script><script src="./gestark-whatsapp-business.js?v=20261210apps2"></script><script src="./notas-transferencias.js?v=71a"></script>
+<script src="./gestark-firebase-config.js"></script><script src="./gestark-whatsapp-business.js?v=20261210apps2"></script><script src="lite/pagos.js?v=2"></script>
 <script>if(window.gestarkLiteReady)(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=73a';document.body.appendChild(a)};u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<p style="padding:20px;background:white">No se pudo cargar la lista de usuarios de Gestark.</p>')};document.body.appendChild(u)})();</script>
 <noscript>Gestark necesita JavaScript para iniciar sesión.</noscript>
 

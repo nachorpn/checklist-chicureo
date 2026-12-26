@@ -12,7 +12,9 @@ export function onAuthStateChanged(a,cb){queueMicrotask(()=>cb(user));return ()=
 const metadata={fromCache:false,hasPendingWrites:false};
 const member={metadata,data:()=>profile,exists:()=>true};
 export async function getDocFromServer(){return member}
-export async function getDocsFromServer(){return {docs:[],metadata}}
+export async function getDocsFromServer(){return {docs:window.repeatOF?[{data:()=>({data:{source:'normal',state:0}})}]:[],metadata}}
+export const serverTimestamp=()=>1;
+export const runTransaction=async(db,cb)=>cb({get:async()=>({exists:()=>false}),set:(ref,v)=>{window.saved={ref,v}}});
 export function onSnapshot(ref,opts,cb){
  const docs=[];
  if(ref.name==='gestark_gestiones_v1')for(let n=1;n<=54;n++){
@@ -42,7 +44,13 @@ export async function testLite(browser){
   await page.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.clip=v}}})});
   await page.goto(origin+'lite/');
   assert.ok(!loads.some(x=>x.includes('firebase')));
-  await page.click('#modules a:first-child');
+  const popupWait=page.waitForEvent('popup');
+  await page.click('#float');
+  const pop=await popupWait;
+  await pop.waitForURL('**/notas-transferencias.html?panel=1');
+  await pop.close();
+  loads.length=0;
+  await page.goto(origin+'lite/oficina.html');
   step='bandeja';
   await page.waitForSelector('#list .case');
   assert.equal(await page.locator('#list .case').count(),25);
@@ -76,6 +84,7 @@ export async function testLite(browser){
   assert.ok((await page.locator('#new-type').textContent()).includes('Encomienda mal entregada'));
   await page.click('#cancel-new');
   step='transferencias';
+  await page.setViewportSize({width:396,height:610});
   await page.click('.lt-nav a');
   await page.waitForSelector('#entries .entry');
   await fit();
@@ -84,6 +93,27 @@ export async function testLite(browser){
   await page.waitForFunction(()=>window.clip?.includes('4200'));
   assert.ok(await page.isVisible('#manual-panel'));
   assert.deepEqual(errors,[]);
+  step='alta';
+  await page.fill('#client','Borrador');
+  await page.fill('#amount','7600');
+  await page.click('#quick-open');
+  await page.fill('#quick-form [name=client]','Cliente nuevo');
+  await page.fill('#quick-form [name=of]','770000001');
+  await page.fill('#quick-form [name=phone]','912345678');
+  await page.selectOption('#quick-form select','Redestinación');
+  await page.evaluate(()=>window.repeatOF=true);
+  await page.click('#quick-form button[type=submit]');
+  await page.getByText('Esta OF ya tiene una gestión pendiente.').waitFor();
+  assert.equal(await page.evaluate(()=>window.saved),undefined);
+  await page.evaluate(()=>window.repeatOF=false);
+  await page.click('#quick-form button[type=submit]');
+  await page.waitForSelector('#quick-ok');
+  const written=await page.evaluate(()=>window.saved);
+  assert.equal(written.ref.name,'gestark_gestiones_v1');
+  assert.equal(written.v.data.state,0);
+  assert.equal(written.v.data.phone,'+56912345678');
+  assert.equal(await page.inputValue('#amount'),'7600');
+  assert.equal(await page.inputValue('#client'),'Borrador');
   step='permisos';
   await page.addInitScript(()=>{window.denied=['gestiones','pagos']});
   await page.reload();
@@ -93,7 +123,7 @@ export async function testLite(browser){
   assert.equal(await page.isVisible('.shell'),false);
   assert.deepEqual(errors,[]);
   step='navegador limitado';
-  await page.addInitScript(()=>{window.structuredClone=undefined});
+  await page.addInitScript(()=>{window.ResizeObserver=undefined});
   loads.length=0;
   for(const path of ['oficina.html','notas-transferencias.html']){
    await page.goto(origin+'lite/'+path,{waitUntil:'commit'}).catch(()=>{});

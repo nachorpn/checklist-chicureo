@@ -49,3 +49,27 @@ body .wrap{padding:0 14px 20px;max-width:940px;margin:auto}
 .wrap .hero.lt-status{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:transparent!important;color:var(--inkLite)!important;margin:0;padding:0}
 .wrap .lt-status .gestark-cloud-status{margin:0 0 5px;background:var(--mist);color:var(--jade)}
 .wrap .lt-status .gestark-cloud-status[data-kind=err]{color:#8b2121;background:#ffeded}
+.lt-bar #quick-open,#quick-form button[type=submit]{display:block;width:auto;min-height:36px;padding:8px 12px;background:#08634e;color:white;border-radius:8px;font:650 13px system-ui}
+.lt-bar #quick-open[hidden],.cash-panel{display:none}
+.cash-fold[open] .cash-panel{display:block}
+.cash-fold summary{cursor:pointer;color:var(--jade);font-weight:650;padding:10px}
+#quick-dialog{width:min(410px,95vw);max-height:95vh;box-sizing:border-box;overflow:auto;border-radius:14px;background:var(--paper);color:var(--inkLite);border:1px solid var(--edge);padding:14px}
+#quick-dialog::backdrop{background:#102d295e}
+#quick-form{display:grid;gap:9px}
+#quick-form h2{font:720 19px system-ui;margin:0}
+#quick-form label{display:grid;min-width:0;gap:4px;font:600 13px system-ui;color:var(--inkLite)}
+#quick-form :is(input,select,textarea){box-sizing:border-box;width:100%;min-width:0;min-height:36px;border-radius:7px;border:1px solid #8aa89e;background:var(--paper);color:var(--inkLite);font:14px system-ui;padding:7px}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#quick-cancel,#quick-ok{padding:9px;border-radius:8px;background:var(--mist);color:var(--jade);font:600 13px system-ui;border:0}
+#quick-msg{margin:0;font-size:13px;font-weight:600}
+#quick-msg:empty{display:none}
+@media(max-width:540px){
+ body .wrap{padding:0 8px 10px}
+ body .lt-bar{height:46px;min-height:46px}
+ .wrap h1.lt-title{font-size:19px;margin:9px 0}
+ .wrap .panel{padding:10px;margin-bottom:8px}
+ .wrap .manual-panel .section-tag,.wrap .manual-panel .panel-heading{display:none}
+ body .gestark-account-bar{padding:4px 10px}
+ .wrap .lt-status .gestark-cloud-status{max-width:100%;margin:0 0 5px}
+ .wrap .lt-status .gestark-cloud-status.err{color:#8b2121;background:#ffeded}
+}
