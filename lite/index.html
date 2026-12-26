@@ -37,6 +37,7 @@ main{max-width:520px}#float,#here{display:flex;align-items:center;justify-conten
 <button id="float" type="button"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M13 9v11"/></svg>Abrir ventana flotante</button>
 <a id="here" href="./notas-transferencias.html">Usar en esta pestaña</a>
 <p id="tip" role="status"></p></section>
+<details id="linux-install" style="margin:20px 0;padding:14px;border:1px solid #90afa5;border-radius:10px"><summary style="cursor:pointer;font-weight:600">Abrir como aplicación en Linux</summary><p style="margin:12px 0">Abre la terminal, copia este comando, pégalo y presiona Enter. No requiere permisos de administrador.</p><textarea id="linux-command" readonly rows="4" aria-label="Comando para Vivaldi" style="width:100%;font:13px monospace;resize:vertical">vivaldi --app=https://nachorpn.github.io/checklist-chicureo/lite/notas-transferencias.html?panel=1 --window-size=396,610</textarea><button id="copy-linux" type="button">Copiar comando</button><p id="copy-linux-status" role="status" style="margin:0;font-size:13px"></p><p style="margin:8px 0 0;font-size:13px">Abre únicamente Transferencias con Agregar gestión. El tamaño y modo aplicación dependen de Vivaldi. Este comando no crea un icono permanente.</p></details>
 <section hidden id="preview" aria-label="Ejemplos sin conexión">
 <strong>Prueba local · Datos ficticios</strong>
 <p>Los cambios se descartan al salir.</p>
@@ -50,6 +51,7 @@ main{max-width:520px}#float,#here{display:flex;align-items:center;justify-conten
 (function(){
  function el(id){return document.getElementById(id)}
  var step=0,total=5;
+ el('copy-linux').onclick=function(){var field=el('linux-command');field.focus();field.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}el('copy-linux-status').textContent=ok?'Comando copiado.':'Presiona Ctrl+C para copiar el comando seleccionado.';};
  function show(){
   el('state').textContent=['Registrado','Gestionado','Por cerrar','Finalizado'][step];
   el('sum').textContent='$'+total+'.000';el('next').disabled=step===3;
