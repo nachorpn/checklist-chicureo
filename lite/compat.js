@@ -1,11 +1,14 @@
-// La prueba no inicia sesión ni consulta datos. Las rutas directas también se comprueban.
+// El registro rápido no usa el editor completo ni necesita clonar expedientes.
 (function () {
-  var ok = typeof window.structuredClone === 'function' &&
-    'inert' in document.createElement('div') &&
-    typeof document.createElement('dialog').showModal === 'function' &&
-    window.isSecureContext && window.indexedDB && window.fetch;
-  window.gestarkLiteReady = !!ok;
-  if (!ok && /\/(oficina|notas-transferencias)\.html$/.test(location.pathname)) {
-    location.replace(location.pathname.replace(/[^/]+$/, '') + '?modo=prueba');
-  }
+  var office=/\/oficina\.html$/.test(location.pathname), ok=false;
+  try{
+    ok=window.isSecureContext && !!window.indexedDB && !!window.fetch &&
+      !!window.crypto.subtle && !!window.ResizeObserver && !!window.Intl &&
+      typeof String.prototype.replaceAll==='function' &&
+      typeof document.createElement('dialog').showModal==='function' &&
+      (!office || (typeof window.structuredClone==='function' && 'inert' in HTMLElement.prototype));
+  }catch(e){}
+  window.gestarkLiteReady=!!ok;
+  if(!ok && /\/(oficina|notas-transferencias)\.html$/.test(location.pathname))
+    location.replace(location.pathname.replace(/[^/]+$/, '')+'?modo=prueba');
 })();
