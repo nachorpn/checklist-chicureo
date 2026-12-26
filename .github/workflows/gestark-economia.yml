@@ -1,0 +1,57 @@
+name: Gestark · Indicadores económicos
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 11 * * *'
+  push:
+    branches: [main, optimizacion-segura-gestark-auditoria-proyeccion-v2]
+    paths: ['scripts/gestark_economia.py', '.github/workflows/gestark-economia.yml']
+permissions:
+  contents: read
+concurrency:
+  group: economia-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  series:
+    if: github.repository == 'nachorpn/checklist-chicureo' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/optimizacion-segura-gestark-auditoria-proyeccion-v2')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar fuentes y calcular variaciones públicas
+        env:
+          BCCH_API_TOKEN: ${{ secrets.BCCH_API_TOKEN }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          COMTRADE_API_KEY: ${{ secrets.COMTRADE_API_KEY }}
+        run: python3 -I scripts/gestark_economia.py fetch
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: variaciones
+          path: observacion.json
+          retention-days: 1
+          if-no-files-found: error
+  publicar:
+    needs: series
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: variaciones
+      - name: Actualizar exclusivamente la rama de indicadores
+        run: |
+          git fetch origin indicadores-publicos
+          git worktree add --detach ../feed FETCH_HEAD
+          python3 -I scripts/gestark_economia.py merge
+          cd ../feed
+          git add economia.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Actualizar indicadores públicos"
+          git push origin HEAD:refs/heads/indicadores-publicos
