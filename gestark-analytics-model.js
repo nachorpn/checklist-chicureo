@@ -1,6 +1,6 @@
 // Worker privado, sin persistencia. El único recurso importado es el cálculo de referencia.
 'use strict';
-if (typeof importScripts === 'function') importScripts('./gestark-analytics.js?v=proy2a');
+if (typeof importScripts === 'function') importScripts('./gestark-analytics.js?v=proy2b');
 const {forecast, OPERATING_CALENDAR} = globalThis.GestarkAnalyticsCore;
 const variables = ['imacec','ipc','desempleo','tpm','dolar','brent','china','vestuario'];
 const pad = n => String(n).padStart(2,'0');
@@ -139,7 +139,10 @@ function metrics(sample,name,k) {
 function validate(trials,current){
   const enough=trials.length>=12;
   const testing=trials.slice(-6), tune=trials.slice(0,-6);
-  const result={months:trials.length,selected:'base',candidate:null};
+  const comparison=trials.length>=3 ? ['base','direct','separate','smooth'].filter(name=>trials.every(t=>t.models[name])).map(name=>({
+    name,sale:metrics(trials,name,'sale'),orders:metrics(trials,name,'orders')
+  })) : [];
+  const result={months:trials.length,selected:'base',candidate:null,comparison};
   if(!enough)return result;
   // Selección independiente de los seis últimos cierres.
   const pool=Object.keys(current.models).filter(k=>k!=='base'&&trials.slice(-12).every(b=>b.models[k]));
@@ -181,6 +184,7 @@ function run({history,current,today,feed}){
   const signals=snapshot(feed,today);
   const previous=history.filter(h=>h.month<current.month).sort((a,b)=>a.month.localeCompare(b.month));
   const raw=[],past=[],trials=[];
+  const coverage={monthly:0,open:0,partial:0,initial:0,failed:[]};
   const baseFor=(d,t,cal)=>forecast(d,t,raw.slice(-90),cal);
   const dates=schedule(current.month).map(n=>current.month+'-'+pad(n));
   const k=current.rows.length;
@@ -189,6 +193,14 @@ function run({history,current,today,feed}){
       fields.some(f=>sum(current.rows,r=>r[f])!==current[f]))return {signals};
   for(const h of previous){
     const rows=historyRows(h);
+    if(!rows){
+      if(!h.daily?.length)coverage.monthly++;
+      else if(!h.closed || h.issues?.length)coverage.open++;
+      else{
+        coverage.partial++;
+        coverage.failed.push(h.month);
+      }
+    }
     if(rows){
       const count=cap(Math.round(k/dates.length*rows.length),3,rows.length-1);
       const seen=rows.slice(0,count), t=seen.at(-1).day;
@@ -200,18 +212,19 @@ function run({history,current,today,feed}){
         economicAdjustment(trials,b);
         trials.push(b);
       }
+      else coverage.initial++;
       past.push(...rows);
     }
     // Reproducir la referencia de la versión 1 con la misma ventana que en producción.
     raw.push(...(h.daily||[]).filter(r=>validDay(r.day)&&r.day.slice(0,7)===h.month).sort((a,b)=>a.day.localeCompare(b.day)));
   }
   const base=baseFor(current,today,OPERATING_CALENDAR);
-  if(!base||!base.remaining||past.length<60)return {signals,days:past.length};
+  if(!base||!base.remaining||past.length<60)return {signals,coverage,days:past.length};
   const cur=trial(current.month,current.rows,past,base,feed,today);
   economicAdjustment(trials,cur);
   const check=validate(trials,cur);
   const chosen=cur.models[check.selected];
-  return {signals,check,days:past.length,macroMonths:trials.filter(t=>t.z).length,
+  return {signals,check,coverage,days:past.length,macroMonths:trials.filter(t=>t.z).length,
     base,chosen,alternative:cur.models[check.candidate],range:scenarios(trials,cur,check.selected)};
 }
 if(typeof module!=='undefined')module.exports={run,validate,schedule,snapshot,historyRows,scenarios,trial,economicAdjustment};

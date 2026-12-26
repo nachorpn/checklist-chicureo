@@ -97,7 +97,7 @@ function indicators(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
   signalRequest=fetch('https://raw.githubusercontent.com/nachorpn/checklist-chicureo/indicadores-publicos/economia.json',
     {credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,redirect:'error',cache:'no-store'})
-    .then(r=>r.ok?r.json():[]).catch(()=>[]).finally(()=>clearTimeout(timer));
+    .then(r=>r.ok?r.json():[]).then(rows=>{if(!rows?.length)signalTime=0;return rows;}).catch(()=>{signalTime=0;return [];}).finally(()=>clearTimeout(timer));
   return signalRequest;
 }
 async function projection(d,history,valid){
@@ -109,7 +109,7 @@ async function projection(d,history,valid){
     const feed=await indicators();
     if(!valid())return {p};
     const analysis=await new Promise(resolve=>{
-      const w=new Worker('./gestark-analytics-model.js?v=proy2a');
+      const w=new Worker('./gestark-analytics-model.js?v=proy2b');
       const finish=r=>{clearTimeout(timer);w.terminate();resolve(r);};
       const timer=setTimeout(()=>finish(null),4000);
       w.onerror=e=>{e.preventDefault();finish(null);};
@@ -188,6 +188,17 @@ function projectionCard(d,{p,analysis:a}){
         el('p','Modelo activo · error absoluto medio de '+clp(stats.sale.mae)+' y '+fmt(stats.orders.mae)+' OF. Sesgo medio de ventas: '+clp(stats.sale.bias)+'.'),
         el('p','Estimación de referencia hoy: '+clp(a.base.sale)+' · '+fmt(a.base.orders)+' OF.'));
     }else validation.append(el('p',a?'Hay '+(check?.months??0)+' de 12 cierres comparables necesarios, después de reunir 60 jornadas de entrenamiento. Solo se usan meses cerrados, completos y conciliados.':'No se pudo completar la validación. Se usa el método habitual.'));
+    if(!check?.candidate && check?.comparison.length){
+      validation.append(el('h4','Comparación preliminar'),
+        el('p','Error absoluto ponderado (WAPE) en los '+check.months+' cierres disponibles, a un avance equivalente al actual. Cuanto menor sea el porcentaje, mejor.'),
+        table(['Modelo','Ventas','OF'],check.comparison.map(r=>[names[r.name],percentage(r.sale.wape),percentage(r.orders.wape)])),
+        el('p','El método habitual tuvo un error absoluto medio de '+clp(check.comparison[0].sale.mae)+' y '+fmt(check.comparison[0].orders.mae)+' OF al cierre. Estas cifras aún no bastan para seleccionar otro modelo.'));
+    }
+    if(a?.coverage){
+      const c=a.coverage;
+      validation.append(el('p','Histórico útil: '+fmt(a.days)+' jornadas. Meses solo para entrenamiento: '+c.initial+'. Sin desglose diario: '+c.monthly+'. Sin cierre o con observaciones: '+c.open+'. Con diferencias de calendario o totales: '+c.partial+'.'));
+      if(c.failed.length)validation.append(el('small','Revisar en Registros: '+c.failed.map(monthLabel).join(', ')+'.'));
+    }
     s.append(validation,indicatorCard(a));
   }
   const details=el('details');
