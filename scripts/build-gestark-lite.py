@@ -113,8 +113,8 @@ p=once(p,'<main id="workspace" hidden>',"""<div id="quick-ok" role="status" hidd
 <div class="quick-grid"><button type="button" id="quick-cancel">Cancelar</button><button type="submit">Registrar gestión</button></div>
 </form></dialog>
 <main id="workspace" hidden>""")
-p=once(p,'./notas-transferencias.js?v=71a','lite/pagos.js?v=2')
-save('notas-transferencias.html',p)
+p=once(p,'./notas-transferencias.js?v=71a','lite/pagos.js?v=3')
+save('notas-transferencias.html',p.replace('lite/lite.css?v=2','lite/lite.css?v=3'))
 catalog=o[o.index('const incorrectDeliveryType='):o.index('const received=c=>')]
 phone=o[o.index('function cleanPhoneInput('):o.index('function clPhone(')]+o[o.index('function clPhone('):].splitlines()[0]
-save('pagos.js',once(read('notas-transferencias.js'),'\ninitEvents();','\ninitEvents();\n'+catalog+phone+'\n'+read('scripts/lite-alta.js')))
+save('pagos.js',once(read('notas-transferencias.js'),'\ninitEvents();','\ninitEvents();\n'+catalog+phone+'\n'+read('scripts/lite-alta.js')+'\n'+read('scripts/lite-predictor.js')))

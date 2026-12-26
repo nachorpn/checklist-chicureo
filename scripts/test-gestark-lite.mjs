@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const origin='https://nachorpn.github.io/checklist-chicureo/';
-const sdk=`
+export const sdk=`
 const user={uid:'lite-test',email:'test@example.invalid'};
 const profile={active:true,username:'LITE',role:'user',name:'Prueba',deniedPermissions:window.denied||[]};
 export function getApps(){return [{name:'[DEFAULT]'}]}
@@ -12,7 +12,16 @@ export function onAuthStateChanged(a,cb){queueMicrotask(()=>cb(user));return ()=
 const metadata={fromCache:false,hasPendingWrites:false};
 const member={metadata,data:()=>profile,exists:()=>true};
 export async function getDocFromServer(){return member}
-export async function getDocsFromServer(){return {docs:window.repeatOF?[{data:()=>({data:{source:'normal',state:0}})}]:[],metadata}}
+export async function getDocsFromServer(ref){
+ if(ref.name==='gestark_directorio_clientes_v1'){
+  window.directoryReads=(window.directoryReads||0)+1;
+  if(window.denied?.includes('directorio'))throw Error('permission-denied');
+  return {docs:[
+   {data:()=>({nombre:'Modá Chic',nombreAlternativo:'Boutique elegante',telefono:'+56 9 12345678',rut:'12.345.678-5'})},
+   {data:()=>({nombre:'Moda Sur',nombreAlternativo:'',telefono:'+56 9 11111111',rut:'11.111.111-1'})}
+  ],metadata};
+ }
+ return {docs:window.repeatOF?[{data:()=>({data:{source:'normal',state:0}})}]:[],metadata}}
 export const serverTimestamp=()=>1;
 export const runTransaction=async(db,cb)=>cb({get:async()=>({exists:()=>false}),set:(ref,v)=>{window.saved={ref,v}}});
 export function onSnapshot(ref,opts,cb){
@@ -93,11 +102,33 @@ export async function testLite(browser){
   await page.waitForFunction(()=>window.clip?.includes('4200'));
   assert.ok(await page.isVisible('#manual-panel'));
   assert.deepEqual(errors,[]);
+  step='predictor';
+  await page.fill('#client','M');
+  assert.equal(await page.evaluate(()=>window.directoryReads||0),0);
+  await page.fill('#client','MODA');
+  await page.locator('#lite-suggestions-payment [role=option]').first().waitFor();
+  assert.equal(await page.locator('#lite-suggestions-payment [role=option]').count(),2);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.inputValue('#client'),'Modá Chic');
+  assert.equal(await page.locator('#lite-suggestions-payment').isVisible(),false);
+  await page.fill('#client','elegante');
+  await page.locator('#lite-suggestions-payment [role=option]').click();
+  assert.equal(await page.inputValue('#client'),'Modá Chic');
+  await fit();
   step='alta';
   await page.fill('#client','Borrador');
   await page.fill('#amount','7600');
   await page.click('#quick-open');
+  await page.fill('#quick-form [name=client]','elegante');
+  await page.locator('#lite-suggestions-case [role=option]').click();
+  assert.equal(await page.inputValue('#quick-form [name=client]'),'Modá Chic');
+  assert.equal(await page.inputValue('#quick-form [name=phone]'),'+56 9 12345678');
+  assert.equal(await page.inputValue('#quick-form [name=rut]'),'12.345.678-5');
+  assert.equal(await page.evaluate(()=>window.directoryReads),1);
   await page.fill('#quick-form [name=client]','Cliente nuevo');
+  assert.equal(await page.inputValue('#quick-form [name=phone]'),'');
+  assert.equal(await page.inputValue('#quick-form [name=rut]'),'');
   await page.fill('#quick-form [name=of]','770000001');
   await page.fill('#quick-form [name=phone]','912345678');
   await page.selectOption('#quick-form select','Redestinación');
@@ -114,8 +145,17 @@ export async function testLite(browser){
   assert.equal(written.v.data.phone,'+56912345678');
   assert.equal(await page.inputValue('#amount'),'7600');
   assert.equal(await page.inputValue('#client'),'Borrador');
+  step='directorio restringido';
+  await page.evaluate(()=>sessionStorage.setItem('lite-test-denied','directorio'));
+  await page.addInitScript(()=>{window.denied=(sessionStorage.getItem('lite-test-denied')||'').split(',').filter(Boolean)});
+  await page.reload();
+  await page.waitForSelector('#entries .entry');
+  await page.fill('#client','Moda');
+  await page.getByText(/Directorio no autorizado/).waitFor();
+  assert.equal(await page.evaluate(()=>window.directoryReads||0),0);
+  assert.equal(await page.inputValue('#client'),'Moda');
   step='permisos';
-  await page.addInitScript(()=>{window.denied=['gestiones','pagos']});
+  await page.evaluate(()=>sessionStorage.setItem('lite-test-denied','gestiones,pagos'));
   await page.reload();
   await page.getByText(/No tienes permiso para esta sección/).waitFor();
   await page.goto(origin+'lite/oficina.html');
