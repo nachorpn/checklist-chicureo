@@ -4,6 +4,7 @@ import json
 import math
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -86,11 +87,22 @@ def trade():
         day = (day - dt.timedelta(days=1)).replace(day=1)
         periods.append(day.strftime('%Y%m'))
     for i in range(0, len(periods), 7):
-        doc = query('https://comtradeapi.un.org/data/v1/get/C/M/HS', {
+        if i:
+            time.sleep(5)
+        params = {
             'period': ','.join(periods[i:i+7]), 'reporterCode': 152, 'partnerCode': 156,
             'partner2Code': 0, 'cmdCode': 'TOTAL,61,62', 'flowCode': 'M',
-            'motCode': 0, 'customsCode': 'C00', 'includeDesc': 'false'},
-            {'Ocp-Apim-Subscription-Key': credential('COMTRADE_API_KEY')})
+            'motCode': 0, 'customsCode': 'C00', 'includeDesc': 'false'}
+        headers = {'Ocp-Apim-Subscription-Key': credential('COMTRADE_API_KEY')}
+        for attempt in range(2):
+            try:
+                doc = query('https://comtradeapi.un.org/data/v1/get/C/M/HS', params, headers)
+                break
+            except urllib.error.HTTPError as exc:
+                wait = exc.headers.get('Retry-After', '30')
+                if exc.code != 429 or attempt or not wait.isdigit() or int(wait) > 60:
+                    raise
+                time.sleep(max(15, int(wait)))
         for row in doc['data']:
             period = str(row['period'])
             if (period not in periods or row['reporterCode'] != 152 or row['partnerCode'] != 156
@@ -147,7 +159,10 @@ def merge():
         raise ValueError()
     archive = json.loads(FEED.read_text()) if FEED.exists() else []
     # Conservar cada fecha de disponibilidad. Las revisiones no reescriben el pasado.
-    archive = [s for s in archive if s['day'] < snapshot['day']]
+    if archive and archive[-1]['day'] == snapshot['day']:
+        snapshot['data'] = {**archive.pop()['data'], **snapshot['data']}
+    if archive and archive[-1]['day'] >= snapshot['day']:
+        raise ValueError()
     FEED.write_text(json.dumps(archive[-1499:] + [snapshot], separators=(',', ':'), allow_nan=False) + '\n')
 
 
