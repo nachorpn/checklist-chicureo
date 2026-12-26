@@ -1,1 +1,0 @@
-window.GestarkClientesV67Enabled=true;

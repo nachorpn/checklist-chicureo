@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="110" fill="#004D45"/>
-<rect x="77" y="78" width="359" height="356" rx="94" fill="none" stroke="#31BF71" stroke-width="25" stroke-dasharray="980 150"/>
-<text x="256" y="304" font-family="Arial,Helvetica,sans-serif" font-size="190" font-weight="800" text-anchor="middle" fill="#FFFFFF">GS</text>
-<path d="m335 364 34 33 75-84" stroke="#9DF66F" stroke-width="26" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
