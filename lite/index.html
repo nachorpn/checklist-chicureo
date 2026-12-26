@@ -2,8 +2,8 @@
 <html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f3f7f6">
 <title>Gestark Lite · Chicureo</title>
 <link rel="icon" href="../identidad/v73/micro.svg?v=73a">
-<script src="./compat.js?v=1"></script>
-<link rel="stylesheet" href="./lite.css?v=1">
+<script src="./compat.js?v=2"></script>
+<link rel="stylesheet" href="./lite.css?v=2">
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;color:#192f37;background:#f3f7f6}
 main{margin:0 auto;padding:0 24px;max-width:824px}
@@ -26,16 +26,17 @@ footer{border-top:1px solid #d5e5dd;font-size:13px;padding:16px 0}
 [hidden]{display:none!important}
 @media(max-width:600px){nav{display:block;margin:15px 0}nav a{margin:0 0 12px;padding:18px}nav b{margin-top:14px}h1{font-size:28px;margin-top:40px}main{padding:0 16px}}
 @media(prefers-color-scheme:dark){body{background:#091412;color:#edf8f4}nav a,#preview{background:#101f1c;color:#edf8f4;border-color:#34534a}nav small,p,header span{color:#b3cbc4}a,button,.line b,nav b span{color:#79e7c5}}
+main{max-width:520px}#float,#here{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-weight:650;padding:14px;border-radius:10px;margin-bottom:10px}#float{background:#08634e;color:white}#float:hover{background:#074b3e}#here{border:1px solid #90afa5;text-decoration:none}#tip{font-size:14px}
 </style></head><body>
 <main>
 <header><div class="lt-brand"><img width="32" height="32" src="../identidad/v73/micro.svg?v=73a" alt="">Gestark <b>LITE</b></div><span>Chicureo</span></header>
-<h1>¿Qué quieres hacer?</h1>
-<p id="message">Abre un módulo con tu cuenta de Gestark.</p>
+<h1>Transferencias</h1>
+<p id="message">Registra pagos y agrega gestiones sin salir de la ventana.</p>
 <noscript>Activa JavaScript para continuar.</noscript>
-<nav aria-label="Módulos" hidden id="modules">
-<a href="./oficina.html"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="m9 13 2 2 4-4"/></svg><b>Gestiones <span>→</span></b><small>Registra solicitudes, revisa expedientes y consulta el historial.</small></a>
-<a href="./notas-transferencias.html"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg><b>Transferencias <span>→</span></b><small>Anota montos por cliente, revisa pagos y copia los registros a Excel.</small></a>
-</nav>
+<section id="modules" hidden>
+<button id="float" type="button"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M13 9v11"/></svg>Abrir ventana flotante</button>
+<a id="here" href="./notas-transferencias.html">Usar en esta pestaña</a>
+<p id="tip" role="status"></p></section>
 <section hidden id="preview" aria-label="Ejemplos sin conexión">
 <strong>Prueba local · Datos ficticios</strong>
 <p>Los cambios se descartan al salir.</p>
@@ -56,6 +57,15 @@ footer{border-top:1px solid #d5e5dd;font-size:13px;padding:16px 0}
  el('next').onclick=function(){if(step<3)step++;show()};
  el('add').onclick=function(){total++;show()};
  el('reset').onclick=function(){total=5;step=0;show()};
+ var panel=null;
+ el('float').onclick=function(){
+  if(panel&&!panel.closed){panel.focus();return}
+  var w=Math.min(396,screen.availWidth),h=Math.min(610,screen.availHeight-80);
+  var x=(screen.availLeft||0)+screen.availWidth-w-18,y=(screen.availTop||0)+24;
+  panel=window.open(el('here').href+'?panel=1','gestarkLitePanel','popup=yes,resizable=yes,scrollbars=yes,width='+w+',height='+h+',left='+x+',top='+y);
+  el('tip').textContent=panel?'Puedes mover la ventana desde su barra superior.':'El navegador bloqueó la ventana. Usa esta pestaña o permite ventanas emergentes para Gestark.';
+  if(panel)panel.focus();
+ };
  if(window.gestarkLiteReady){
   el('modules').hidden=el('full').hidden=el('try').hidden=false;
   el('try').onclick=function(){el('preview').hidden=!el('preview').hidden;this.textContent=el('preview').hidden?'Ver ejemplos':'Ocultar ejemplos'};
