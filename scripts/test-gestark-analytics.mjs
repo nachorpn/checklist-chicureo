@@ -86,3 +86,25 @@ await import('./test-gestark-future.cjs');
  assert.equal(advanceReportGoals({...d,rows:[...rows,{day:'2026-12-31'}]},'2026-12-31').goals[1].perDay,null);
  assert.equal(forecast(d,'2026-12-27'),null);
 }
+
+{
+ const {previewClose}=globalThis.GestarkAnalyticsCore;
+ const day=n=>({day:'2026-12-'+n,sale:100,orders:2});
+ const t='2026-12-27',all=globalThis.GestarkAnalyticsCore.OPERATING_CALENDAR['2026-12'].filter(n=>+n<=26).map(n=>day(n.padStart(2,'0')));
+ const h={month:'2026-12',cutoff:'2026-12-07',daily:all.slice(0,6)};
+ const full=monthData(h.month,h,all.slice(6),t);
+ assert.deepEqual(previewClose(full,t).p,forecast(full,t));
+ const partial=monthData(h.month,h,all.slice(6,-1),t);
+ const copy=JSON.stringify(partial),out=previewClose(partial,t).p;
+ assert.ok(out.provisional&&out.notes.join(' ').includes('26/12'));
+ assert.equal(out.sale,2500);assert.equal(out.orders,50);
+ assert.equal(JSON.stringify(partial),copy);
+ const diff=monthData(h.month,h,[{...day('01'),sale:200},...all.slice(6)],t);
+ assert.ok(previewClose(diff,t).p.provisional);
+ assert.equal(previewClose(diff,t).p.completed,21);
+ assert.equal(forecast(diff,t),null);
+ assert.ok(previewClose(monthData(h.month,{...h,daily:[],sale:888888},all,t),t).p.sale===2500);
+ assert.match(previewClose(monthData(h.month,null,all.slice(0,2),t),t).reason,/tres jornadas/);
+ assert.match(previewClose(full,'2027-01-01').reason,/mes en curso/);
+ console.log('OK: cierre provisional, diferencias, sábados y corte de Excel independiente');
+}

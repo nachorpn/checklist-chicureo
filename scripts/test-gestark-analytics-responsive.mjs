@@ -56,8 +56,19 @@ for(const [name,engine,widths] of [['chromium',chromium,[320,390,768,1024,1440]]
     await page.locator('.ga-hub').waitFor();
   }
   await page.getByRole('button',{name:'Configurar avance'}).click();await page.waitForFunction(()=>document.querySelector('.ga-body')?.dataset.tab==='Informes'&&document.querySelector('.ga-body')?.getAttribute('aria-busy')==='false');const quick=page.locator('.ga-week');assert.ok((await quick.innerText()).includes('Datos hasta el 7 de diciembre de 2026'));const [pd]=await Promise.all([page.waitForEvent('download'),quick.getByRole('button',{name:'Descargar PNG',exact:true}).click()]);const png=await readFile(await pd.path());assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1350);await page.getByRole('button',{name:'Resumen',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.ga-body')?.dataset.tab==='Resumen'&&document.querySelector('.ga-body')?.getAttribute('aria-busy')==='false');}
-  if(width===390&&name==='chromium'){await page.getByRole('button',{name:'Termómetro',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.ga-body')?.dataset.tab==='Termómetro'&&document.querySelector('.ga-body')?.getAttribute('aria-busy')==='false');const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Imprimir Green Box · Carta'}).click()]);assert.match(download.suggestedFilename(),/\.pdf$/);const path=await download.path(),pdf=await readFile(path);assert.ok(pdf.includes(Buffer.from('/MediaBox [0 0 612 792]')));assert.ok(pdf.includes(Buffer.from('/Width 2448 /Height 3168')));const text=await page.evaluate(()=>window.__canvasText);assert.ok(text.includes('16 días hábiles restantes'));assert.ok(text.some(t=>t.includes('Ventas y OF de sábados incluidas')));}
-  for(const tab of ['Comparar','Registros','Proyecciones','Informes','Termómetro']){await page.getByRole('button',{name:tab,exact:true}).click();await page.waitForFunction(t=>{const b=document.querySelector('.ga-body');return b?.dataset.tab===t&&b.getAttribute('aria-busy')==='false';},tab);
+  const more=page.getByRole('button',{name:'Más',exact:true});
+  assert.equal(await page.locator('.ga-tabs button:visible').count(),width<=900?5:6);
+  if(width<=900){
+    await more.click();
+    assert.ok(await page.locator('#ga-goal-nav').isVisible());
+    await page.keyboard.press('Escape');
+    assert.equal(await more.getAttribute('aria-expanded'),'false');
+  }
+  if(width===390&&name==='chromium'){await more.click();await page.getByRole('button',{name:'Termómetro',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.ga-body')?.dataset.tab==='Termómetro'&&document.querySelector('.ga-body')?.getAttribute('aria-busy')==='false');const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Imprimir Green Box · Carta'}).click()]);assert.match(download.suggestedFilename(),/\.pdf$/);const path=await download.path(),pdf=await readFile(path);assert.ok(pdf.includes(Buffer.from('/MediaBox [0 0 612 792]')));assert.ok(pdf.includes(Buffer.from('/Width 2448 /Height 3168')));const text=await page.evaluate(()=>window.__canvasText);assert.ok(text.includes('16 días hábiles restantes'));assert.ok(text.some(t=>t.includes('Ventas y OF de sábados incluidas')));}
+  for(const tab of ['Comparar','Registros','Proyecciones','Informes','Termómetro']){
+    if(width<=900&&['Registros','Termómetro'].includes(tab))await more.click();
+    await page.getByRole('button',{name:tab,exact:true}).click();
+    if(width<=900)assert.equal(await more.getAttribute('aria-expanded'),'false');await page.waitForFunction(t=>{const b=document.querySelector('.ga-body');return b?.dataset.tab===t&&b.getAttribute('aria-busy')==='false';},tab);
   if(tab==='Proyecciones'){
     const summary=page.locator('summary').filter({hasText:'Entorno económico'});
     assert.ok((await summary.innerText()).includes((width===320?'0':'1')+' de 8'));

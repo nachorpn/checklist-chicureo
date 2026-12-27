@@ -171,3 +171,26 @@ html #analytics-root .ga-overview .ga-balance>.ga-kpi small{color:#d0f1e5!import
  #analytics-root .ga-doc{gap:6px;padding:12px}
  #analytics-root .ga-objective-grid{grid-template-columns:1fr}
 }
+
+/* Navegación compacta. En escritorio se conservan los seis destinos. */
+#analytics-root .ga-tabs .ga-more{display:none}
+@media(min-width:901px){
+ #analytics-root #ga-goal-nav span{font-size:0}
+ #analytics-root #ga-goal-nav span::after{content:'Termómetro';font-size:14px}
+}
+@media(max-width:900px){
+ #analytics-root .ga-tabs{grid-template-columns:1fr 1fr 1.03fr 1.15fr .78fr}
+ #analytics-root .ga-tabs .ga-more{display:flex}
+ #analytics-root .ga-tabs button{font-size:clamp(10px,2.92vw,13px)!important;line-height:1.25;letter-spacing:-.2px}
+ #analytics-root .ga-tabs button[data-tab=Proyecciones] span::after{font-size:clamp(10px,2.92vw,13px)}
+ #analytics-root .ga-tabs :is(#ga-register-nav,#ga-goal-nav){display:none}
+ #analytics-root .ga-tabs.ga-expanded :is(#ga-register-nav,#ga-goal-nav){
+   display:flex;position:absolute;right:10px;width:min(238px,90vw);flex-direction:row;justify-content:flex-start;
+   padding:10px 18px!important;gap:12px;height:54px;font-size:15px!important;box-shadow:0 -4px 18px #08251c18;
+   border:1px solid var(--rule)!important;bottom:calc(100% + 8px);border-radius:0 0 16px 16px
+ }
+ #analytics-root .ga-tabs.ga-expanded #ga-register-nav{bottom:calc(100% + 61px);border-radius:16px 16px 0 0}
+ #analytics-root .ga-tabs #ga-goal-nav span{font-size:15px}
+ #analytics-root .ga-tabs #ga-goal-nav span::after{content:none}
+ #analytics-root .ga-tabs .ga-more[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--mint)}
+}
