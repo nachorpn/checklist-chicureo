@@ -84,10 +84,10 @@ function train(history,key,origin,now){
   return {points,value,radius,wape,count:errors.length,hasLive,scores};
 }
 
-function build(history,month,now=null){
+function build(history,month,now=null,includeCutoff=false){
   if(!valid(month))throw Error('Período inválido');
-  const origin=index(month), closed=clean(history,origin);
-  const models=Object.fromEntries(keys.map(k=>[k,train(closed,k,origin,now)]));
+  const origin=index(month), cut=origin+(includeCutoff?1:0), closed=clean(history,cut);
+  const models=Object.fromEntries(keys.map(k=>[k,train(closed,k,cut,includeCutoff?null:now)]));
   if(!models.sale&&!models.orders)return null;
   const summary={};
   const reference=new Map();
@@ -166,5 +166,23 @@ function group(plan,rows,year){
   }
   return {selected,quarters,growth,baseline,totals};
 }
-root.GestarkFuture={build,scenario,summarize,group};
+// El corte del informe ya está cerrado. Nunca usar meses posteriores ni señales en vivo.
+function reportOutlook(history,period){
+  const plan=build(history,period,null,true);
+  if(!plan)return null;
+  const year=String(+period.slice(0,4)+1);
+  function view(demand,ticket){
+    const rows=scenario(plan,demand,ticket);
+    const annual=group(plan,rows,year);
+    return {monthly:rows[0],annual:{...annual.totals,year,months:annual.selected}};
+  }
+  const base=view(0,0),low=view(-5,-2),high=view(5,2);
+  for(const key of ['monthly','annual']){
+    const b=base[key];
+    if(!positive(b.sale)&&!positive(b.orders)){base[key]=null;continue;}
+    b.scenarios=[low[key],{sale:b.sale,orders:b.orders},high[key]];
+  }
+  return base;
+}
+root.GestarkFuture={reportOutlook,build,scenario,summarize,group};
 })(globalThis);

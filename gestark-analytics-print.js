@@ -13,12 +13,105 @@ function chart(c,values,labels,x,y,w,h,format){const finite=values.filter(Number
 function goal(c,x,y,w,label,actual,target){rect(c,x,y,w,116,'#f1f5f2');text(c,label,x+22,y+36,29,ink,true);text(c,'Meta '+money(target),x+22,y+83,26,muted);if(Number.isFinite(actual)&&target>0){const v=(actual/target-1)*100; text(c,Math.abs(v)<.005?'Meta alcanzada':percent(Math.abs(v))+(v>0?' sobre la meta':' por debajo'),x+w-22,y+36,27,v>=0?green:'#a75e5e',true,'right');text(c,money(Math.abs(actual-target))+(v>=0?' adicionales':' pendientes'),x+w-22,y+83,26,muted,false,'right');}}
 function validClosed(d){return d&&d.closed&&Number.isFinite(d.sale)&&Number.isFinite(d.orders)&&!d.conflicts?.length&&!d.issues?.length;}
 function dailyPanels(c,rows,start,end,x,y,w,h){const rs=root.GestarkAnalyticsCore.dailyChartRows(rows,start,end).weekdays;text(c,'Lunes a viernes · Jornada completa',x,y+24,24,ink,true,'left',w);const note="Los sábados no se contabilizan en este gráfico por tratarse de media jornada. Sus ventas y OF sí están incluidas en los acumulados.";if(!rs.length){text(c,'Sin registros de lunes a viernes.',x,y+72,23,muted);wrap(c,note,x,y+h-48,w,21,muted,26);return;}const left=x+36,right=x+w-36,top=y+63,base=y+h-100,lo=Math.min(...rs.map(r=>r.sale)),hi=Math.max(...rs.map(r=>r.sale)),scale=hi-lo||Math.max(hi,1)*.1,pts=rs.map((r,i)=>[rs.length===1?(left+right)/2:left+i*(right-left)/(rs.length-1),base-(r.sale-lo)/scale*Math.max(1,base-top-12)]);c.strokeStyle=line;c.lineWidth=1;c.setLineDash([5,6]);for(const yy of [top,(top+base)/2,base]){c.beginPath();c.moveTo(left,yy);c.lineTo(right,yy);c.stroke();}c.setLineDash([]);c.strokeStyle=green;c.lineWidth=4;c.lineJoin='round';c.lineCap='round';if(pts.length>1){c.beginPath();pts.forEach(([px,py],i)=>i===0?c.moveTo(px,py):c.lineTo(px,py));c.stroke();}rs.forEach((r,i)=>{const [px,py]=pts[i];c.beginPath();c.arc(px,py,5,0,Math.PI*2);c.fillStyle=green;c.fill();const step=(right-left)/Math.max(1,rs.length-1);if(rs.length<=7)text(c,money(r.sale),px,py-15,21,ink,true,'center',Math.max(60,step-8));if(rs.length<=10||i===0||i===rs.length-1||i%4===0)text(c,r.day.slice(8)+'/'+r.day.slice(5,7),px,base+28,19,muted,false,'center');});wrap(c,note,x,y+h-48,w,21,muted,26);}
-function pages(d,opt){if(!validClosed(d))throw Error('Cierre no conciliado');const annual=opt.label.includes('anual'),name=annual?'Balance anual acumulado':'Balance de '+monthNames[Number(opt.period.slice(5))-1],period=annual?'Enero a '+monthNames[Number(opt.period.slice(5))-1]+' de '+opt.period.slice(0,4):monthNames[Number(opt.period.slice(5))-1]+' de '+opt.period.slice(0,4),p=surface(),{c,w}=p;header(p,'01 / RESUMEN EJECUTIVO',name,period,'01 / 04');rect(c,70,330,w-140,250,pastel);text(c,'VENTAS POR EMISIÓN',100,385,28,green,true);text(c,money(d.sale),100,495,87,green,true,'left',w-200);if(!annual&&validClosed(opt.previous)&&opt.previous.sale>0)text(c,percent((d.sale/opt.previous.sale-1)*100)+' de variación interanual',100,548,29,green);
-metric(c,70,610,535,'OF emitidas',fmt(d.orders));metric(c,635,610,535,'Valor promedio por OF',money(d.avg),blue);text(c,'Cumplimiento de objetivos',70,820,35,ink,true);goal(c,70,845,1100,'Starken',d.sale,d.starken);goal(c,70,980,1100,'Green Box',d.sale,d.greenbox);text(c,'Lectura gerencial',70,1170,35,ink,true);let summary=Number.isFinite(d.starken)&&Number.isFinite(d.greenbox)?(d.sale>=d.starken&&d.sale>=d.greenbox?'Ambos objetivos fueron alcanzados.':d.sale<d.starken&&d.sale<d.greenbox?'Ambos objetivos quedaron por debajo de la meta.':'Se alcanzó uno de los dos objetivos.'):'No existen metas completas para este período.';if(!annual&&validClosed(opt.previous)&&opt.previous.sale>0)summary+=' Las ventas '+(d.sale>=opt.previous.sale?'aumentaron':'disminuyeron')+' frente al mismo mes del año anterior.';wrap(c,summary,70,1225,1100,29,ink,42);if(!annual){const refs=(opt.comparison||[]).slice(-3);text(c,'Tendencia histórica · mismo mes',70,1370,28,green,true);chart(c,refs.map(x=>validClosed(x)?x.sale:null),refs.map(x=>x.month.slice(0,4)),90,1380,1060,245,money);}else text(c,'Entregas registradas: '+money(d.deliveries)+' · indicador separado',70,1530,26,muted);
-const p2=surface();header(p2,'02 / CRECIMIENTO','Evolución comercial',period,'02 / 04');const cp=p2.c,ds=annual?(opt.annualComparison||[]):(opt.comparison||[]),labels=ds.map(x=>x.month.slice(0,4));for(const [i,k,l,format] of [[0,'sale','Ventas por emisión',money],[1,'orders','OF emitidas',fmt],[2,'avg','Valor promedio por OF',money]]){let y=320+i*320;rect(cp,70,y,1100,300,'#f5f7f5');text(cp,l,94,y+42,31,ink,true);chart(cp,ds.map(x=>validClosed(x)?x[k]:null),labels,90,y+50,1060,230,format);}const prev=annual?opt.annualPrevious:opt.previous;text(cp,'¿Qué explica el crecimiento?',70,1340,34,ink,true);if(validClosed(prev)&&prev.orders>0&&d.orders>0){const vol=(d.orders-prev.orders)*prev.sale/prev.orders,val=d.sale-prev.sale-vol;text(cp,'Variación total: '+money(d.sale-prev.sale),70,1400,33,green,true);text(cp,'Efecto volumen de OF',70,1460,28,muted);text(cp,money(vol),1170,1460,33,ink,true,'right');text(cp,'Efecto valor promedio (incluye interacción)',70,1515,28,muted);text(cp,money(val),1170,1515,33,ink,true,'right');}else text(cp,'Sin referencia equivalente conciliada.',70,1400,27,muted);
-const p3=surface();header(p3,'03 / DESEMPEÑO OPERATIVO','Rendimiento por jornada',period,'03 / 04');const c3=p3.c,rows=d.monthlyOnly?[]:d.rows||[];metric(c3,70,330,535,'Venta media por jornada',money(d.days?d.sale/d.days:null));metric(c3,635,330,535,'OF promedio por jornada',fmt(d.days?d.orders/d.days:null),blue);if(rows.length&&!annual){text(c3,'Ventas diarias',70,560,34,ink,true);dailyPanels(c3,rows,d.month+'-01',d.month+'-31',75,585,1090,450);}else if(annual&&opt.annualMonths?.length){text(c3,'Evolución mensual',70,560,34,ink,true);const rs=opt.annualMonths,max=Math.max(1,...rs.map(r=>r.sale||0));rs.forEach((r,i)=>{if(!Number.isFinite(r.sale))return;const x=75+i*(1090/rs.length),bh=r.sale/max*350;rect(c3,x,990-bh,Math.max(5,1090/rs.length-12),bh,'#8eae98',3);text(c3,r.month.slice(5),x+25,1025,20,muted,false,'center');});}else text(c3,'Sin detalle diario completo disponible.',70,590,29,muted);
+const jade='#095444',navy='#234d81',fog='#edf4fd';
+const longMonth=m=>monthNames[+m.slice(5)-1]+' de '+m.slice(0,4);
+const ticketOf=r=>r.orders>0&&Number.isFinite(r.sale)?r.sale/r.orders:null;
+function reportHeader(p,k,title,subtitle,n,total){
+  const {c}=p;
+  rect(c,70,52,38,38,jade,10);
+  text(c,'G',89,81,27,'white',true,'center');
+  text(c,'Gestark  /  Analytics',122,81,29,jade,true);
+  text(c,'STGO. CHICUREO',1170,79,23,muted,true,'right');
+  text(c,k,70,151,23,n===5?navy:jade,true);
+  text(c,title,70,218,56,ink,true,'left',1100);
+  text(c,subtitle,70,266,26,muted,false,'left',1100);
+  rect(c,70,1663,1100,2,line,0);
+  text(c,'USO INTERNO     /     CLP     /     CHICUREO',70,1708,20,muted,true);
+  text(c,total?'0'+n+'  /  0'+total:'RESUMEN',1170,1708,21,jade,true,'right');
+}
+function reportValues(c,r,y){
+  for(const [x,l,v,w] of [[100,'Ventas',money(r.sale),440],[570,'Órdenes de flete',fmt(r.orders),255],[850,'Promedio por OF',money(ticketOf(r)),290]]){
+    text(c,l,x,y,25,navy);
+    text(c,v,x,y+58,44,navy,true,'left',w);
+  }
+}
+function reportTarget(c,y,label,sale,target){
+  text(c,label,70,y,29,ink,true);
+  text(c,target>0?'Meta '+money(target):'Sin meta registrada',285,y,26,muted);
+  if(!(target>0))return;
+  text(c,percent(100*sale/target),1170,y,30,jade,true,'right');
+  rect(c,70,y+20,1100,13,'#e7efeb',6);
+  if(sale>0)rect(c,70,y+20,1100*Math.min(1,sale/target),13,jade,6);
+  text(c,sale===target?'Meta alcanzada':money(Math.abs(sale-target))+(sale>target?' sobre la meta':' para alcanzar la meta'),70,y+70,24,sale>=target?jade:'#915424');
+}
+function cover(p,d,opt,annual,period,total){
+  const c=p.c,f=opt.projection,prev=annual?opt.annualPrevious:opt.previous;
+  reportHeader(p,'RESULTADOS  /  '+(annual?'ACUMULADO ANUAL':'CIERRE MENSUAL'),annual?'Balance anual '+opt.period.slice(0,4):'Balance de '+longMonth(opt.period),annual?period:'Resultados conciliados del mes',1,total);
+  rect(c,70,310,1100,260,jade,28);
+  text(c,'VENTAS POR EMISIÓN',105,372,25,'#bbefdb',true);
+  text(c,money(d.sale),100,478,91,'white',true,'left',1030);
+  text(c,validClosed(prev)&&prev.sale>0?percent((d.sale/prev.sale-1)*100)+' frente al mismo período del año anterior':'Ventas consolidadas en pesos chilenos',105,535,27,'#cef5e5');
+  metric(c,70,593,535,'Órdenes de flete',fmt(d.orders),'#eef6f2');
+  metric(c,635,593,535,'Promedio por OF',money(d.avg),'#eef6f2');
+  text(c,'Cumplimiento de metas',70,807,35,ink,true);
+  reportTarget(c,867,'Starken',d.sale,d.starken);
+  reportTarget(c,993,'Green Box',d.sale,d.greenbox);
+  rect(c,70,1110,1100,213,fog);
+  if(f){
+    text(c,'Proyección para '+(f.year||longMonth(f.month)),100,1168,33,navy,true);
+    text(c,'ESCENARIO CENTRAL',1140,1165,21,navy,true,'right');
+    reportValues(c,f,1225);
+  }else{
+    text(c,'Proyección no disponible',100,1195,32,navy,true);
+    text(c,'Revisa el historial de cierres y la disponibilidad del modelo.',100,1252,26,navy);
+  }
+  const refs=(annual?opt.annualComparison:opt.comparison)||[];
+  text(c,annual?'Ventas acumuladas al mismo mes':'Ventas del mismo mes por año',70,1390,30,ink,true);
+  chart(c,refs.map(x=>validClosed(x)?x.sale:null),refs.map(x=>x.month.slice(0,4)),90,1400,1060,annual?178:230,money);
+  if(annual)text(c,'Entregas registradas por separado  ·  '+money(d.deliveries),70,1630,24,muted);
+}
+function forecastPage(d,opt,annual,standalone=false){
+  const p=surface(),c=p.c,f=opt.projection;
+  reportHeader(p,'PLANIFICACIÓN  /  ESTIMACIÓN','Proyección para '+(f.year||longMonth(f.month)),'Escenario central  ·  Información hasta '+longMonth(opt.period),standalone?1:5,standalone?1:5);
+  rect(c,70,309,1100,156,fog);
+  reportValues(c,f,363);
+  const compare=!standalone&&(!annual||opt.period.endsWith('-12'))&&d.sale>0&&Number.isFinite(f.sale);
+  text(c,compare?percent(100*(f.sale/d.sale-1))+' en ventas frente a '+(annual?opt.period.slice(0,4):longMonth(opt.period)):annual?'Estimación anual sin comparación con un cierre parcial.':'Sin base comparable para la variación de ventas.',70,519,26,navy,true);
+  function tableAt(y,first,names,rows,step){
+    rect(c,70,y,1100,58,navy,10);
+    const xs=[94,634,843,1142];
+    [first,'Ventas','OF','Promedio OF'].forEach((s,j)=>text(c,s,xs[j],y+38,24,'white',true,j?'right':'left'));
+    rows.forEach((r,i)=>{
+      const top=y+58+i*step;
+      if(i%2===0)rect(c,70,top,1100,step,'#f1f6fb',0);
+      [names[i],money(r.sale),fmt(r.orders),money(ticketOf(r))].forEach((s,j)=>text(c,s,xs[j],top+step/2+9,26,ink,j===1,j?'right':'left',[235,300,185,270][j]));
+    });
+  }
+  if(annual){
+    tableAt(560,'Mes',monthNames.map(m=>m[0].toUpperCase()+m.slice(1)),f.months,52);
+  }else{
+    text(c,'Rango orientativo',70,601,32,ink,true);
+    for(const [i,k,l,format] of [[0,'sale','Ventas',money],[1,'orders','Órdenes de flete',fmt]]){
+      const y=670+i*82;
+      text(c,l,70,y,28,muted);
+      text(c,Number.isFinite(f[k+'Low'])?format(f[k+'Low'])+'  –  '+format(f[k+'High']):'Historial insuficiente',1170,y,30,navy,true,'right');
+    }
+    wrap(c,'El rango refleja errores históricos de pronóstico a un mes. Se muestra cuando hay al menos ocho errores observados. Los resultados pueden quedar fuera de esos límites.',70,836,1090,26,muted,38);
+  }
+  const y=annual?1280:1030;
+  tableAt(y,'Escenarios',['Prudente','Central','Favorable'],f.scenarios,annual?48:74);
+  wrap(c,'Supuestos anuales sobre el escenario central, aplicados gradualmente. Prudente reduce las OF un 5 % y el valor medio un 2 %. Favorable los aumenta un 5 % y un 2 %, respectivamente. Son estimaciones para planificar, no metas ni ventas realizadas.',70,y+(annual?244:340),1100,23,muted,32);
+  return p;
+}
+function pages(d,opt,summaryOnly=false){
+  if(!validClosed(d))throw Error('Cierre no conciliado');
+  const annual=opt.label.includes('anual'),period=annual?'Enero a '+longMonth(opt.period):longMonth(opt.period),p=surface(),total=opt.projection?5:4;
+  cover(p,d,opt,annual,period,summaryOnly?0:total);
+  if(summaryOnly)return [p];
+const p2=surface();reportHeader(p2,'CRECIMIENTO','Evolución comercial',period,2,total);const cp=p2.c,ds=annual?(opt.annualComparison||[]):(opt.comparison||[]),labels=ds.map(x=>x.month.slice(0,4));for(const [i,k,l,format] of [[0,'sale','Ventas por emisión',money],[1,'orders','OF emitidas',fmt],[2,'avg','Valor promedio por OF',money]]){let y=320+i*320;rect(cp,70,y,1100,300,'#f5f7f5');text(cp,l,94,y+42,31,ink,true);chart(cp,ds.map(x=>validClosed(x)?x[k]:null),labels,90,y+50,1060,230,format);}const prev=annual?opt.annualPrevious:opt.previous;text(cp,'¿Qué explica el crecimiento?',70,1340,34,ink,true);if(validClosed(prev)&&prev.orders>0&&d.orders>0){const vol=(d.orders-prev.orders)*prev.sale/prev.orders,val=d.sale-prev.sale-vol;text(cp,'Variación total: '+money(d.sale-prev.sale),70,1400,33,green,true);text(cp,'Efecto volumen de OF',70,1460,28,muted);text(cp,money(vol),1170,1460,33,ink,true,'right');text(cp,'Efecto valor promedio (incluye interacción)',70,1515,28,muted);text(cp,money(val),1170,1515,33,ink,true,'right');}else text(cp,'Sin referencia equivalente conciliada.',70,1400,27,muted);
+const p3=surface();reportHeader(p3,'DESEMPEÑO OPERATIVO','Rendimiento por jornada',period,3,total);const c3=p3.c,rows=d.monthlyOnly?[]:d.rows||[];metric(c3,70,330,535,'Venta media por jornada',money(d.days?d.sale/d.days:null));metric(c3,635,330,535,'OF promedio por jornada',fmt(d.days?d.orders/d.days:null),blue);if(rows.length&&!annual){text(c3,'Ventas diarias',70,560,34,ink,true);dailyPanels(c3,rows,d.month+'-01',d.month+'-31',75,585,1090,450);}else if(annual&&opt.annualMonths?.length){text(c3,'Evolución mensual',70,560,34,ink,true);const rs=opt.annualMonths,max=Math.max(1,...rs.map(r=>r.sale||0));rs.forEach((r,i)=>{if(!Number.isFinite(r.sale))return;const x=75+i*(1090/rs.length),bh=r.sale/max*350;rect(c3,x,990-bh,Math.max(5,1090/rs.length-12),bh,'#8eae98',3);text(c3,r.month.slice(5),x+25,1025,20,muted,false,'center');});}else text(c3,'Sin detalle diario completo disponible.',70,590,29,muted);
 if(rows.length){const best=rows.reduce((a,b)=>a.sale>b.sale?a:b);metric(c3,70,1110,1100,'Mayor venta diaria · '+best.day,money(best.sale));}wrap(c3,'Las ventas por jornada y el volumen de OF describen actividad comercial, no productividad laboral ni rentabilidad. Los días sin registro no se consideran cero.',70,1400,1100);
-const p4=surface();header(p4,'04 / REGISTROS Y METODOLOGÍA',annual?'Consolidado mensual':'Registro de ventas',period,'04 / 04');const c4=p4.c,rs=annual?(opt.annualMonths||[]):rows;rect(c4,70,320,1100,56,pastel,8);for(const [s,x,a] of [['Fecha / mes',90,'left'],['Venta',640,'right'],['OF',850,'right'],['Promedio OF',1145,'right']])text(c4,s,x,358,25,green,true,a);rs.slice(0,31).forEach((r,i)=>{const y=408+i*34;text(c4,r.day||r.month,90,y,22);text(c4,money(r.sale),640,y,22,ink,false,'right');text(c4,fmt(r.orders),850,y,22,ink,false,'right');text(c4,money(r.orders?r.sale/r.orders:null),1145,y,22,ink,false,'right');});let yy=rs.length?Math.max(1030,445+Math.min(rs.length,31)*34):500;text(c4,'Metodología',70,yy,30,green,true);wrap(c4,'Venta por emisión: suma de registros conciliados. Promedio OF: venta total dividida por OF totales. Variación: comparación de períodos completos equivalentes. Efecto volumen: variación de OF por valor medio previo; efecto valor: diferencia restante. Cifras en pesos chilenos, redondeadas al peso. Entregas independientes.',70,yy+45,1100,22,muted,30);return [p,p2,p3,p4];}
+const p4=surface();reportHeader(p4,'REGISTROS Y METODOLOGÍA',annual?'Consolidado mensual':'Registro de ventas',period,4,total);const c4=p4.c,rs=annual?(opt.annualMonths||[]):rows;rect(c4,70,320,1100,56,pastel,8);for(const [s,x,a] of [['Fecha / mes',90,'left'],['Venta',640,'right'],['OF',850,'right'],['Promedio OF',1145,'right']])text(c4,s,x,358,25,green,true,a);rs.slice(0,31).forEach((r,i)=>{const y=408+i*34;if(i%2===0)rect(c4,70,y-25,1100,34,'#f1f7f4',0);text(c4,r.day||r.month,90,y,22);text(c4,money(r.sale),640,y,22,ink,false,'right');text(c4,fmt(r.orders),850,y,22,ink,false,'right');text(c4,money(r.orders?r.sale/r.orders:null),1145,y,22,ink,false,'right');});let yy=rs.length?Math.max(1030,445+Math.min(rs.length,31)*34):500;text(c4,'Metodología',70,yy,30,green,true);wrap(c4,'Venta por emisión: suma de registros conciliados. Promedio OF: venta total dividida por OF totales. Variación: comparación de períodos completos equivalentes. Efecto volumen: variación de OF por valor medio previo; efecto valor: diferencia restante. Cifras en pesos chilenos, redondeadas al peso. Entregas independientes.',70,yy+45,1100,22,muted,30);const result=[p,p2,p3,p4];if(opt.projection)result.push(forecastPage(d,opt,annual));return result;}
 function thermometerSurface(d,p,label,target){if(!p||!Number.isFinite(d.sale)||!(target>0)||p.missing.length||d.conflicts?.length||d.issues?.length)throw Error('Datos no conciliados');const a=surface(2448,3168),c=a.c,w=1224,h=1584;c.scale(2,2);const accent=label==='Starken'?'#405b7c':green,tint=label==='Starken'?blue:pastel;const actual=d.sale/target*100,expected=(p.total-p.remaining)/p.total*100,gap=Math.max(0,target-d.sale),needed=p.remaining?Math.ceil(gap/p.remaining):null;rect(c,40,40,w-80,h-80,'#fff',33,accent);c.lineWidth=6;c.strokeStyle=accent;c.stroke();rect(c,40,40,w-80,250,accent,30);text(c,label.toUpperCase()+' · CHICUREO',w/2,112,29,'#e4ede6',true,'center');text(c,'RUMBO A LA META',w/2,196,66,'white',true,'center',w-140);text(c,monthNames[Number(d.month.slice(5))-1].toUpperCase()+' '+d.month.slice(0,4),w/2,252,38,'white',false,'center');
 const tx=190,top=350,bottom=870,bulb=934;
  // Una sola silueta cerrada: nunca conectar un roundRect con arc mediante una diagonal.
@@ -30,8 +123,8 @@ function pdf(pages,size=[595.28,841.89]){const enc=new TextEncoder(),chunks=[],o
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function pngBlob(canvas){const url=canvas.toDataURL('image/png'),bytes=Uint8Array.from(atob(url.split(',')[1]),x=>x.charCodeAt(0));return new Blob([bytes],{type:'image/png'});}
 async function shareFile(blob,name,message){const file=new File([blob],name,{type:blob.type});if(typeof navigator.share==='function'&&(typeof navigator.canShare!=='function'||navigator.canShare({files:[file]}))){try{await navigator.share({files:[file],title:'Gestark · Analytics Chicureo',text:message});return 'shared';}catch(e){if(e.name==='AbortError')return 'cancelled';}}download(blob,name);let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);copied=true;}}catch(_){}if(copied)alert('Se descargó el archivo y se copió el mensaje para WhatsApp.');else prompt('Archivo descargado. Copia el mensaje para WhatsApp:',message);return 'downloaded';}
-async function report(d,kind,opt){const ps=pages(d,opt),annual=opt.label.includes('anual'),name='Gestark-'+(annual?'Anual':'Mensual')+'-'+opt.period+'.'+kind,blob=kind==='pdf'?pdf(ps):pngBlob(ps[0].canvas);if(opt.share){const period=monthNames[Number(opt.period.slice(5))-1]+' '+opt.period.slice(0,4),message='Hola! Les comparto '+(annual?'el informe anual acumulado a '+period:'el informe mensual de '+period)+' de nuestra sucursal Chicureo. Generado por Gestark Analytics.';return shareFile(blob,name,message);}download(blob,name);}
-async function weekly(d,prev,kind,share=false){if(!d.complete||!Number.isFinite(d.sale)||!Number.isFinite(d.orders))throw Error('Semana incompleta');const p=surface(),{c,w}=p;header(p,'CONTROL DE GESTIÓN · SEMANAL','Resumen semanal',d.start+' al '+d.end,'01 / 01');metric(c,70,330,1100,'Ventas por emisión',money(d.sale));metric(c,70,490,535,'OF emitidas',fmt(d.orders));metric(c,635,490,535,'Valor promedio por OF',money(d.avg),blue);text(c,'Rendimiento por jornada',70,705,34,ink,true);dailyPanels(c,d.rows,d.start,d.end,90,730,1060,310);d.rows.forEach((r,i)=>{const yy=1100+i*52;text(c,r.day,80,yy,27,muted);text(c,money(r.sale),820,yy,30,ink,true,'right');text(c,fmt(r.orders)+' OF',1170,yy,26,ink,false,'right');});if(prev?.complete&&prev.days===d.days&&prev.sale>0&&prev.orders>0){text(c,'Variación semanal de ventas: '+percent((d.sale/prev.sale-1)*100),70,1490,29,green,true);text(c,'Variación de OF: '+percent((d.orders/prev.orders-1)*100),70,1535,27,muted);}else text(c,'Sin comparación semanal equivalente disponible.',70,1490,26,muted);text(c,d.days+' jornadas verificadas · Sin días faltantes',70,1600,25,muted);const name='Gestark-Semanal-'+d.start+'-'+d.end+'.'+kind,blob=kind==='pdf'?pdf([p]):pngBlob(p.canvas);if(share)return shareFile(blob,name,'Hola! Les comparto el resumen de la semana del '+d.start+' al '+d.end+' de nuestra sucursal Chicureo. Generado por Gestark Analytics.');download(blob,name);}
+async function report(d,kind,opt){const ps=pages(d,opt,kind==='png'),annual=opt.label.includes('anual'),name='Gestark-'+(annual?'Anual':'Mensual')+'-'+opt.period+'.'+kind,blob=kind==='pdf'?pdf(ps):pngBlob(ps[0].canvas);if(opt.share){const period=monthNames[Number(opt.period.slice(5))-1]+' '+opt.period.slice(0,4),message='Hola! Les comparto '+(annual?'el informe anual acumulado a '+period:'el informe mensual de '+period)+' de nuestra sucursal Chicureo.'+(opt.projection?' Incluye la proyección para '+(opt.projection.year||longMonth(opt.projection.month))+'.':'')+' Generado por Gestark Analytics.';return shareFile(blob,name,message);}download(blob,name);}
+async function weekly(d,prev,kind,share=false){if(!d.complete||!Number.isFinite(d.sale)||!Number.isFinite(d.orders))throw Error('Semana incompleta');const p=surface(),{c,w}=p;header(p,'CONTROL DE GESTIÓN · SEMANAL','Resumen semanal',d.start+' al '+d.end,'01 / 01');metric(c,70,330,1100,'Ventas por emisión',money(d.sale));metric(c,70,490,535,'OF emitidas',fmt(d.orders));metric(c,635,490,535,'Valor promedio por OF',money(d.avg),blue);text(c,'Rendimiento por jornada',70,705,34,ink,true);dailyPanels(c,d.rows,d.start,d.end,90,730,1060,310);d.rows.forEach((r,i)=>{const yy=1100+i*52;text(c,r.day,80,yy,27,muted);text(c,money(r.sale),820,yy,30,ink,true,'right');text(c,fmt(r.orders)+' OF',1170,yy,26,ink,false,'right');});if(prev?.complete&&prev.days===d.days&&prev.sale>0&&prev.orders>0){text(c,'Variación semanal de ventas: '+percent((d.sale/prev.sale-1)*100),70,1490,29,green,true);text(c,'Variación de OF: '+percent((d.orders/prev.orders-1)*100),70,1535,27,muted);}else text(c,'Sin comparación semanal equivalente disponible.',70,1490,26,muted);text(c,d.days+' jornadas verificadas · Sin días faltantes',70,1600,25,muted);const name='Gestark-Semanal-'+d.start+'-'+d.end+'.'+kind,blob=kind==='pdf'?pdf([p]):pngBlob(p.canvas);if(share)return shareFile(blob,name,'Hola! Les comparto el resumen de la semana del '+d.start+' al '+d.end+' de nuestra sucursal Chicureo.'+(opt.projection?' Incluye la proyección para '+(opt.projection.year||longMonth(opt.projection.month))+'.':'')+' Generado por Gestark Analytics.');download(blob,name);}
 function dateLabel(d){return new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));}
 // Composición 4:5 para WhatsApp. El gráfico usa exclusivamente jornadas completas.
 function advanceLine(c,d,x,y,w,h){const rs=root.GestarkAnalyticsCore.dailyChartRows(d.rows,d.start,d.end).weekdays;const left=x+78,right=x+w-78,top=y+36,base=y+h-44;if(!rs.length){text(c,'Sin registros de lunes a viernes.',x,y+45,24,muted);return;}const lo=Math.min(...rs.map(r=>r.sale)),hi=Math.max(...rs.map(r=>r.sale)),scale=hi-lo||Math.max(hi,1)*.1;const pts=rs.map((r,i)=>[rs.length===1?(left+right)/2:left+i*(right-left)/(rs.length-1),base-(r.sale-lo)/scale*(base-top)]);c.lineWidth=1;c.strokeStyle=line;c.setLineDash([5,6]);for(const yy of [top,(top+base)/2,base]){c.beginPath();c.moveTo(left,yy);c.lineTo(right,yy);c.stroke();}c.setLineDash([]);if(pts.length>1){c.beginPath();pts.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));c.lineTo(right,base);c.lineTo(left,base);c.closePath();c.fillStyle='#edf4ee';c.fill();c.beginPath();pts.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));c.strokeStyle='#548c70';c.lineWidth=4;c.lineJoin='round';c.lineCap='round';c.stroke();}const step=(right-left)/Math.max(1,rs.length-1);rs.forEach((r,i)=>{const [px,py]=pts[i];c.beginPath();c.arc(px,py,5,0,Math.PI*2);c.fillStyle=green;c.fill();if(rs.length<=7)text(c,money(r.sale),px,py-14,20,ink,true,'center',Math.min(145,step-6));if(rs.length<=8||i===0||i===rs.length-1||i%4===0)text(c,r.day.slice(8)+'/'+r.day.slice(5,7),px,base+30,20,muted,false,'center');});}
@@ -58,5 +151,9 @@ c=create('05 / PROYECCIONES Y CONCLUSIONES','Perspectiva de cierre');const f=m.f
 for(let start=0;start<m.months.length;start+=30){c=create('ANEXO / BASE COMERCIAL','Histórico mensual');const xs=[80,290,420,565,755,945,1160];['Mes','Venta','OF','Entregas','Meta Starken','Meta Green Box','Estado'].forEach((s,i)=>text(c,s,xs[i],340,19,green,true,i?'right':'left',i?175:100));m.months.slice(start,start+30).forEach((r,i)=>{const y=385+i*42;if(i%2===0)rect(c,70,y-28,1100,39,'#f1f5f2',5);const state=r.conflicts.length||r.issues.length?'Revisar':!Number.isFinite(r.sale)||!Number.isFinite(r.orders)?'Sin cobertura':r.closed?'Cerrado':'Avance';const fields=[r.month,money(r.sale),fmt(r.orders),money(r.deliveries),money(r.starken),money(r.greenbox),state];fields.forEach((v,j)=>text(c,v,xs[j],y,20,j===6&&state==='Revisar'?'#965858':ink,false,j?'right':'left',j===0?105:j===2?125:j===3?140:j===6?200:180));});}
 return ps;}
 async function emergency(m,share=false){const ps=emergencyPages(m),blob=pdf(ps),name='Gestark-Piloto-Chicureo-Emergencia-'+m.cutoff+'.pdf';if(share)return shareFile(blob,name,'Hola! Les comparto el informe ejecutivo de desempeño comercial del Piloto Chicureo. Datos hasta el '+dateLabel(m.cutoff)+'. Preparado por Gestark Analytics.');download(blob,name);}
-root.GestarkAnalyticsPrint={report,thermometer,thermometerPreview,weekly,advance,emergency};
+function forecastOnly(period,projection){
+  const page=forecastPage(null,{period,projection},true,true);
+  download(pdf([page]),'Gestark-Proyeccion-'+projection.year+'-corte-'+period+'.pdf');
+}
+root.GestarkAnalyticsPrint={forecastOnly,report,thermometer,thermometerPreview,weekly,advance,emergency};
 })(window);
