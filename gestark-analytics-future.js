@@ -58,14 +58,21 @@ function train(history,key,origin,now){
   const points=history.filter(r=>positive(r[key])).map(r=>({t:r.t,value:r[key]}));
   const predict=fit(points,origin);
   if(!predict)return null;
-  const errors=[];
-  for(const p of points){
-    const past=fit(points,p.t);
-    if(past)errors.push({actual:p.value,estimate:past(p.t)});
+  const errors=[],scores=[];
+  // Para h meses, el último dato permitido es el de t-h. La ventana se expande por fecha.
+  for(const h of [1,3,6,12,24]){
+    const sample=[];
+    for(const p of points){
+      const past=fit(points,p.t-h+1);
+      if(past)sample.push({actual:p.value,estimate:past(p.t)});
+    }
+    if(h===1)errors.push(...sample);
+    if(sample.length>=3)scores.push({h,n:sample.length,
+      wape:sum(sample.map(e=>Math.abs(e.actual-e.estimate)))/sum(sample.map(e=>e.actual))});
   }
   const logErrors=errors.map(e=>Math.abs(Math.log(e.actual/e.estimate))).sort((a,b)=>a-b);
   const radius=errors.length>=8?logErrors[Math.ceil(.8*errors.length)-1]:null;
-  const wape=errors.length?sum(errors.map(e=>Math.abs(e.actual-e.estimate)))/sum(errors.map(e=>e.actual)):null;
+  const wape=scores[0]?.wape??null;
   // La estimación en curso no se registra como cierre ni participa en la prueba retrospectiva.
   const hasLive=positive(now?.[key])&&positive(now.total)&&now.completed>=3&&now.completed<=now.total;
   const shift=hasLive?clamp(Math.log(now[key]/predict(origin)),-.25,.25)*now.completed/now.total:0;
@@ -74,7 +81,7 @@ function train(history,key,origin,now){
     const n=predict(t)*Math.exp(h>0?shift*Math.pow(.5,h/4):0);
     return Math.max(1,Math.round(n));
   }
-  return {points,predict,value,radius,wape,count:errors.length,hasLive};
+  return {points,value,radius,wape,count:errors.length,hasLive,scores};
 }
 
 function build(history,month,now=null){
@@ -88,7 +95,7 @@ function build(history,month,now=null){
     const model=models[key];
     if(!model)continue;
     const {count,wape,points,radius,hasLive}=model;
-    summary[key]={count,wape,months:points.length,last:stamp(points.at(-1).t),radius,hasLive};
+    summary[key]={count,wape,months:points.length,last:stamp(points.at(-1).t),radius,hasLive,scores:model.scores};
     for(let t=origin-11;t<=origin;t++){
       let v=points.find(p=>p.t===t)?.value,kind='closed';
       if(t===origin&&hasLive){v=now[key];kind='current';}

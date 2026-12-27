@@ -161,7 +161,7 @@ function switches(label,values,value,change){
   row.setAttribute('role','group');row.setAttribute('aria-label',label);
   for(const [id,name] of values){
     const b=button(name,()=>{if(value!==id)change(id);});
-    b.setAttribute('aria-pressed',String(value===id));row.append(b);
+    b.setAttribute('aria-pressed',String(value===id));b.classList.toggle('active',value===id);row.append(b);
   }
   return row;
 }
@@ -196,10 +196,16 @@ function planningCard(plan,state,analysis){
   for(const [k,name] of fields){
     const stat=plan.summary[k];
     detail.append(el('p',!stat?name+' sin cobertura suficiente.':name+' · '+stat.months+' meses cerrados hasta '+monthLabel(stat.last)+'. '+
-      (stat.hasLive?'Incluye una señal temporal del cierre en curso. ':'Se utilizan solo meses cerrados. ')+
-      (stat.count?'Error absoluto ponderado a un mes: '+percentage(stat.wape)+' en '+stat.count+' pruebas cronológicas.':'Aún no hay suficientes meses para evaluar el error.')));
+      (stat.hasLive?'Incluye un ajuste temporal por el cierre en curso.':'Se utilizan solo meses cerrados.')));
   }
-  detail.append(el('p','Se estima cada mes con su patrón estacional y una tendencia interanual que pierde fuerza con el tiempo. La prueba usa solo meses anteriores a cada corte y excluye el ajuste del mes en curso. No mide la precisión a 24 meses.'),
+  const score=(key,h)=>{
+    const item=plan.summary[key]?.scores.find(r=>r.h===h);
+    return item?percentage(item.wape)+' ('+item.n+')':'—';
+  };
+  detail.append(el('h4','Error histórico por plazo'),
+    el('p','Error absoluto ponderado (WAPE). Entre paréntesis figura el número de pruebas. Se omiten los plazos con menos de tres pruebas.'),
+    table(['Plazo','Ventas','OF'],[1,3,6,12,24].map(h=>[h+(h===1?' mes':' meses'),score('sale',h),score('orders',h)])));
+  detail.append(el('p','Se estima cada mes con su patrón estacional y una tendencia interanual que pierde fuerza con el tiempo. Cada prueba mide un mes futuro con los datos disponibles hasta el corte histórico y excluye el ajuste provisional. No mide el error del total anual.'),
     el('p','Los escenarios simulan cambios anuales de volumen y valor por orden respecto del central. Se aplican de forma compuesta y gradual. Son supuestos de planificación, sin atribuir efectos automáticos a los indicadores económicos.'),
     el('p','El rango orientativo usa el percentil 80 de los errores absolutos en escala logarítmica de al menos ocho pruebas. Se amplía con el horizonte. En trimestres y años se suman los extremos mensuales. No es una probabilidad de cumplimiento.'));
   card.append(horizon,selectors,inputs,note,result,toggle);
@@ -221,7 +227,7 @@ function planningCard(plan,state,analysis){
     for(const [k,name,format] of fields){
       const b=baseline[k],value=totals[k];
       const tile=kpi(name,format(value),b?pct(growth[k])+' frente a '+(full?Number(year)-1:'igual período anterior'):'Sin comparación disponible');
-      if(totals[k+'Low']!==null)tile.append(el('small','Rango '+format(totals[k+'Low'])+' – '+format(totals[k+'High'])));
+      if(totals[k+'Low']!==null)tile.append(el('small','Rango orientativo '+format(totals[k+'Low'])+' – '+format(totals[k+'High'])));
       grid.append(tile);
     }
     result.append(grid);
@@ -230,7 +236,7 @@ function planningCard(plan,state,analysis){
       const suffix=[];
       if(bases.some(b=>b.future))suffix.push('proyecciones del mismo escenario');
       if(bases.some(b=>b.current))suffix.push('el cierre estimado del mes actual');
-      if(estimates.length)suffix.push('estimación para '+estimates.map(monthLabel).join(', '));
+      if(estimates.length)suffix.push('una estimación para '+estimates.map(m=>monthLabel(m).toLowerCase()).join(', '));
       const comparison=fields.filter(([k])=>baseline[k]).map(([k,,format])=>format(baseline[k].total)+(k==='orders'?' OF':''));
       result.append(el('small','Base de comparación '+(Number(year)-1)+' · '+comparison.join(' y ')+'. '+(suffix.length?'Incluye '+suffix.join(' y ')+'.':'Cierres confirmados.')));
     }
@@ -355,7 +361,7 @@ async function open(){
  if(tab==='Proyecciones'&&future.enabled){
    const current=today().slice(0,7);
    try{
-     const [,d]=await Promise.all([import('./gestark-analytics-future.js?v=24m1'),readMonth(current)]);
+     const [,d]=await Promise.all([import('./gestark-analytics-future.js?v=24m2'),readMonth(current)]);
      if(!valid()||seq!==request)return;
      const {p,analysis}=await projection(d,history,()=>valid()&&seq===request);
      if(!valid()||seq!==request)return;

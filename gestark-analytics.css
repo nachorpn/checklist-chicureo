@@ -47,7 +47,11 @@
 /* Analytics · planificación de 24 meses */
 #analytics-root .ga-switches{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:var(--gestark-soft,#e7f0e9)}
 #analytics-root .ga-switches button{flex:1 1 108px;padding:8px 5px;font-size:13px;font-weight:650;background:transparent;color:var(--ga-green);border:1px solid transparent}
-#analytics-root .ga-switches button[aria-pressed=true]{background:var(--ga-white,#fff);border-color:var(--ga-line);box-shadow:0 1px 3px #123c3012}
+#analytics-root .ga-workspace .ga-switches button[aria-pressed=true]:not(:disabled){background:var(--gestark-jade,#0c493d);border-color:var(--gestark-jade,#0c493d);color:#fff;box-shadow:0 1px 3px #123c3012}
+html[data-gs-theme=dark] #analytics-root .ga-workspace .ga-switches{background:var(--g-soft)}
+html[data-gs-theme=dark] #analytics-root .ga-workspace .ga-switches button[aria-pressed=true]{background:var(--g-primary)!important;color:var(--g-on)!important}
+html[data-gs-theme=dark] #analytics-root .ga-future-bar{background:var(--g-soft)}
+html[data-gs-theme=dark] #analytics-root .ga-future-bar i{background:var(--g-accent)}
 #analytics-root .ga-future{display:grid;gap:14px;min-width:0}
 #analytics-root .ga-future-fields:not([hidden]),#analytics-root .ga-future-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px}
 #analytics-root .ga-future-fields label{display:grid;align-content:end;gap:5px;font-size:14px;font-weight:600;min-width:0}
