@@ -16,11 +16,19 @@ function dailyPanels(c,rows,start,end,x,y,w,h){const rs=root.GestarkAnalyticsCor
 const jade='#095444',navy='#234d81',fog='#edf4fd';
 const longMonth=m=>monthNames[+m.slice(5)-1]+' de '+m.slice(0,4);
 const ticketOf=r=>r.orders>0&&Number.isFinite(r.sale)?r.sale/r.orders:null;
+function drawStars(c,x,y){
+  for(const color of ['#e8a838','#00a86b','#5b8bb3']){
+    c.save();c.translate(x,y);c.scale(.68,.68);
+    c.beginPath();c.moveTo(0,-24);
+    c.bezierCurveTo(3,-11,11,-3,24,0);c.bezierCurveTo(11,3,3,11,0,24);
+    c.bezierCurveTo(-3,11,-11,3,-24,0);c.bezierCurveTo(-11,-3,-3,-11,0,-24);
+    c.fillStyle=color;c.fill();c.restore();x+=36;
+  }
+}
 function reportHeader(p,k,title,subtitle,n,total){
   const {c}=p;
-  rect(c,70,52,38,38,jade,10);
-  text(c,'G',89,81,27,'white',true,'center');
-  text(c,'Gestark  /  Analytics',122,81,29,jade,true);
+  drawStars(c,86,71);
+  text(c,'Gestark  /  Analytics',193,81,29,jade,true);
   text(c,'STGO. CHICUREO',1170,79,23,muted,true,'right');
   text(c,k,70,151,23,n===5?navy:jade,true);
   text(c,title,70,218,56,ink,true,'left',1100);
@@ -41,7 +49,7 @@ function reportTarget(c,y,label,sale,target){
   if(!(target>0))return;
   text(c,percent(100*sale/target),1170,y,30,jade,true,'right');
   rect(c,70,y+20,1100,13,'#e7efeb',6);
-  if(sale>0)rect(c,70,y+20,1100*Math.min(1,sale/target),13,jade,6);
+  if(sale>0)rect(c,70,y+20,1100*Math.min(1,sale/target),13,label==='Green Box'?'#00a86b':'#5b8bb3',6);
   text(c,sale===target?'Meta alcanzada':money(Math.abs(sale-target))+(sale>target?' sobre la meta':' para alcanzar la meta'),70,y+70,24,sale>=target?jade:'#915424');
 }
 function cover(p,d,opt,annual,period,total){
@@ -56,7 +64,7 @@ function cover(p,d,opt,annual,period,total){
   text(c,'Cumplimiento de metas',70,807,35,ink,true);
   reportTarget(c,867,'Starken',d.sale,d.starken);
   reportTarget(c,993,'Green Box',d.sale,d.greenbox);
-  rect(c,70,1110,1100,213,fog);
+  rect(c,70,1110,1100,213,fog);rect(c,70,1140,7,152,'#5b8bb3',3);
   if(f){
     text(c,'Proyección para '+(f.year||longMonth(f.month)),100,1168,33,navy,true);
     text(c,'ESCENARIO CENTRAL',1140,1165,21,navy,true,'right');
@@ -143,16 +151,41 @@ async function weekly(d,prev,kind,share=false){if(!d.complete||!Number.isFinite(
 function dateLabel(d){return new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));}
 // Composición 4:5 para WhatsApp. El gráfico usa exclusivamente jornadas completas.
 function advanceLine(c,d,x,y,w,h){const rs=root.GestarkAnalyticsCore.dailyChartRows(d.rows,d.start,d.end).weekdays;const left=x+78,right=x+w-78,top=y+36,base=y+h-44;if(!rs.length){text(c,'Sin registros de lunes a viernes.',x,y+45,24,muted);return;}const lo=Math.min(...rs.map(r=>r.sale)),hi=Math.max(...rs.map(r=>r.sale)),scale=hi-lo||Math.max(hi,1)*.1;const pts=rs.map((r,i)=>[rs.length===1?(left+right)/2:left+i*(right-left)/(rs.length-1),base-(r.sale-lo)/scale*(base-top)]);c.lineWidth=1;c.strokeStyle=line;c.setLineDash([5,6]);for(const yy of [top,(top+base)/2,base]){c.beginPath();c.moveTo(left,yy);c.lineTo(right,yy);c.stroke();}c.setLineDash([]);if(pts.length>1){c.beginPath();pts.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));c.lineTo(right,base);c.lineTo(left,base);c.closePath();c.fillStyle='#edf4ee';c.fill();c.beginPath();pts.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));c.strokeStyle='#548c70';c.lineWidth=4;c.lineJoin='round';c.lineCap='round';c.stroke();}const step=(right-left)/Math.max(1,rs.length-1);rs.forEach((r,i)=>{const [px,py]=pts[i];c.beginPath();c.arc(px,py,5,0,Math.PI*2);c.fillStyle=green;c.fill();if(rs.length<=7)text(c,money(r.sale),px,py-14,20,ink,true,'center',Math.min(145,step-6));if(rs.length<=8||i===0||i===rs.length-1||i%4===0)text(c,r.day.slice(8)+'/'+r.day.slice(5,7),px,base+30,20,muted,false,'center');});}
-function advanceSurface(d,g){const p=surface(1080,1350),{c,w}=p,pad=48,wide=w-2*pad,a=root.GestarkAnalyticsCore.greenBoxAdvance(d,g),cw=(wide-16)/2;const label=(s,x,y)=>text(c,s,x,y,24,muted),value=(v,x,y,max,color=green,size=43)=>text(c,v,x,y,size,color,true,'left',max);
-text(c,'GESTARK ANALYTICS · STGO. CHICUREO',pad,62,22,green,true);text(c,'Avance comercial',pad,118,49,ink,true);text(c,'Datos hasta el '+dateLabel(d.cutoff),pad,163,29,green,true,'left',wide);
-rect(c,pad,193,wide,315,pastel,20);label('Ventas acumuladas',pad+24,233);value(money(d.sale),pad+24,296,wide-48,green,61);text(c,'Período: '+d.start.slice(8)+'/'+d.start.slice(5,7)+' al '+d.cutoff.slice(8)+'/'+d.cutoff.slice(5,7),pad+24,329,21,muted);
-text(c,'Meta Green Box · '+(a.month?monthNames[Number(a.month.slice(5))-1]+' '+a.month.slice(0,4):'—'),pad+24,365,25,green,true,'left',wide-48);text(c,money(a.target),w-pad-24,401,36,green,true,'right',wide-48);
-if(!a.samePeriod)text(c,'Venta del mes '+money(a.monthSale)+' · corte '+(a.cutoff?dateLabel(a.cutoff):'sin datos'),pad+24,401,18,muted,false,'left',wide*.57);
-const tx=pad+24,tw=wide-48;rect(c,tx,419,tw,12,'#fff',6);if(Number.isFinite(a.achievement)&&a.achievement>0)rect(c,tx,419,Math.max(1,tw*Math.min(100,a.achievement)/100),12,'#80a793',6);if(Number.isFinite(a.expected)){const mx=tx+tw*Math.min(100,Math.max(0,a.expected))/100;c.strokeStyle='#405b7c';c.lineWidth=3;c.beginPath();c.moveTo(mx,414);c.lineTo(mx,437);c.stroke();}text(c,percent(a.achievement)+' cumplido',tx,474,32,green,true,'left',tw*.55);text(c,percent(a.expected)+' esperado al corte',w-pad-24,474,24,'#405b7c',true,'right',tw*.43);
-function tile(x,y,labelText,v,fill,color){rect(c,x,y,cw,112,fill,16);label(labelText,x+20,y+34);value(v,x+20,y+85,cw-40,color,39);}
-tile(pad,526,'Días operativos restantes',fmt(a.remaining),'#e8edf5','#405b7c');tile(pad+cw+16,526,!a.verified&&Number.isFinite(a.perDay)?'Venta diaria necesaria · provisional':'Venta diaria necesaria',money(a.perDay),'#f4f0e6',green);
-tile(pad,650,'Venta promedio diaria',money(a.periodAverage),'#f3f6f3',ink);tile(pad+cw+16,650,'Venta pendiente',money(a.gap),'#f3f6f3',ink);
-text(c,'OF emitidas',pad,800,23,muted);value(fmt(d.orders),pad,845,cw,ink,37);text(c,'Promedio por OF',pad+cw+16,800,23,muted);value(money(d.avg),pad+cw+16,845,cw,ink,37);
+function advanceSurface(d,g){const p=surface(1080,1350),{c,w}=p,pad=48,wide=w-2*pad,a=root.GestarkAnalyticsCore.greenBoxAdvance(d,g),cw=(wide-16)/2;const value=(v,x,y,max,color=green,size=43)=>text(c,v,x,y,size,color,true,'left',max);
+drawStars(c,64,49);
+text(c,'Gestark Analytics',169,59,30,jade,true);
+text(c,'STGO. CHICUREO',w-pad,58,22,muted,true,'right');
+text(c,'Avance comercial',pad,128,51,ink,true);
+text(c,'Datos hasta el '+dateLabel(d.cutoff),pad,169,27,green,true,'left',wide);
+rect(c,pad,196,wide,208,'#0b4236',25);
+text(c,'Ventas acumuladas',pad+26,245,26,'#c8eddf',true);
+text(c,money(d.sale),pad+24,326,66,'white',true,'left',wide*.56);
+text(c,'Período del '+d.start.slice(8)+'/'+d.start.slice(5,7)+' al '+d.cutoff.slice(8)+'/'+d.cutoff.slice(5,7),pad+26,373,24,'#c8eddf');
+for(const [i,l,v] of [[0,'OF emitidas',fmt(d.orders)],[1,'Promedio por OF',money(d.avg)]]){
+ text(c,l,w-pad-26,242+i*87,23,'#c8eddf',false,'right');
+ text(c,v,w-pad-26,283+i*87,37,'white',true,'right',wide*.37);
+}
+text(c,'Meta Green Box · '+(a.month?monthNames[Number(a.month.slice(5))-1]+' '+a.month.slice(0,4):'—'),pad,455,27,jade,true,'left',wide*.57);
+text(c,money(a.target),w-pad,455,34,jade,true,'right',wide*.42);
+if(!a.samePeriod)text(c,'Venta del mes '+money(a.monthSale)+' · corte '+(a.cutoff?dateLabel(a.cutoff):'sin datos'),pad,489,22,muted,false,'left',wide);
+const tx=pad,tw=wide;
+rect(c,tx,512,tw,16,'#e5eeea',8);
+if(Number.isFinite(a.achievement)&&a.achievement>0)rect(c,tx,512,Math.max(1,tw*Math.min(100,a.achievement)/100),16,'#00a86b',8);
+if(Number.isFinite(a.expected)){
+ const mx=tx+tw*Math.min(100,Math.max(0,a.expected))/100;
+ rect(c,mx-3,504,6,32,'#5b8bb3',3);
+}
+text(c,percent(a.achievement)+' cumplido',tx,572,30,jade,true,'left',tw*.52);
+text(c,percent(a.expected)+' esperado al corte',w-pad,572,24,navy,true,'right',tw*.46);
+function tile(x,y,l,v,fill,color){
+ rect(c,x,y,cw,112,fill,16);
+ text(c,l,x+20,y+35,24,color,false,'left',cw-40);
+ value(v,x+20,y+85,cw-40,color,40);
+}
+tile(pad,600,!a.verified&&Number.isFinite(a.perDay)?'Venta diaria necesaria · provisional':'Venta diaria necesaria',money(a.perDay),'#fff3d9','#794805');
+tile(pad+cw+16,600,'Días operativos restantes',fmt(a.remaining),'#ebf3fa',navy);
+tile(pad,727,'Venta pendiente',money(a.gap),'#f2f6f4',ink);
+tile(pad+cw+16,727,'Venta promedio diaria',money(a.periodAverage),'#f2f6f4',ink);
 c.strokeStyle=line;c.lineWidth=1;c.beginPath();c.moveTo(pad,875);c.lineTo(w-pad,875);c.stroke();text(c,'Evolución diaria de ventas',pad,914,30,ink,true);text(c,'Lunes a viernes · Jornada completa',pad,945,23,muted);advanceLine(c,d,pad,965,wide,230);
 wrap(c,'Días operativos del avance: lunes a viernes, sin feriados. Las ventas y OF de sábados se mantienen en los acumulados.',pad,1216,wide,20,muted,24);
 let status=!d.complete?'Avance parcial · '+d.missing.length+' jornadas faltantes · '+d.unknown.length+' fechas sin calendario validado.':d.days+' jornadas registradas · Cobertura verificada.';if(!a.verified)status+=Number.isFinite(a.perDay)?' Venta diaria provisional.':' Ritmo pendiente de validación.';text(c,status,pad,1281,20,!d.complete?'#8c4b4b':muted,false,'left',wide);text(c,'Gestark Analytics · Uso interno',pad,1322,18,muted);return p;}

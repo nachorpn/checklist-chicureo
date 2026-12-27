@@ -73,3 +73,101 @@ html[data-gs-theme=dark] #analytics-root .ga-future-bar i{background:var(--g-acc
  #analytics-root .ga-future-rows details summary{grid-template-columns:1fr auto;gap:3px 6px;font-size:13px}
  #analytics-root .ga-future-rows summary small{grid-column:2}
 }
+
+/* Analytics · identidad Gestark v73 */
+#analytics-root{--sun:#e8a838;--mint:#00a86b;--sky:#5b8bb3;--paper:#fff;--rule:#dae5df;--quiet:#526760;--title:#123b30;--wash:#f6f9f7;--mint-soft:#e4f6ee;--sun-soft:#fff4dc;--sky-soft:#ebf3fa;--mark:#095444}
+html[data-gs-theme=dark] #analytics-root{--sun:#ffb936;--mint:#22edaa;--sky:#57baff;--paper:var(--g-surface);--rule:var(--g-line);--quiet:var(--g-muted);--title:var(--g-ink);--wash:var(--g-base);--mint-soft:#0e3328;--sun-soft:#382b14;--sky-soft:#122b43;--mark:#22edaa}
+#analytics-root .ga-shell{max-width:1500px}
+#analytics-root .ga-head{min-height:74px;padding:14px 0;gap:8px;border-bottom:1px solid var(--rule);margin-bottom:20px}
+.ga-brand{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center}
+.ga-stars{grid-row:1/3;width:69px;display:block}
+.ga-stars svg{display:block;width:100%}
+.ga-stars path:first-child{fill:var(--sun)}.ga-stars path:nth-child(2){fill:var(--mint)}.ga-stars path:last-child{fill:var(--sky)}
+#analytics-root .ga-brand h1{font-size:23px;letter-spacing:-.8px;color:var(--title);margin:0}
+#analytics-root .ga-brand small{font-size:10px;letter-spacing:.15em;margin-top:3px}
+#analytics-root .ga-toolbar{gap:8px;margin-bottom:12px}
+#analytics-root .ga-toolbar h2{margin-right:auto}
+#analytics-root .ga-tabs button[data-tab=Comparar] svg,#analytics-root .ga-tabs button[data-tab=Registros] svg{color:var(--sky)}
+#analytics-root .ga-tabs button[data-tab=Proyecciones] svg,#analytics-root .ga-tabs button[data-tab=Termómetro] svg{color:var(--sun)}
+#analytics-root .ga-tabs button[data-tab=Resumen] svg,#analytics-root .ga-tabs button[data-tab=Informes] svg{color:var(--mint)}
+#analytics-root .ga-tabs button[aria-pressed=true] svg{color:inherit}
+#analytics-root .ga-body{gap:14px}
+#analytics-root .ga-body[data-tab=Comparar] .ga-block-title,#analytics-root .ga-body[data-tab=Proyecciones] .ga-block-title{border-left:4px solid var(--sky);padding-left:10px}
+#analytics-root .ga-body[data-tab=Proyecciones] .ga-block-title{border-color:var(--sun)}
+#analytics-root .ga-period{grid-template-columns:auto minmax(0,280px) 1fr;gap:12px;padding:0;background:transparent!important;border:none;box-shadow:none}
+#analytics-root .ga-period>small{grid-column:auto;text-align:right;color:var(--quiet)}
+#analytics-root .ga-period h3{font-size:14px}
+#analytics-root .ga-period .ga-selects select{padding:6px 8px;font-size:14px;min-height:40px;border-color:var(--rule)}
+#analytics-root .ga-selects select:first-child{flex:.72}
+.ga-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,34%);grid-template-areas:"period period" "balance hub" "goals hub";align-items:start;gap:14px}
+.ga-overview .ga-period{grid-area:period}
+.ga-overview .ga-hub{grid-area:hub}
+.ga-overview .ga-objectives{grid-area:goals}
+#analytics-root .ga-overview .ga-balance{grid-area:balance;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:22px 24px;border-radius:20px;background:#0b4236!important;color:white}
+#analytics-root .ga-overview .ga-balance>.ga-kpi{border:0;border-radius:0;background:transparent!important;padding:0;gap:4px;container-type:inline-size}
+#analytics-root .ga-overview .ga-balance>.ga-hero{grid-column:1/-1;border-bottom:1px solid #ffffff35;padding-bottom:14px}
+html #analytics-root .ga-overview .ga-balance>.ga-kpi strong{color:#fff!important;font-size:clamp(18px,12cqi,25px)}
+html #analytics-root .ga-overview .ga-balance>.ga-hero strong{font-size:clamp(27px,10cqi,46px);letter-spacing:-.04em}
+html #analytics-root .ga-overview .ga-balance>.ga-kpi small{color:#d0f1e5!important;font-size:13px}
+#analytics-root .ga-overview .ga-hub{padding:18px;gap:14px;align-self:start}
+.ga-hub-actions{display:grid;gap:8px}
+#analytics-root .ga-workspace .ga-hub button.ga-hub-btn{display:flex;align-items:center;text-align:left;gap:12px;border:1px solid var(--rule)!important;border-radius:14px;padding:14px 12px;background:var(--paper)!important;color:var(--title)!important}
+#analytics-root .ga-hub button.ga-hub-btn:hover{border-color:var(--mark)!important}
+.ga-hub-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none}
+.ga-hub-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.ga-month .ga-hub-icon{background:var(--sky-soft)}
+.ga-month .ga-hub-icon svg{color:var(--sky)}
+.ga-year .ga-hub-icon{background:var(--sun-soft)}
+.ga-year .ga-hub-icon svg{color:var(--sun)}
+.ga-hub-copy{display:grid;gap:2px;flex:1}
+.ga-hub-copy b{font-size:15px}
+.ga-hub-btn>span:last-child{font-size:22px}
+#analytics-root .ga-hub .ga-hub-copy small{color:var(--quiet)!important;font-size:12px}
+#analytics-root .ga-workspace .ga-hub button.ga-send:not(:disabled){background:var(--mint-soft)!important;border-color:var(--mint)!important;color:var(--mark)!important}
+.ga-send .ga-hub-icon{background:var(--mint)}
+.ga-send svg{color:#092d24}
+.ga-hub-foot{display:flex;gap:8px}
+#analytics-root .ga-hub .ga-hub-foot button{font-size:12px;line-height:1.25;padding:6px;flex:1}
+#analytics-root .ga-overview .ga-objective{padding:16px;gap:8px;container-type:inline-size}
+#analytics-root .ga-overview .ga-objective .ga-kpi:not(.ga-need){padding:0;background:transparent!important}
+#analytics-root .ga-overview .ga-objective .ga-kpi strong{font-size:clamp(15px,8.3cqi,22px)}
+#analytics-root .ga-overview .ga-objective .ga-need{padding:10px}
+#analytics-root .ga-overview .ga-objective b{font-size:13px}
+#analytics-root .ga-overview .ga-objective.greenbox .ga-track div{background:var(--mint)}
+#analytics-root .ga-overview .ga-objective.starken .ga-track div{background:var(--sky)}
+#analytics-root .ga-overview .ga-objective.greenbox{order:-1}
+#analytics-root .ga-body[data-tab=Informes]>.ga-switches{flex-wrap:nowrap}
+#analytics-root .ga-doc-actions button{min-width:115px;font-size:14px}
+#analytics-root .ga-week>.ga-doc-actions button[data-action=primary]{order:-1}
+#analytics-root .ga-doc-grid{align-items:stretch}
+#analytics-root .ga-doc{grid-template-rows:auto auto 1fr auto auto}
+#analytics-root .ga-doc-type{color:var(--mark)}
+#analytics-root .ga-doc .ga-doc-type+ b{font-size:17px}
+@media(max-width:1050px){
+ .ga-overview{grid-template-columns:1fr;grid-template-areas:"period" "balance" "hub" "goals";gap:12px}
+ #analytics-root .ga-overview .ga-balance{grid-template-columns:1.5fr 1fr 1fr;align-items:center}
+ #analytics-root .ga-overview .ga-balance>.ga-hero{grid-column:auto;border:0;padding:0}
+ .ga-hub-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr))}
+ #analytics-root .ga-hub button.ga-hub-btn{gap:7px}
+}
+@media(max-width:680px){
+ #analytics-root .ga-head{margin-bottom:10px;min-height:60px;padding:10px 0}
+ #analytics-root .ga-brand h1{font-size:clamp(16px,4.85vw,21px)}
+ .ga-stars{width:clamp(38px,12vw,56px)}.ga-brand{column-gap:8px}
+ #analytics-root .ga-back{font-size:13px;padding:10px}
+ #analytics-root .ga-toolbar h2{font-size:19px}
+ #analytics-root .ga-toolbar button{font-size:12px!important;padding:6px 8px!important}
+ #analytics-root .ga-period{grid-template-columns:1fr;gap:5px}
+ #analytics-root .ga-period h3{display:none}
+ #analytics-root .ga-period>small{text-align:left;font-size:11px}
+ #analytics-root .ga-overview .ga-balance{grid-template-columns:1fr 1fr;gap:10px;padding:16px 18px}
+ #analytics-root .ga-overview .ga-balance>.ga-hero{grid-column:1/-1;border-bottom:1px solid #ffffff35;padding-bottom:10px}
+ #analytics-root .ga-overview .ga-hub{padding:12px;gap:9px}
+ #analytics-root .ga-overview .ga-hub h3{font-size:16px}
+ .ga-hub-actions{grid-template-columns:1fr;gap:6px}
+ #analytics-root .ga-workspace .ga-hub button.ga-hub-btn{padding:9px 11px}
+ #analytics-root .ga-week>.ga-doc-actions button[data-action=primary]{flex-basis:100%}
+ #analytics-root .ga-documents,#analytics-root .ga-week{padding:12px;gap:10px}
+ #analytics-root .ga-doc{gap:6px;padding:12px}
+ #analytics-root .ga-objective-grid{grid-template-columns:1fr}
+}
