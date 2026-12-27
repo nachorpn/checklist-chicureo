@@ -70,3 +70,19 @@ assert.equal(dailyGoal(sample,'2026-12-08').remaining,19);assert.equal(forecast(
 console.log('OK termómetro L–V, avance esperado, importes, sábado, feriado y aislamiento');
 await import('./test-gestark-projection.cjs');
 await import('./test-gestark-future.cjs');
+
+{
+ const rows=[{day:'2026-12-24',sale:1000,orders:2},{day:'2026-12-26',sale:200,orders:1}];
+ const d=monthData('2026-12',{month:'2026-12',greenbox:3100,starken:2000,daily:rows},[],'2026-12-27');
+ const g=advanceReportGoals(d,'2026-12-27');
+ assert.equal(g.sale,1200);
+ assert.equal(g.remaining,4);
+ assert.equal(g.verified,false);
+ assert.equal(g.goals[1].perDay,475);
+ assert.equal(g.goals[0].perDay,200);
+ assert.equal(advanceReportGoals({...d,rows:rows.slice(0,1),sale:1000},'2026-12-24').remaining,4);
+ assert.equal(advanceReportGoals({...d,conflicts:[{}]},'2026-12-27').goals[1].perDay,null);
+ assert.equal(advanceReportGoals({...d,sale:3100},'2026-12-27').goals[1].perDay,0);
+ assert.equal(advanceReportGoals({...d,rows:[...rows,{day:'2026-12-31'}]},'2026-12-31').goals[1].perDay,null);
+ assert.equal(forecast(d,'2026-12-27'),null);
+}
