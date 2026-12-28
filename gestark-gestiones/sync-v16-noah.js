@@ -97,33 +97,6 @@ function saveReason(e){
   default:return 'No recibimos confirmación del servidor.';
  }
 }
-async function persistChange(x,identity,active){
- const check=()=>{if(!active())throw Error('Sesión cambió');};
- const id=String(x.data.id),ref=F.doc(db,COL,id);
- check();
- return F.runTransaction(db,async tx=>{
-  check();const snap=await tx.get(ref);check();
-  const current=snap.exists()?snap.data():null,baseRevision=x.base?.revision??0;
-  const queue=GestarkOperations.queueNeeded(x.data,x.base?.data??null);
-  // Una respuesta perdida puede ocultar una escritura ya confirmada.
-  const confirmed=!!current&&current.revision===baseRevision+1&&current.updatedBy===identity.uid&&equal(cleanCase(current.data),x.data);
-  if(!confirmed&&(!!current!==!!x.base||(current&&current.revision!==baseRevision)))throw Error('Conflicto de edición');
-  if(queue){
-   const q=F.doc(db,GestarkOperations.CANCEL,x.data.of),qs=await tx.get(q);check();
-   if(qs.exists()){
-    if(qs.data().replacement!==x.data.replacement)throw Error('OF original ya asociada a otro reemplazo');
-    if(qs.data().caseId!==id)throw Error('Anulación de otro expediente');
-   }else{
-    if(confirmed)throw Error('Reemplazo inválido');
-    tx.set(q,GestarkOperations.cancelRecord(x.data,identity,F.serverTimestamp()));
-   }
-  }
-  const revision=baseRevision+1;
-  if(confirmed)return revision;
-  const data={data:x.data,revision,createdBy:current?current.createdBy:identity.uid,updatedBy:identity.uid,updatedAt:F.serverTimestamp()};
-  tx.set(ref,data);return revision;
- });
-}
 function fail(e,failed){
  if(blocked)return;
  novaOfficeClear();stopCancellation?.();stopCancellation=null;
@@ -188,6 +161,33 @@ async function flush(){
  if(flushTask){await flushTask;if(epoch!==session||!ready||blocked)throw Error('Sesión cambió');if(pendingChanges().length)return flush();return;}
  const task=flushPass();flushTask=task;
  try{await task;}finally{if(flushTask===task)flushTask=null;}
+}
+async function persistChange(x,identity,active){
+ const check=()=>{if(!active())throw Error('Sesión cambió');};
+ const id=String(x.data.id),ref=F.doc(db,COL,id);
+ check();
+ return F.runTransaction(db,async tx=>{
+  check();const snap=await tx.get(ref);check();
+  const current=snap.exists()?snap.data():null,baseRevision=x.base?.revision??0;
+  const queue=GestarkOperations.queueNeeded(x.data,x.base?.data??null);
+  // Una respuesta perdida puede ocultar una escritura ya confirmada.
+  const confirmed=!!current&&current.revision===baseRevision+1&&current.updatedBy===identity.uid&&equal(cleanCase(current.data),x.data);
+  if(!confirmed&&(!!current!==!!x.base||(current&&current.revision!==baseRevision)))throw Error('Conflicto de edición');
+  if(queue){
+   const q=F.doc(db,GestarkOperations.CANCEL,x.data.of),qs=await tx.get(q);check();
+   if(qs.exists()){
+    if(qs.data().replacement!==x.data.replacement)throw Error('OF original ya asociada a otro reemplazo');
+    if(qs.data().caseId!==id)throw Error('Anulación de otro expediente');
+   }else{
+    if(confirmed)throw Error('Reemplazo inválido');
+    tx.set(q,GestarkOperations.cancelRecord(x.data,identity,F.serverTimestamp()));
+   }
+  }
+  const revision=baseRevision+1;
+  if(confirmed)return revision;
+  const data={data:x.data,revision,createdBy:current?current.createdBy:identity.uid,updatedBy:identity.uid,updatedAt:F.serverTimestamp()};
+  tx.set(ref,data);return revision;
+ });
 }
 async function flushPass(){if(!ready||blocked)throw Error('Sin acceso');clearTimeout(dirtyTimer);const changes=pendingChanges();if(!changes.length){reconcile();context();return;}setStatus('Guardando…');const token=epoch;const identity=actor;const stillCurrent=()=>epoch===token&&ready&&!blocked&&actor===identity;let failed;const transaction=(async()=>{for(const x of changes){failed=x;if(!stillCurrent())throw Error('Sesión cambió');const rev=await persistChange(x,identity,stillCurrent);if(!stillCurrent())throw Error('Sesión cambió');known.set(String(x.data.id),{data:x.data,revision:rev});}
  // Mantener el bloqueo de guardado durante la breve espera: el listener
