@@ -113,8 +113,27 @@ p=once(p,'<main id="workspace" hidden>',"""<div id="quick-ok" role="status" hidd
 <div class="quick-grid"><button type="button" id="quick-cancel">Cancelar</button><button type="submit">Registrar gestión</button></div>
 </form></dialog>
 <main id="workspace" hidden>""")
-p=once(p,'./notas-transferencias.js?v=71a','lite/pagos.js?v=3')
+p=once(p,'./notas-transferencias.js?v=71a','lite/pagos.js?v=4')
 save('notas-transferencias.html',p.replace('lite/lite.css?v=2','lite/lite.css?v=3'))
 catalog=o[o.index('const incorrectDeliveryType='):o.index('const received=c=>')]
 phone=o[o.index('function cleanPhoneInput('):o.index('function clPhone(')]+o[o.index('function clPhone('):].splitlines()[0]
-save('pagos.js',once(read('notas-transferencias.js'),'\ninitEvents();','\ninitEvents();\n'+catalog+phone+'\n'+read('scripts/lite-alta.js')+'\n'+read('scripts/lite-predictor.js')))
+# Lite guarda sin preparar pestañas, abrir WhatsApp ni consultar datos de envío.
+# El reenvío explícito y el envío manual de la lista siguen disponibles.
+def lite_payments(source):
+    start=source.index('async function registerAndShare(')
+    end=source.index('async function resendTransfer(',start)
+    block=source[start:end]
+    block=once(block,'const id=await addManual(name,amount);','await addManual(name,amount);')
+    block=once(block,'const committed=await fs.runTransaction','await fs.runTransaction')
+    block=once(block,'await shareConfirmedTransfer(tab,name,id);','')
+    block=once(block,"await shareConfirmedTransfer(tab,committed.name,record.id,'extra',{amount:n,committed:committed.amount});",'')
+    for label in ('Transferencia guardada','Monto guardado'):
+        block=once(block,"closeTransferTab(tab);toast(saved?'"+label+". No se abrió WhatsApp: '+errorText(err):errorText(err),true);","toast(errorText(err),true);")
+    for token in ('let tab=null,saved=false;','tab=reserveTransferTab();','saved=true;'):
+        if block.count(token)!=2:
+            raise ValueError('Revisar guardado Lite: '+token)
+        block=block.replace(token,'')
+    if re.search(r'whatsapp|shareConfirmedTransfer|reserveTransferTab|window.open',block,re.I):
+        raise ValueError('Envío inesperado durante el guardado Lite')
+    return (source[:start]+block+source[end:]).replace('registerAndShare','registerLite').replace('sumAndShare','sumLite')
+save('pagos.js',once(lite_payments(read('notas-transferencias.js')),'\ninitEvents();','\ninitEvents();\n'+catalog+phone+'\n'+read('scripts/lite-alta.js')+'\n'+read('scripts/lite-predictor.js')))
