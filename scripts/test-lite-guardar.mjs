@@ -11,7 +11,7 @@ assert.match(js,/function resendTransfer/);
 const button={},fields={client:{value:'Cliente',focus(){}},amount:{value:'1000+2500'},'note-form':{querySelector:()=>button},entries:{children:[]},'clear-bank':{}};
 const writes=[],messages=[];
 const ctx={state:{busy:false,online:true,user:{uid:'test'},fs:{doc:()=>1,serverTimestamp:()=>0,runTransaction:async(_,fn)=>fn({get:async()=>({exists:()=>true,data:()=>({client:'Cliente',amount:3500})}),update:(_,data)=>writes.push(data.amount)})}},
- $:id=>fields[id],clean:x=>x,requireOnline(){},activeSession:()=>true,checkPayment(){},nameKey:x=>x,COLLECTION:'test',addManual:async(_,amount)=>writes.push(amount),toast:m=>messages.push(m),errorText:e=>e.message};
+ $:id=>fields[id],clean:x=>x,requireOnline(){},activeSession:()=>true,checkPayment(){},nameKey:x=>x,COLLECTION:'test',addAmount:async(_,raw)=>writes.push(3500+ctx.amountParse(raw)),addManual:async(_,amount)=>writes.push(amount),toast:m=>messages.push(m),errorText:e=>e.message};
 vm.runInNewContext(parser+'\n'+handlers,ctx);
 for(const [input,expected] of [
  ['100+100',200],['1.000 + 2.500 + 300',3800],['$ 1.200 + $ 300',1500],

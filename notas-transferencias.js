@@ -18,12 +18,22 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
 const nameKey=s=>clean(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-CL');
 function amountParse(value){
+ const parts=String(value??'').trim().split('+');
+ let total=0;
+ for(const part of parts){
+  const n=amountParseTerm(part);
+  if(n===null||total+n>999999999)return null;
+  total+=n;
+ }
+ return total>0?total:null;
+}
+function amountParseTerm(value){
  const raw=String(value??'').trim().replace(/^\$[ \u00a0\u202f]*/,'').replace(/[\u00a0\u202f]/g,' ');
  if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+|\d{1,3}(?: \d{3})+)$/.test(raw))return null;
  const n=Number(raw.replace(/[. ]/g,''));
- return Number.isSafeInteger(n)&&n>0&&n<=999999999?n:null;
+ return Number.isSafeInteger(n)&&n>=0&&n<=999999999?n:null;
 }
-function today(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const g=k=>p.find(x=>x.type===k)?.value||'';return `${g('year')}-${g('month')}-${g('day')}`}
+function today(at=Date.now()){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(at));const g=k=>p.find(x=>x.type===k)?.value||'';return `${g('year')}-${g('month')}-${g('day')}`}
 function dateStr(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?`${m[3]}/${m[2]}/${m[1]}`:iso||''}
 function toast(msg,error=false){const e=$('feedback');if(!e)return;e.textContent=msg;e.classList.toggle('error',error);clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>{e.textContent='';e.classList.remove('error')},5500)}
 function errorText(e){return ({'permission-denied':'Tu cuenta no tiene permiso para esta acción.','unavailable':'Revisa tu conexión y vuelve a intentarlo.','failed-precondition':'No se puede completar la operación. Revisa la conexión y vuelve a intentarlo.','resource-exhausted':'El servicio está ocupado. Inténtalo más tarde.'})[e?.code]||(!e?.code&&!(e instanceof TypeError)&&e?.message)||'No se pudo completar la operación.'}
@@ -36,57 +46,218 @@ function readPaymentQueue(){
 }
 function loadQueue(){try{const q=JSON.parse(localStorage.getItem(QUEUE_KEY)||'[]');return Array.isArray(q)?q.filter(x=>x&&typeof x.id==='string'&&['cash','transfer'].includes(x.method)&&typeof x.of==='string'&&/^\d{9}$/.test(x.of)&&Number.isSafeInteger(x.amount)&&x.amount>0):[]}catch{return []}}
 function currentCash(){return state.queue.filter(x=>x.method==='cash')}
-function bankGroups(){const group=new Map();for(const x of state.items){const key=nameKey(x.client);if(!key)continue;const g=group.get(key);if(g){g.amount+=Number(x.amount)||0;g.items.push(x)}else group.set(key,{name:x.client,amount:Number(x.amount)||0,items:[x]})}return [...group.values()]}
+function bankGroups(){const group=new Map();for(const x of state.items){const key=JSON.stringify([nameKey(x.client),x.date,x.status,x.status==="si"?x.id:""]);if(!key)continue;const g=group.get(key);if(g){g.amount+=Number(x.amount)||0;g.items.push(x)}else group.set(key,{name:x.client,amount:Number(x.amount)||0,items:[x]})}return [...group.values()]}
 function groupStatus(g){return g.items.length>0&&g.items.every(x=>x.status==='si')?'si':'no'}
 function requireOnline(){if(!state.connected||!state.db||!state.user||!state.profile||!activeSession())throw Error('Vuelve a iniciar sesión para continuar.');if(!state.online)throw Error('Espera a recuperar la conexión. No hubo cambios.')}
 function makeDocData(info){return {client:info.client,amount:info.amount,status:'no',source:info.source||'manual',sourceKey:info.sourceKey||'',of:info.of||'',date:info.date||today(),createdBy:state.user.uid,createdByUsername:state.profile.username,createdAt:state.fs.serverTimestamp(),updatedBy:state.user.uid,updatedAt:state.fs.serverTimestamp(),schemaVersion:1}}
 async function manualDocId(client){const raw=new TextEncoder().encode(nameKey(client));const hash=await crypto.subtle.digest('SHA-256',raw);return 'manual_'+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('').slice(0,40)}
-async function addManual(client,amount){requireOnline();const fs=state.fs,match=state.items.find(x=>x.source==='manual'&&nameKey(x.client)===nameKey(client)),ref=fs.doc(state.db,COLLECTION,match?.id||await manualDocId(client));await fs.runTransaction(state.db,async tx=>{const snap=await tx.get(ref);if(!snap.exists()){checkPayment('pagosCrear');tx.set(ref,makeDocData({client,amount}));return}checkPayment('pagosEditar');const prev=snap.data();if(prev.source!=='manual')throw Error('El registro ya existe con otro origen.');if(nameKey(prev.client)!==nameKey(client))throw Error('El cliente del registro cambió. Revisa el listado.');if(prev.amount+amount>999999999)throw Error('La suma supera el máximo permitido.');tx.update(ref,{amount:prev.amount+amount,updatedBy:state.user.uid,updatedAt:fs.serverTimestamp()})});return ref.id}
+const LEDGER='gestark_pagos_log_v1';
+function freshCode(prefix='TR'){
+ return prefix+'-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function terms(raw){return String(raw).split('+').map(amountParseTerm).filter(x=>x>0)}
+function partsOf(r){
+ if(!r.parts){
+  // Los registros preexistentes carecen de desglose. Su código no cambia entre equipos.
+  if(r.op||!r.createdAt||!r.id)throw Error('Falta el detalle confirmado. Revisa el movimiento.');
+  let h=0;for(const c of r.id)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;
+  return [['TR-L'+[r.createdAt.seconds,r.createdAt.nanoseconds,h].map(x=>x.toString(16).padStart(8,'0')).join('').toUpperCase(),r.amount]];
+ }
+ const rows=r.parts.split(',').map(x=>x.split(':'));
+ if(rows.some(a=>a.length!==2||!/^TR-L?[A-F0-9]{24}$/.test(a[0])||!(/^[1-9][0-9]{0,8}$/).test(a[1]))||
+  new Set(rows.map(a=>a[0])).size!==rows.length||rows.reduce((n,a)=>n+Number(a[1]),0)!==r.amount)
+  throw Error('El detalle no coincide con el total. Revisa el registro.');
+ return rows.map(([k,v])=>[k,Number(v)]);
+}
+function formula(rows){
+ if(new Set(rows.map(x=>x[0])).size!==rows.length)throw Error('Hay identificadores repetidos.');
+ return '='+rows.map(([k,v])=>v+'+N("'+k+'")').join('+');
+}
+function checkFormula(raw,r){
+ const f=raw.trim().toUpperCase();
+ if(!/^=[1-9][0-9]{0,8}\+N\("(?:TR-L?|EX-)[A-F0-9]{24}"\)(?:\+[1-9][0-9]{0,8}\+N\("(?:TR-L?|EX-)[A-F0-9]{24}"\))*$/.test(f)||f.length>8192)return false;
+ const rows=Array.from(f.matchAll(/([0-9]+)\+N\("([^"]+)"\)/g),m=>[m[2],Number(m[1])]),byCode=new Map(rows);
+ return rows.length===byCode.size&&partsOf(r).every(([k,v])=>byCode.get(k)===v);
+}
+function indexed(name,day){return day+'|'+nameKey(name).replace(/[\s._-]+/g,'')}
+function logChange(tx,id,snapshot,kind='registro',proof='',override=false){
+ const ref=state.fs.doc(state.db,LEDGER,kind==='registro'?snapshot.op:'OUT-'+(snapshot.op||id));
+ tx.set(ref,{ref:id,snapshot,kind,proof,override,actor:state.user.uid,at:state.fs.serverTimestamp(),lookup:indexed(snapshot.client,snapshot.date)});
+}
+function askDuplicate(client,amount,at){
+ return new Promise(resolve=>{
+  const dlg=el('dialog','gestark-cloud-modal');dlg.id='payment-duplicate';dlg.setAttribute('role','alertdialog');dlg.setAttribute('aria-labelledby','dup-title');
+  dlg.style.cssText='width:min(340px,88vw);box-sizing:border-box;padding:18px;border:1px solid #efa6a6;border-radius:18px;background:#fff2f2;color:#82212b';
+  const title=el('h2','','Posible duplicado');title.id='dup-title';title.style.color='#a22230';
+  const details=el('strong','',client+' · '+currency(amount)+(at?' · '+new Date(at.seconds*1000).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',timeZone:'America/Santiago'}):''));
+  const cancel=el('button','','Cancelar'),ok=el('button','','Guardar igualmente');
+  cancel.style.cssText='background:white;color:#82212b;border:1px solid #ce8585;width:100%;margin:14px 0 8px';
+  ok.style.cssText='background:#ad2938;color:white;width:100%';
+  dlg.append(title,el('p','','Ya registraste una transferencia de este cliente por el mismo monto. ¿Deseas guardarla igualmente?'),details,cancel,ok);
+  cancel.onclick=()=>dlg.close();ok.onclick=()=>dlg.close('yes');
+  dlg.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+  dlg.onclose=()=>{dlg.remove();resolve(dlg.returnValue==='yes')};
+  document.body.append(dlg);dlg.showModal();cancel.focus();
+ });
+}
+async function duplicateCheck(client,date,values,skip){
+ const fs=state.fs,key=indexed(client,date);
+ const past=await fs.getDocsFromServer(fs.query(fs.collection(state.db,LEDGER),fs.where('lookup','==',key),fs.where('kind','==','retiro')));
+ const rows=state.items.filter(x=>x.id!==skip&&indexed(x.client,x.date)===key).concat(past.docs.map(d=>({...d.data().snapshot,id:d.data().ref})));
+ const amounts=new Set([...values,values.reduce((a,b)=>a+b,0)]);
+ for(const r of rows){
+  const n=[r.amount,...partsOf(r).map(a=>a[1])].find(v=>amounts.has(v));
+  if(n){
+   if(!await askDuplicate(r.client,n,r.updatedAt))throw Error('No se guardó. Puedes revisar los datos.');
+   return true;
+  }
+ }
+ return false;
+}
+async function saveMovement({id,client,date,raw,record,edit,of}){
+ requireOnline();
+ const fs=state.fs,uid=state.user.uid,ref=fs.doc(state.db,COLLECTION,id);
+ const seen=state.items.find(r=>r.id===id);
+ const values=terms(raw),amount=amountParse(raw);
+ if(!amount)throw Error('Revisa el monto.');
+ if(record)checkPayment('pagosEditar');
+ const token='gestark:op:'+uid+':'+await manualDocId(JSON.stringify([id,client,date,values,edit,record?.op,record?.updatedAt?.seconds]));
+ let op=of?'OF-'+of:freshCode(),retry=false;
+ try{const old=sessionStorage.getItem(token);if(!of&&/^TR-[A-F0-9]{24}$/.test(old)){op=old;retry=true}}catch{}
+ const event=fs.doc(state.db,LEDGER,op);
+ const reused=s=>{
+  const e=s.data(),r=e.snapshot;
+  if(e.ref!==id||of&&(r.amount!==amount||clean(r.client)!==client||r.of!==of))throw Error('El cobro ya registrado es diferente. Revisa la O.F.');
+  return {amount:r.amount,name:r.client,replayed:true};
+ };
+ if(retry||of){
+  const prior=await fs.getDocFromServer(event);
+  if(prior.exists()){try{sessionStorage.removeItem(token)}catch{}return reused(prior)}
+ }
+ const original=record&&edit?partsOf(record):[];
+ const changed=!edit||indexed(client,date)!==indexed(record.client,record.date)||record.amount!==amount;
+ const override=changed&&await duplicateCheck(client,date,values,edit?record.id:null);
+ const added=values.map((v,i)=>[original[i]?.[0]||freshCode(),v]);
+ try{sessionStorage.setItem(token,op)}catch{}
+ const result=await fs.runTransaction(state.db,async tx=>{
+  const receipt=await tx.get(event),snap=await tx.get(ref);
+  if(!activeSession()||uid!==state.user.uid)throw Error('Sesión finalizada.');
+  if(receipt.exists())return reused(receipt);
+  const prev=snap.exists()?snap.data():null;
+  if(of&&prev){
+   if(prev.source!=='import_contingency'||prev.of!==of||prev.sourceKey!==of||prev.amount!==amount||clean(prev.client)!==client)
+    throw Error('La transferencia guardada difiere del cobro local. Revisa la O.F. antes de continuar.');
+   return {amount,name:client,replayed:true};
+  }
+  checkPayment(prev?'pagosEditar':'pagosCrear');
+  if((record||seen)?!samePayment(record||seen,prev):prev)throw Error('La lista cambió. Revisa el monto antes de volver a guardar.');
+  if(prev&&!edit&&(prev.date!==date||prev.status!=='no'||nameKey(prev.client)!==nameKey(client)))throw Error('El registro cambió o ya está pagado.');
+  const data=prev?{...prev,...edit,amount:edit?amount:prev.amount+amount,updatedBy:uid,updatedAt:fs.serverTimestamp()}:
+    makeDocData({client,amount,date,...(of?{source:'import_contingency',sourceKey:of,of}:{})});
+  if(data.amount>999999999)throw Error('La suma supera el máximo permitido.');
+  const rows=prev&&!edit?partsOf({...prev,id}).concat(added):added;
+  if(formula(rows).length>8192)throw Error('Este detalle supera el límite de Excel. Revisa el registro.');
+  data.op=op;data.parts=rows.map(x=>x.join(':')).join(',');
+  partsOf(data);
+  tx.set(ref,data);logChange(tx,id,data,'registro','',override);
+  return {amount:data.amount,name:data.client};
+ });
+ try{sessionStorage.removeItem(token)}catch{}
+ return result;
+}
+async function addManual(client,amount){
+ const date=today(),raw=$('amount').value;
+ const match=state.items.find(x=>x.source==='manual'&&x.status==='no'&&x.date===date&&nameKey(x.client)===nameKey(client));
+ const base=await manualDocId(date+'|'+client);
+ const id=match?.id||(state.items.some(x=>x.id===base)?base+'_'+freshCode():base);
+ if(amountParse(raw)!==amount)throw Error('El importe cambió.');
+ const result=await saveMovement({id,client,date,raw});
+ return result.replayed?null:id;
+}
+function addAmount(record,raw){
+ return saveMovement({id:record.id,client:record.client,date:record.date,raw,record});
+}
 function paymentDenied(key){return (state.profile?.deniedPermissions||[]).includes(key)}
 function checkPayment(action){
  if(!activeSession())throw Error('Sesión finalizada.');
  if(paymentDenied(action))throw Error('Tu perfil no permite esta operación.');
 }
 function samePayment(record,current){
- const keys=['client','amount','status','source','sourceKey','of','date','createdBy','updatedBy'];
+ const keys=['op','parts','client','amount','status','source','sourceKey','of','date','createdBy','updatedBy'];
  return !!current&&keys.every(k=>record[k]===current[k])&&['createdAt','updatedAt'].every(k=>{
   const a=record[k],b=current[k];
   return !!a&&!!b&&Number.isInteger(a.seconds)&&Number.isInteger(a.nanoseconds)&&a.seconds===b.seconds&&a.nanoseconds===b.nanoseconds;
  });
 }
-async function commitReviewed(records,fields){
- const action=fields?'pagosEditar':'pagosEliminar';
- checkPayment(action);
+async function commitReviewed(records,fields,proof=''){
+ checkPayment('pagosEliminar');
  const fs=state.fs,uid=state.user.uid;
  const refs=records.map(r=>fs.doc(state.db,COLLECTION,r.id));
  await fs.runTransaction(state.db,async tx=>{
-  checkPayment(action);
   const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
-  checkPayment(action);
+  checkPayment('pagosEliminar');
   if(state.user.uid!==uid||docs.some((doc,i)=>!doc.exists()||!samePayment(records[i],doc.data())))
    throw Error('La lista cambió en otro dispositivo. Revisa los registros antes de continuar.');
-  for(const ref of refs){
-   if(fields)tx.update(ref,{...fields,updatedBy:uid,updatedAt:fs.serverTimestamp()});
-   else tx.delete(ref);
-  }
+  refs.forEach((ref,i)=>{
+   logChange(tx,ref.id,docs[i].data(),proof?'retiro':'baja',proof);
+   tx.delete(ref);
+  });
  });
 }
-async function updateRecord(record,fields){requireOnline();await commitReviewed([record],fields)}
+async function updateRecord(record,fields,raw){
+ checkPayment('pagosEditar');
+ const data={...record,...fields};
+ if(!raw&&data.amount!==record.amount)raw=String(data.amount);
+ if(!raw||(!raw.includes('+')&&data.amount===record.amount))raw=partsOf(record).map(x=>x[1]).join('+');
+ await saveMovement({id:record.id,record,edit:fields,client:data.client,date:data.date,raw});
+}
 async function deleteRecord(record){requireOnline();await commitReviewed([record])}
-function copyExcelText(){return bankGroups().map(g=>g.name.replace(/[\t\r\n]+/g,' ').replace(/^([=+\-@])/,'\'$1')+'\t'+String(g.amount)+'\t'+groupStatus(g)).join('\n')}
+function copyExcelText(){if(new Set(state.items.map(r=>r.date)).size>1)throw Error('Hay varias fechas. Usa Detalle y Excel para copiar cada fórmula en su fecha.');return bankGroups().map(g=>g.name.replace(/[\t\r\n]+/g,' ').replace(/^([=+\-@])/,'\'$1')+'\t'+formula(g.items.flatMap(partsOf))+'\t'+groupStatus(g)).join('\n')}
 function whatsappText(){const a=['*Transferencias pendientes*',''];for(const g of bankGroups())a.push('• '+g.name+' — '+currency(g.amount));a.push('','Registros: '+bankGroups().length);return a.join('\n')}
 async function copy(text){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);return true}catch{}}const a=el('textarea');a.value=text;a.style.cssText='position:fixed;left:-9999px';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
 function appendRow(root,name,amount,meta,actions=[],bank=false,record=null){const li=el('li','entry');const row=el('div','entry-row'),info=el('div','entry-info');info.append(el('div','entry-name',name),el('div','entry-meta',meta));row.append(info,el('span','entry-amount',currency(amount)));
  if(bank&&record){const label=el('label','bank-confirm-label');label.append(el('span','bank-confirm-text','¿Transfirió?'));const sel=el('select','bank-confirm-select');sel.setAttribute('aria-label','¿Transfirió? '+record.client);for(const [val,name] of [['no','No'],['si','Sí']]){const o=el('option','',name);o.value=val;sel.append(o)}sel.value=record.status==='si'?'si':'no';sel.disabled=!state.online||paymentDenied('pagosEditar');sel.addEventListener('change',async()=>{const next=sel.value;sel.disabled=true;try{await updateRecord(record,{status:next});toast('Estado guardado')}catch(e){sel.value=record.status;toast(errorText(e),true)}finally{sel.disabled=!state.online||paymentDenied('pagosEditar')}});label.append(sel);row.append(label)}
  li.append(row);if(actions.length){const b=el('div','entry-actions');for(const x of actions)b.append(x);li.append(b)}root.append(li);return li}
+function excelDetail(r){
+ const panel=el('details'),title=el('summary','','Detalle y Excel · '+dateStr(r.date));
+ panel.style.cssText='margin-top:6px;font-size:13px;overflow-wrap:anywhere';panel.append(title);
+ panel.ontoggle=()=>{
+  if(!panel.open||panel.children.length>1)return;
+  try{
+   const rows=partsOf(r),f=formula(rows);
+   for(const [id,n] of rows)panel.append(el('p','',currency(n)+' · '+id));
+   const btn=el('button','micro','Copiar fórmula J');btn.type='button';
+   btn.onclick=async()=>toast(await copy(f)?'Fórmula copiada':'No se pudo copiar');
+   panel.append(btn);
+   if(paymentDenied('pagosEliminar')||location.pathname.includes('/lite/'))return;
+   const done=el('button','micro','Verificar y retirar'),manual=el('button','micro','Nuevo código manual EX');
+   manual.type=done.type='button';
+   manual.onclick=async()=>{const id=freshCode('EX');manual.textContent=await copy(id)?'Copiado · '+id:id};
+   done.onclick=async()=>{
+    if(done.disabled)return;
+    const cell=prompt('Comprueba en Excel la fecha '+dateStr(r.date)+', el cliente '+r.client+' y el estado '+r.status+'. Escribe la celda del monto (ej. J120).');
+    if(!cell||!/^J[1-9][0-9]{0,6}$/i.test(cell.trim()))return;
+    const raw=prompt('Pega la fórmula completa de la barra de Excel después de volver a leer la celda guardada.');
+    if(!raw)return;
+    if(!checkFormula(raw,r)){toast('Fórmula diferente, incompleta o repetida. Se conserva el registro.',true);return}
+    if(!confirm('¿Verificaste en Excel el total, cliente, fecha, estado e identificadores? Se retirará solo este registro.'))return;
+    done.disabled=true;
+    try{requireOnline();await commitReviewed([r],null,cell.trim().toUpperCase()+' '+raw.trim());toast('Traspaso registrado y retirado')}
+    catch(e){toast(errorText(e),true)}finally{done.disabled=false}
+   };
+   panel.append(manual,done);
+  }catch(e){panel.append(el('p','',errorText(e)))}
+ };
+ return panel;
+}
 function recordActions(record){const edit=el('button','micro edit-transfer','Editar');edit.type='button';edit.disabled=!state.online||(state.profile?.deniedPermissions||[]).includes('pagosEditar');edit.addEventListener('click',()=>openEditor(record));const plus=el('button','micro','+ Sumar monto');plus.type='button';plus.disabled=!state.online||(state.profile?.deniedPermissions||[]).includes('pagosEditar');const remove=el('button','micro danger','Eliminar');remove.type='button';remove.disabled=!state.online||(state.profile?.deniedPermissions||[]).includes('pagosEliminar');
- const form=el('form','add-form');form.hidden=true;const inp=el('input');inp.inputMode='numeric';inp.maxLength=32;inp.setAttribute('aria-label','Monto adicional de '+record.client);inp.required=true;inp.placeholder='Monto adicional';const ok=el('button','micro','Sumar');ok.type='submit';const cancel=el('button','micro','Cancelar');cancel.type='button';form.append(inp,ok,cancel);plus.addEventListener('click',()=>{form.hidden=!form.hidden;if(!form.hidden)inp.focus()});cancel.addEventListener('click',()=>{form.hidden=true;inp.value='' });form.addEventListener('submit',e=>{e.preventDefault();void sumAndShare(record,inp,ok)});
- remove.addEventListener('click',async()=>{if(!confirm(`¿Eliminar definitivamente la transferencia de ${record.client} por ${currency(record.amount)}? Se borrará en todos los dispositivos.`))return;remove.disabled=true;try{await deleteRecord(record);toast('Transferencia eliminada')}catch(e){toast(errorText(e),true)}finally{remove.disabled=false}});
+ const form=el('form','add-form');form.hidden=true;const inp=el('input');inp.inputMode='text';inp.maxLength=32;inp.setAttribute('aria-label','Monto adicional de '+record.client);inp.required=true;inp.placeholder='Ej. 100+100';const ok=el('button','micro','Sumar');ok.type='submit';const cancel=el('button','micro','Cancelar');cancel.type='button';form.append(inp,ok,cancel);plus.addEventListener('click',()=>{form.hidden=!form.hidden;if(!form.hidden)inp.focus()});cancel.addEventListener('click',()=>{form.hidden=true;inp.value='' });form.addEventListener('submit',e=>{e.preventDefault();void sumAndShare(record,inp,ok)});
+ remove.addEventListener('click',async()=>{if(!confirm(`¿Retirar de la lista la transferencia de ${record.client} por ${currency(record.amount)}? Se quitará de la lista sin marcarla como traspasada. Se conservará el historial.`))return;remove.disabled=true;try{await deleteRecord(record);toast('Transferencia eliminada')}catch(e){toast(errorText(e),true)}finally{remove.disabled=false}});
  const resend=el('button','micro');resend.type='button';resend.title='Reenviar total por WhatsApp Business';resend.setAttribute('aria-label','Reenviar total por WhatsApp Business a '+record.client);resend.disabled=!state.online||record.status!=='no';resend.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.4 7.9L3 21l1.6-4.6A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/></svg>';resend.addEventListener('click',()=>void resendTransfer(record,resend));
  return {actions:[edit,plus,resend,remove],form}
 }
-function editor(){if(state.modal)return state.modal;const dlg=el('dialog','gestark-cloud-modal');dlg.id='gestark-cloud-edit';dlg.innerHTML='<h2>Editar transferencia</h2><form id="gestark-cloud-edit-form"><label for="gestark-edit-name">Nombre del cliente</label><input id="gestark-edit-name" required maxlength="80"><label for="gestark-edit-amount">Monto ($)</label><input id="gestark-edit-amount" inputmode="numeric" required maxlength="32"><label for="gestark-edit-date">Fecha</label><input id="gestark-edit-date" type="date" required><label for="gestark-edit-status">¿Transfirió?</label><select id="gestark-edit-status"><option value="no">No</option><option value="si">Sí</option></select><p id="gestark-edit-error" style="color:#a42e36;font-size:12px" role="alert"></p><div class="actions"><button type="button" id="gestark-edit-cancel">Cancelar</button><button type="submit" id="gestark-edit-submit">Guardar cambios</button></div></form>';document.body.append(dlg);dlg.querySelector('#gestark-edit-cancel').onclick=()=>dlg.close();state.modal=dlg;return dlg}
-function openEditor(record){if(state.busy||!state.online||paymentDenied('pagosEditar'))return;const dlg=editor();if(dlg.querySelector('#gestark-edit-submit').disabled)return;dlg.querySelector('#gestark-edit-name').value=record.client;dlg.querySelector('#gestark-edit-amount').value=String(record.amount);dlg.querySelector('#gestark-edit-date').value=record.date||today();dlg.querySelector('#gestark-edit-status').value=record.status==='si'?'si':'no';dlg.querySelector('#gestark-edit-error').textContent='';const form=dlg.querySelector('form');form.onsubmit=async e=>{e.preventDefault();if(dlg.querySelector('#gestark-edit-submit').disabled)return;const name=clean(dlg.querySelector('#gestark-edit-name').value),amount=amountParse(dlg.querySelector('#gestark-edit-amount').value),date=dlg.querySelector('#gestark-edit-date').value,status=dlg.querySelector('#gestark-edit-status').value;if(!name||name.length>80||amount===null||!/^(\d{4})-(\d{2})-(\d{2})$/.test(date)){dlg.querySelector('#gestark-edit-error').textContent='Revisa el cliente, monto y fecha.';return}const btn=dlg.querySelector('#gestark-edit-submit');btn.disabled=true;try{await updateRecord(record,{client:name,amount,date,status});dlg.close();toast('Cambios guardados')}catch(err){dlg.querySelector('#gestark-edit-error').textContent=errorText(err)}finally{btn.disabled=false}};dlg.showModal()}
+function editor(){if(state.modal)return state.modal;const dlg=el('dialog','gestark-cloud-modal');dlg.id='gestark-cloud-edit';dlg.innerHTML='<h2>Editar transferencia</h2><form id="gestark-cloud-edit-form"><label for="gestark-edit-name">Nombre del cliente</label><input id="gestark-edit-name" required maxlength="80"><label for="gestark-edit-amount">Monto ($)</label><input id="gestark-edit-amount" inputmode="text" placeholder="Ej. 100+100" required maxlength="32"><label for="gestark-edit-date">Fecha</label><input id="gestark-edit-date" type="date" required><label for="gestark-edit-status">¿Transfirió?</label><select id="gestark-edit-status"><option value="no">No</option><option value="si">Sí</option></select><p id="gestark-edit-error" style="color:#a42e36;font-size:12px" role="alert"></p><div class="actions"><button type="button" id="gestark-edit-cancel">Cancelar</button><button type="submit" id="gestark-edit-submit">Guardar cambios</button></div></form>';document.body.append(dlg);dlg.querySelector('#gestark-edit-cancel').onclick=()=>dlg.close();state.modal=dlg;return dlg}
+function openEditor(record){if(state.busy||!state.online||paymentDenied('pagosEditar'))return;const dlg=editor();if(dlg.querySelector('#gestark-edit-submit').disabled)return;dlg.querySelector('#gestark-edit-name').value=record.client;dlg.querySelector('#gestark-edit-amount').value=String(record.amount);const expr=partsOf(record).map(x=>x[1]).join('+');if(expr.length<=32)dlg.querySelector('#gestark-edit-amount').value=expr;dlg.querySelector('#gestark-edit-date').value=record.date||today();dlg.querySelector('#gestark-edit-status').value=record.status==='si'?'si':'no';dlg.querySelector('#gestark-edit-error').textContent='';const form=dlg.querySelector('form');form.onsubmit=async e=>{e.preventDefault();if(dlg.querySelector('#gestark-edit-submit').disabled)return;const name=clean(dlg.querySelector('#gestark-edit-name').value),amount=amountParse(dlg.querySelector('#gestark-edit-amount').value),date=dlg.querySelector('#gestark-edit-date').value,status=dlg.querySelector('#gestark-edit-status').value;if(!name||name.length>80||amount===null||!/^(\d{4})-(\d{2})-(\d{2})$/.test(date)){dlg.querySelector('#gestark-edit-error').textContent='Revisa el cliente, monto y fecha.';return}const btn=dlg.querySelector('#gestark-edit-submit');btn.disabled=true;try{await updateRecord(record,{client:name,amount,date,status},dlg.querySelector('#gestark-edit-amount').value);dlg.close();toast('Cambios guardados')}catch(err){dlg.querySelector('#gestark-edit-error').textContent=errorText(err)}finally{btn.disabled=false}};dlg.showModal()}
 function render(){const entries=$('entries'),bank=state.items,groups=bankGroups().length;
  $('manual-panel').hidden=paymentDenied('pagosCrear');
  const pending=state.queue.filter(item=>item.method==='transfer').length;
@@ -101,7 +272,7 @@ function render(){const entries=$('entries'),bank=state.items,groups=bankGroups(
   if(row)draft.set(row.dataset.payment,{value:field.value,focused:document.activeElement===field,client:row.querySelector('.entry-name')?.textContent});
  }
  entries.replaceChildren();$('record-count').textContent=groups+' '+(groups===1?'cliente':'clientes');$('empty').hidden=bank.length>0;
- for(const r of bank){const info=r.source==='import_contingency'?'Contingente · O.F. '+r.of:r.source==='import_manual'?'Anterior · '+dateStr(r.date):'Transferencia · '+dateStr(r.date);const {actions,form}=recordActions(r);const li=appendRow(entries,r.client,r.amount,info,actions,true,r);li.dataset.payment=r.id;li.append(form);
+ for(const r of bank){const info=r.source==='import_contingency'?'Contingente · O.F. '+r.of:r.source==='import_manual'?'Anterior · '+dateStr(r.date):'Transferencia · '+dateStr(r.date);const {actions,form}=recordActions(r);const li=appendRow(entries,r.client,r.amount,info,actions,true,r);li.dataset.payment=r.id;li.append(form,excelDetail(r));
  const prior=draft.get(r.id);
  if(prior&&prior.client===r.client&&!paymentDenied('pagosEditar')){
   form.hidden=false;const input=form.querySelector('input');input.value=prior.value;
@@ -121,12 +292,7 @@ function updateQueueView(){
 // La cola local se retira SÓLO después del commit confirmado por Firestore.
 let contingencyRetryAfter=0;
 async function syncContingencyQueue(){if(paymentDenied('pagosCrear')||state.syncingQueue||!state.connected||!state.online||!activeSession()||Date.now()<contingencyRetryAfter)return;const pending=loadQueue().filter(x=>x.method==='transfer');if(!pending.length)return;state.syncingQueue=true;let done=0;
- try{for(const item of pending){if(!state.online||!activeSession())break;const client=clean(item.payer),amount=item.amount;if(!client||client.length>80||!Number.isSafeInteger(amount)||amount<=0||amount>999999999){toast('Cobro O.F. '+item.of+' pendiente. Revisa nombre y monto.',true);continue;}const id='cont_'+item.of,ref=state.fs.doc(state.db,COLLECTION,id);try{await state.fs.runTransaction(state.db,async tx=>{const old=await tx.get(ref);checkPayment('pagosCrear');
- if(old.exists()){
-  const saved=old.data();
-  if(saved.source!=='import_contingency'||saved.of!==item.of||saved.sourceKey!==item.of||saved.amount!==amount||clean(saved.client)!==client)
-   throw Error('La transferencia guardada difiere del cobro local. Revisa la O.F. antes de continuar.');
- }else tx.set(ref,makeDocData({client,amount,source:'import_contingency',sourceKey:item.of,of:item.of,date:today()}))});
+ try{for(const item of pending){if(!state.online||!activeSession())break;const client=clean(item.payer),amount=item.amount;if(!client||client.length>80||!Number.isSafeInteger(amount)||amount<=0||amount>999999999){toast('Cobro O.F. '+item.of+' pendiente. Revisa nombre y monto.',true);continue;}const id='cont_'+item.of;try{await saveMovement({id,client,raw:amount,of:item.of,date:today(item.at||Date.now())});
  // Eliminar exclusivamente esta entrada de transferencia; no tocar el efectivo.
  if(!activeSession())break;
  const current=readPaymentQueue();
@@ -139,8 +305,8 @@ async function syncContingencyQueue(){if(paymentDenied('pagosCrear')||state.sync
 async function clearBankData(reviewed,progress){
  requireOnline();
  if(!reviewed.length)throw Error('Sin registros para eliminar.');
- for(let i=0;i<reviewed.length;i+=400){
-  const chunk=reviewed.slice(i,i+400);
+ for(let i=0;i<reviewed.length;i+=4){
+  const chunk=reviewed.slice(i,i+4);
   await commitReviewed(chunk);
   progress.done+=chunk.length;
  }
@@ -175,16 +341,16 @@ async function registerAndShare(e){e.preventDefault();const name=clean($('client
  if(clean($('client').value)===name&&amountParse($('amount').value)===amount){
   $('client').value='';$('amount').value='';$('client').focus();
  }
- toast('Transferencia guardada');await shareConfirmedTransfer(tab,name,id);}
+ toast('Transferencia guardada');if(id)await shareConfirmedTransfer(tab,name,id);else closeTransferTab(tab);}
  catch(err){closeTransferTab(tab);toast(saved?'Transferencia guardada. No se abrió WhatsApp: '+errorText(err):errorText(err),true);}finally{state.busy=false;button.disabled=false;$('clear-bank').disabled=!state.online;}
 }
 async function sumAndShare(record,inp,button){const submitted=inp.value,n=amountParse(submitted);if(!n){toast('Usa pesos enteros. Ejemplo 12.500.',true);return}if(state.busy)return;try{requireOnline()}catch(err){toast(errorText(err),true);return}
- state.busy=true;button.disabled=true;let tab=null,saved=false;try{tab=reserveTransferTab();const fs=state.fs,ref=fs.doc(state.db,COLLECTION,record.id);const committed=await fs.runTransaction(state.db,async tx=>{if(!activeSession())throw Error('Sesión finalizada.');const snap=await tx.get(ref);if(!snap.exists())throw Error('La transferencia ya no existe.');const prev=snap.data();checkPayment('pagosEditar');if(nameKey(prev.client)!==nameKey(record.client))throw Error('El cliente cambió. Vuelve a abrir el registro.');if(!Number.isSafeInteger(prev.amount)||prev.amount<=0||prev.amount+n>999999999)throw Error('La suma supera el máximo permitido o el monto requiere revisión.');const amount=prev.amount+n;tx.update(ref,{amount,updatedBy:state.user.uid,updatedAt:fs.serverTimestamp()});return {amount,name:prev.client};});saved=true;if(inp.value===submitted)inp.value='';
+ state.busy=true;button.disabled=true;let tab=null,saved=false;try{tab=reserveTransferTab();const committed=await addAmount(record,submitted);saved=true;if(inp.value===submitted)inp.value='';
  for(const row of $('entries').children)if(row.dataset.payment===record.id){
   const input=row.querySelector('form.add-form input');
   if(input&&input.value===submitted)input.value='';
  }
- toast('Monto sumado');await shareConfirmedTransfer(tab,committed.name,record.id,'extra',{amount:n,committed:committed.amount});}
+ toast('Monto sumado');if(!committed.replayed)await shareConfirmedTransfer(tab,committed.name,record.id,'extra',{amount:n,committed:committed.amount});else closeTransferTab(tab);}
  catch(err){closeTransferTab(tab);toast(saved?'Monto guardado. No se abrió WhatsApp: '+errorText(err):errorText(err),true);}finally{state.busy=false;button.disabled=false;$('clear-bank').disabled=!state.online;}
 }
 async function resendTransfer(record,button){if(state.busy)return;try{requireOnline()}catch(err){toast(errorText(err),true);return}
@@ -202,9 +368,9 @@ function excelTabLinks(tab,routes){const doc=tab.document;doc.title='Gestark · 
 async function copyAndOpenExcel(routes){if(!state.items.length||!state.online)return;const button=$('copy-open-excel-online');if(button.disabled)return;button.disabled=true;let tab=null,copied=false;try{const task=copy(copyExcelText());try{tab=window.open('about:blank','_blank');if(tab){tab.document.title='Gestark · Excel';tab.document.body.textContent='Copiando datos…';tab.opener=null;}}catch{}if(!await task){closeTransferTab(tab);toast('No se pudo copiar la lista.',true);return;}copied=true;if(!activeSession()){closeTransferTab(tab);return;}if(!tab||tab.closed){toast(routes.preferNative?'Datos copiados. Usa «Solo abrir Excel» o «Abrir en navegador».':'Datos copiados. Usa «Solo abrir Excel Online».');return;}if(routes.preferNative){excelTabLinks(tab,routes);toast('Datos copiados. Abriendo Excel…');}else{tab.location.replace(routes.web);toast('Copiado. Abriendo Excel Online…');}}catch(err){closeTransferTab(tab);toast(copied?'Datos copiados. Abre Excel desde el enlace disponible.':'No se pudo copiar la lista.',!copied);}finally{button.disabled=!state.items.length||!state.online||!activeSession();}}
 
 function initEvents(){
- document.addEventListener('gestark:sessionlost',()=>{state.sessionClosed=true;state.connected=false;state.online=false;state.unsubscribe?.();state.unsubscribe=null;state.items=[];if(state.modal?.open)state.modal.close();if($('clear-bank-dialog').open)$('clear-bank-dialog').close();$('workspace').hidden=true;$('manual-panel').hidden=true;},{once:true});
+ document.addEventListener('gestark:sessionlost',()=>{state.sessionClosed=true;state.connected=false;state.online=false;state.unsubscribe?.();state.unsubscribe=null;state.items=[];if(state.modal?.open)state.modal.close();$('payment-duplicate')?.close();if($('clear-bank-dialog').open)$('clear-bank-dialog').close();$('workspace').hidden=true;$('manual-panel').hidden=true;},{once:true});
  $('note-form').addEventListener('submit',registerAndShare);
- $('copy-excel').addEventListener('click',async()=>{const groups=bankGroups();if(!groups.length)return;const ok=await copy(copyExcelText());toast(ok?'Copiados '+groups.length+' cliente(s): Nombre · Monto · Sí/No':'No se pudo copiar para Excel.',!ok)});
+ $('copy-excel').addEventListener('click',async()=>{const groups=bankGroups();if(!groups.length)return;let ok;try{ok=await copy(copyExcelText())}catch(e){toast(errorText(e),true);return}toast(ok?'Copiados '+groups.length+' cliente(s): Nombre · Monto · Sí/No':'No se pudo copiar para Excel.',!ok)});
  $('send-wa').addEventListener('click',()=>{if(!state.items.length)return;const msg=whatsappText(),url='https://wa.me/?text='+encodeURIComponent(msg);if(url.length>6000){copy(msg).then(ok=>toast(ok?'Lista copiada para WhatsApp.':'No se pudo copiar.',!ok))}else{const helper=window.GestarkWhatsApp;if(helper?.device()!=='desktop'&&helper?.openDirect){const uid=state.user?.uid;helper.openDirect(url,true,()=>activeSession()&&state.user?.uid===uid);return;}const tab=reserveTransferTab();if(!helper?.launch(tab,url)){closeTransferTab(tab);showTransferLink({url});}}});
  let routes;try{routes=configureExcel();}catch(err){console.warn('Gestark: enlace de Excel no disponible',err);}
  $('copy-open-excel-online').addEventListener('click',()=>{if(!routes){toast('No se pudo preparar el enlace de Excel.',true);return;}void copyAndOpenExcel(routes);});

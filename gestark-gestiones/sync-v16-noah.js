@@ -65,12 +65,39 @@ async function saveCaseAdvance(c,change,complete){
  }catch(e){if(same())toast('No se pudo confirmar el guardado.');return false;}
  finally{clearTimeout(delay);if(epoch===token){finalizing=false;root.inert=false;root.removeAttribute('aria-busy');}}
 }
-finishCase=function(c){
- if(!c||c.state===3||finalizing||!ready||blocked)return;
- if(replacement(c)&&!confirm(c.cancelled?'¿Finalizar reemplazo con anulación previamente confirmada?':'¿Finalizar reemplazo y registrar la OF original '+c.of+' en Por anular?'))return;
- void saveCaseAdvance(c,x=>{x.state=3},x=>{closePanel();toast(replacement(x)&&!x.cancelled?'Gestión finalizada · OF original registrada en Por anular.':'Gestión finalizada · movida al historial.');});
+let checkingPair=false;
+finishCase=function(c){return finishChecked(c)};
+async function finishChecked(c){
+ if(!c||c.state===3||finalizing||checkingPair||!ready||blocked)return;
+ const token=epoch,prior=cleanCase(c);
+ let decision='';
+ if(replacement(c)&&!c.cancelled){
+  checkingPair=true;
+  try{
+   const previous=(await F.getDocFromServer(F.doc(db,GestarkOperations.CANCEL,c.of))).data();
+   if(epoch!==token||getCase()!==c||!equal(prior,cleanCase(c))||!ready||blocked)return;
+   if(previous&&previous.caseId!==String(c.id)){
+    if(previous.status!=='anulada'||previous.replacement===c.replacement||actor.username==='AGCH'){
+     toast('La OF '+c.of+' ya está asociada a '+previous.replacement+'. Revisa el otro expediente antes de cerrar.');return;
+    }
+    const answer=prompt('Reemplazo anterior '+c.of+' → '+previous.replacement+'. Actual '+c.of+' → '+c.replacement+'. Verifica DLS antes de continuar.\nSi la original ya fue anulada, escribe '+c.of+'.\nSi solo se anuló la nueva anterior y la original sigue activa, escribe '+previous.replacement+' para volver a poner la original en Por anular.\nAnte cualquier duda, cancela.');
+    if(answer===c.of)decision='DLS original anulada '+c.of;
+    else if(answer===previous.replacement)decision='DLS reponer '+previous.caseId+' '+previous.replacement;
+    else return;
+   }
+  }catch{toast('No se pudo verificar Por anular. Reintenta sin repetir mensajes.');return}
+  finally{checkingPair=false}
+ }
+ const done=c.cancelled||decision.startsWith('DLS original');
+ if(replacement(c)&&!confirm(done?'¿Finalizar reemplazo con anulación previamente confirmada?':'¿Finalizar reemplazo y registrar la OF original '+c.of+' en Por anular?'))return;
+ void saveCaseAdvance(c,x=>{
+  if(decision){
+   x.history.push({from:x.type,to:x.type,at:Date.now(),actor:actor.username,actions:decision});
+   x.cancelled=done;
+  }
+  x.state=3;
+ },x=>{closePanel();toast(replacement(x)&&!x.cancelled?'Gestión finalizada · OF original registrada en Por anular.':'Gestión finalizada · movida al historial.');});
 };
-
 // Dar una oportunidad breve a las suscripciones ya abiertas, sin cambiar
 // el procedimiento de consulta completa cuando falte una confirmación.
 const LISTENER_GRACE_MS=250;
@@ -176,8 +203,14 @@ async function persistChange(x,identity,active){
   if(queue){
    const q=F.doc(db,GestarkOperations.CANCEL,x.data.of),qs=await tx.get(q);check();
    if(qs.exists()){
-    if(qs.data().replacement!==x.data.replacement)throw Error('OF original ya asociada a otro reemplazo');
-    if(qs.data().caseId!==id)throw Error('Anulación de otro expediente');
+    const old=qs.data(),audit=x.data.history?.[x.data.history.length-1];
+    if(old.replacement!==x.data.replacement){
+     if(confirmed||old.caseId===id||old.status!=='anulada'||identity.username==='AGCH'||
+      audit?.actor!==identity.username||audit?.actions!=='DLS reponer '+old.caseId+' '+old.replacement||
+      x.data.history.length!==(x.base?.data.history?.length||0)+1)throw Error('OF original ya asociada a otro reemplazo');
+     tx.set(F.doc(db,'gestark_anulaciones_archivo_v1',old.caseId),old);
+     tx.set(q,GestarkOperations.cancelRecord(x.data,identity,F.serverTimestamp()));
+    }else if(old.caseId!==id)throw Error('Anulación de otro expediente');
    }else{
     if(confirmed)throw Error('Reemplazo inválido');
     tx.set(q,GestarkOperations.cancelRecord(x.data,identity,F.serverTimestamp()));

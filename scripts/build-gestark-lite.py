@@ -30,7 +30,7 @@ o=o.replace('PILOTO V7 · DATOS FICTICIOS','')
 o=o[:o.index('function initial(){')]+o[o.index('let cases=[],selected='):]
 o=o[:o.index("$('reset').onclick=")]+o[o.index("document.",o.index("$('reset').onclick=")):]
 o=o.replace('src="./oficina-field','src="../gestark-gestiones/oficina-field').replace('href="./expediente-','href="../gestark-gestiones/expediente-')
-o=re.sub(r'src="\./sync-v16-noah.js[^"]*"','src="./sync.js?v=1"',o)
+o=re.sub(r'src="\./sync-v16-noah.js[^"]*"','src="./sync.js?v=2"',o)
 o=re.sub(r'src="\./expediente-v6917.js[^"]*"','src="./expediente.js?v=1"',o)
 o=once(o,'width<=1100&&(!available||width<available*.94)','width<=1100')
 o=once(o,'function renderList(){',"""let ltPage=0,ltQuery='',ltSelection=null;
@@ -113,8 +113,7 @@ p=once(p,'<main id="workspace" hidden>',"""<div id="quick-ok" role="status" hidd
 <div class="quick-grid"><button type="button" id="quick-cancel">Cancelar</button><button type="submit">Registrar gestión</button></div>
 </form></dialog>
 <main id="workspace" hidden>""")
-p=once(p,'./notas-transferencias.js?v=71a','lite/pagos.js?v=5')
-p=once(p,"id=\"amount\" inputmode=\"numeric\" placeholder=\"Ej. 12000\"","id=\"amount\" inputmode=\"text\" placeholder=\"Ej. 12000 o 100+100\"")
+p=once(p,'./notas-transferencias.js?v=tr44','lite/pagos.js?v=6')
 save('notas-transferencias.html',p.replace('lite/lite.css?v=2','lite/lite.css?v=3'))
 catalog=o[o.index('const incorrectDeliveryType='):o.index('const received=c=>')]
 phone=o[o.index('function cleanPhoneInput('):o.index('function clPhone(')]+o[o.index('function clPhone('):].splitlines()[0]
@@ -125,9 +124,9 @@ def lite_payments(source):
     end=source.index('async function resendTransfer(',start)
     block=source[start:end]
     block=once(block,'const id=await addManual(name,amount);','await addManual(name,amount);')
-    block=once(block,'const committed=await fs.runTransaction','await fs.runTransaction')
-    block=once(block,'await shareConfirmedTransfer(tab,name,id);','')
-    block=once(block,"await shareConfirmedTransfer(tab,committed.name,record.id,'extra',{amount:n,committed:committed.amount});",'')
+    block=once(block,'const committed=await addAmount','await addAmount')
+    block=once(block,'if(id)await shareConfirmedTransfer(tab,name,id);else closeTransferTab(tab);','')
+    block=once(block,"if(!committed.replayed)await shareConfirmedTransfer(tab,committed.name,record.id,'extra',{amount:n,committed:committed.amount});else closeTransferTab(tab);",'')
     for label in ('Transferencia guardada','Monto guardado'):
         block=once(block,"closeTransferTab(tab);toast(saved?'"+label+". No se abrió WhatsApp: '+errorText(err):errorText(err),true);","toast(errorText(err),true);")
     for token in ('let tab=null,saved=false;','tab=reserveTransferTab();','saved=true;'):
@@ -137,12 +136,8 @@ def lite_payments(source):
     if re.search(r'whatsapp|shareConfirmedTransfer|reserveTransferTab|window.open',block,re.I):
         raise ValueError('Envío inesperado durante el guardado Lite')
     result=(source[:start]+block+source[end:]).replace('registerAndShare','registerLite').replace('sumAndShare','sumLite')
-    # Los montos de Lite admiten sumas enteras sin evaluar expresiones arbitrarias.
-    result=once(result,"function amountParse(value){","function amountParse(value){\n const parts=String(value??'').trim().split('+');\n let total=0;\n for(const part of parts){\n  const n=amountParseTerm(part);\n  if(n===null||total+n>999999999)return null;\n  total+=n;\n }\n return total>0?total:null;\n}\nfunction amountParseTerm(value){")
-    result=once(result,"Number.isSafeInteger(n)&&n>0&&n<=999999999?n:null","Number.isSafeInteger(n)&&n>=0&&n<=999999999?n:null")
-    result=once(result,"inp.inputMode='numeric';inp.maxLength=32","inp.inputMode='text';inp.maxLength=32")
-    result=once(result,"inp.placeholder='Monto adicional'","inp.placeholder='Ej. 100+100'")
-    result=once(result,"id=\"gestark-edit-amount\" inputmode=\"numeric\"","id=\"gestark-edit-amount\" inputmode=\"text\" placeholder=\"Ej. 100+100\"")
+    # El registro de comprobantes queda en la aplicación completa.
+    result=result[:result.index("   if(paymentDenied('pagosEliminar')||location.pathname")] + result[result.index("  }catch(e){panel.append"):]
     result=once(result,"Indica cliente y pesos enteros. Ejemplo 12.500.","Indica cliente y monto en pesos. Ejemplo 12.500+3.000.")
     result=once(result,"Usa pesos enteros. Ejemplo 12.500.","Usa pesos enteros o una suma. Ejemplo 12.500+3.000.")
     return result
