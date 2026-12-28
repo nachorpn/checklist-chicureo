@@ -7,7 +7,7 @@ const pages=['gestark-app','gestark-inicio','checklist','calendario','directorio
 const assets=['gestark-apariencia.js','gestark-apariencia.css','gestark-apertura.css','gestark-jornada.css','gestark-jornada.js','icon-192.png','identidad/v73/compacto.svg','identidad/v73/compacto-oscuro.svg','identidad/v73/oscuro.svg','identidad/v73/apertura-oscura.svg','identidad/v73/oficina.svg','identidad/v73/micro-oscuro.svg','identidad/v73/micro.svg','identidad/v73/apertura.svg','identidad/v73/gestark.svg','nova-arkon/firma-vector-v62b.svg'];
 function fixture(file){
  const raw=read(file);
- let html=raw.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,s=>/^<script src="(?:\.\.\/|\.\/)+(gestark-apariencia|gestark-jornada)\.js/.test(s)?s:'');
+ let html=raw.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,s=>s.startsWith('<script id="gs-tab-motion">')||/^<script src="(?:\.\.\/|\.\/)+(gestark-apariencia|gestark-jornada)\.js/.test(s)?s:'');
  html=html.replace(/\sinert(?=[ >])/g,'').replace('<html ','<html class="gestark-unlocked" ').replace('class="gestark-v37-home"','');
  if(file==='gestark-app.html'){
   html=html.replace('data-src="./gestark-inicio.html','src="./gestark-inicio.html').replace('id="native-header"','id="native-header" class="visible"').replace('id="native-tabs"','id="native-tabs" class="visible"').replace('id="person-label">','id="person-label">Equipo Chicureo');
@@ -37,6 +37,28 @@ for(const engine of [chromium,webkit]){
   return r.abort()
  });
  await p.goto(origin+'gestark-app.html');
+ const selectTab=key=>p.locator('#native-tabs').evaluate((bar,key)=>{
+   for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-selected',String(b.dataset.tab===key));
+ },key);
+ const aligned=()=>p.waitForFunction(()=>{
+   const b=document.querySelector('#native-tabs');
+   const a=b.querySelector('[aria-selected=true] svg').getBoundingClientRect(),t=b.querySelector('.tab-glide').getBoundingClientRect();
+   return Math.abs(a.left+a.width/2-t.left-t.width/2)<1&&Math.abs(a.top+a.height/2-t.top-t.height/2)<1;
+ });
+ await aligned();
+ await p.waitForFunction(()=>!document.documentElement.hasAttribute('data-gs-quiet'));
+ await selectTab('checklist');
+ await p.waitForFunction(()=>document.querySelector('.tab-glide').getAnimations().some(a=>a.transitionProperty==='transform'));
+ await selectTab('clients');await aligned();
+ await selectTab('more');await selectTab('transfers');await aligned();
+ assert.equal(await p.locator('#native-tabs').getAttribute('data-tone'),'gold');
+ await p.emulateMedia({reducedMotion:'reduce'});
+ await selectTab('more');await aligned();
+ assert.equal(await p.locator('#native-tabs').getAttribute('data-tone'),'blue');
+ assert.equal(await p.locator('.tab-glide').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
+ await p.setViewportSize({width:320,height:740});await aligned();
+ await p.setViewportSize({width:390,height:820});await selectTab('home');await aligned();
+ await p.emulateMedia({reducedMotion:'no-preference'});
  const home=p.frameLocator('#frame-home'),heading=home.locator('h1');
  await heading.waitFor();
  assert.deepEqual(await home.locator('.gs37-ops > :is(a,button)').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['Nueva gestión','Directorio','Gestiones']);
