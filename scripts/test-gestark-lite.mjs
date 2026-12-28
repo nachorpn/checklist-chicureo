@@ -30,7 +30,7 @@ export function onSnapshot(ref,opts,cb){
   const data={id:n,state:n===54?3:0,type:n===53?'Redestinación':'Sacar a reparto',name:'Prueba '+n,of:String(700000000+n),createdAt:Date.now()-n*600000};
   docs.push({id:String(n),data:()=>({revision:1,data})});
  }
- if(ref.name==='gestark_transfers_v1')for(const amount of [1200,3000])docs.push({id:String(amount),data:()=>({source:'manual',client:'Cliente prueba',amount,status:'no',date:'2026-12-01'})});
+ if(ref.name==='gestark_transfers_v1')for(const amount of [1200,3000])docs.push({id:String(amount),data:()=>({source:'manual',client:'Cliente prueba',amount,status:'no',date:'2026-12-01',createdAt:{seconds:1700000000,nanoseconds:amount},updatedAt:{seconds:1700000000,nanoseconds:amount}})});
  queueMicrotask(()=>cb(ref.name==='authorized_users'?member:{metadata,docs}));
  return ()=>{}
 }`;
@@ -99,7 +99,19 @@ export async function testLite(browser){
   await fit();
   assert.equal(await page.locator('#entries .entry').count(),2);
   await page.click('#copy-excel');
-  await page.waitForFunction(()=>window.clip?.includes('4200'));
+  await page.waitForFunction(()=>window.clip?.includes('TR-L'));
+  const copied=await page.evaluate(()=>window.clip.split('\t'));
+  assert.equal(copied.length,3);
+  assert.equal(copied[0],'Cliente prueba');
+  assert.equal(copied[2],'no');
+  assert.match(copied[1],/^=1200\+N\("TR-L[A-F0-9]{24}"\)\+3000\+N\("TR-L[A-F0-9]{24}"\)$/);
+  assert.equal(new Set(copied[1].match(/TR-L[A-F0-9]{24}/g)).size,2);
+  assert.equal([...copied[1].matchAll(/(?:=|\+)([0-9]+)\+N/g)].reduce((sum,m)=>sum+Number(m[1]),0),4200);
+  await page.locator('#entries summary').first().click();
+  await page.getByText('Copiar fórmula J',{exact:true}).first().waitFor();
+  assert.equal(await page.getByText('Verificar y retirar').count(),0);
+  await fit();
+  await page.locator('#entries summary').first().click();
   assert.ok(await page.isVisible('#manual-panel'));
   assert.deepEqual(errors,[]);
   step='predictor';
