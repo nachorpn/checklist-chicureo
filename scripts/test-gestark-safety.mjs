@@ -67,6 +67,29 @@ const fakeSDK={
  collection:()=>0,query:()=>0,where:()=>0,getDocsFromServer:async()=>({docs:[]}),getDocFromServer:async()=>({exists:()=>false})
 };
 const record={id:'x',client:'Prueba',amount:100,date:'2026-12-28',status:'no',createdAt:{seconds:4,nanoseconds:0},updatedAt:{seconds:4,nanoseconds:1}};
+// La reserva solo modifica la salida y la presentación; conserva la integración avanzada.
+for(const path of ['notas-transferencias.js','lite/pagos.js']){
+ const source=read(path);
+ const scope=extract(source,'function bankGroups(','function requireOnline(')+extract(source,'function partsOf(','function indexed(')+extract(source,'const EXCEL_ADVANCED=','function whatsappText(');
+ const id='TR-'+'1'.repeat(24),id2='TR-'+'2'.repeat(24);
+ const rows=[{...record,amount:100,parts:id+':100'},{...record,id:'y',amount:200,parts:id2+':200'}];
+ const state={items:rows};
+ const api=new Function('state','nameKey',scope+'return {copyExcelText,EXCEL_ADVANCED};')(state,s=>s);
+ check(path+' modo reserva',!api.EXCEL_ADVANCED);
+ check(path+' portapapeles numérico',api.copyExcelText()==='Prueba\t300\tno');
+ check(path+' exportación avanzada conservada',api.copyExcelText(true)==='Prueba\t=100+N("'+id+'")+200+N("'+id2+'")\tno');
+ state.items=[...rows,{...record,id:'z',amount:25,date:'2026-12-27'}];
+ check(path+' separa fechas sin códigos',api.copyExcelText()==='Prueba\t300\tno\nPrueba\t25\tno');
+ check(path+' panel reservado',source.includes('if(EXCEL_ADVANCED)li.append(excelDetail(r))'));
+}
+const reservedRecord={...record,op:'TR-'+'3'.repeat(24),parts:'TR-'+'4'.repeat(24)+':100'};
+const legacyWrites=[],legacyDeletes=[];
+const reservedApi=new Function('state','activeSession','requireOnline',setup+'return {deleteRecord};')({
+ user:{uid:'test'},db:{},items:[reservedRecord],profile:{},
+ fs:{...fakeSDK,runTransaction:async(_,work)=>work({get:async()=>({exists:()=>true,data:()=>reservedRecord}),set:(ref,value)=>legacyWrites.push({ref,value}),delete:ref=>legacyDeletes.push(ref.id)})}
+},()=>true,()=>{});
+await reservedApi.deleteRecord(reservedRecord);
+check('reserve individual deletion records unverified history before retirement',legacyWrites.length===1&&legacyWrites[0].ref.id==='OUT-'+reservedRecord.op&&legacyWrites[0].value.kind==='baja'&&legacyWrites[0].value.proof===''&&legacyWrites[0].value.snapshot.parts===reservedRecord.parts&&legacyDeletes.join(',')===reservedRecord.id);
 async function whileSaving(nextValue,repaint){
  let resolve,updates=0,messages=0;
  const gate=new Promise(done=>resolve=done);
