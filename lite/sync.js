@@ -71,12 +71,38 @@ async function saveCaseAdvance(c,change,complete){
  }catch(e){if(same())toast('No se pudo confirmar el guardado.');return false;}
  finally{clearTimeout(delay);if(epoch===token){finalizing=false;root.inert=false;root.removeAttribute('aria-busy');}}
 }
-finishCase=function(c){
- if(!c||c.state===3||finalizing||!ready||blocked)return;
- if(replacement(c)&&!confirm(c.cancelled?'¿Finalizar reemplazo con anulación previamente confirmada?':'¿Finalizar reemplazo y registrar la OF original '+c.of+' en Por anular?'))return;
- void saveCaseAdvance(c,x=>{x.state=3},x=>{closePanel();toast(replacement(x)&&!x.cancelled?'Gestión finalizada · OF original registrada en Por anular.':'Gestión finalizada · movida al historial.');});
+let checkingPair=false;
+finishCase=async function(c){
+ if(!c||c.state===3||finalizing||checkingPair||!ready||blocked)return;
+ const token=epoch,prior=cleanCase(c);
+ let decision='';
+ if(replacement(c)&&!c.cancelled){
+  checkingPair=true;
+  try{
+   const previous=(await F.getDocFromServer(F.doc(db,GestarkOperations.CANCEL,c.of))).data();
+   if(epoch!==token||getCase()!==c||!equal(prior,cleanCase(c))||!ready||blocked)return;
+   if(previous&&previous.caseId!==String(c.id)){
+    if(previous.status!=='anulada'||previous.replacement===c.replacement||actor.username==='AGCH'){
+     toast('La OF '+c.of+' ya está asociada a '+previous.replacement+'. Revisa el otro expediente antes de cerrar.');return;
+    }
+    const answer=prompt('Reemplazo anterior '+c.of+' → '+previous.replacement+'. Actual '+c.of+' → '+c.replacement+'. Verifica DLS antes de continuar.\nSi la original ya fue anulada, escribe '+c.of+'.\nSi solo se anuló la nueva anterior y la original sigue activa, escribe '+previous.replacement+' para volver a poner la original en Por anular.\nAnte cualquier duda, cancela.');
+    if(answer===c.of)decision='DLS original anulada '+c.of;
+    else if(answer===previous.replacement)decision='DLS reponer '+previous.caseId+' '+previous.replacement;
+    else return;
+   }
+  }catch{toast('No se pudo verificar Por anular. Reintenta sin repetir mensajes.');return}
+  finally{checkingPair=false}
+ }
+ const done=c.cancelled||decision.startsWith('DLS original');
+ if(replacement(c)&&!confirm(done?'¿Finalizar reemplazo con anulación previamente confirmada?':'¿Finalizar reemplazo y registrar la OF original '+c.of+' en Por anular?'))return;
+ void saveCaseAdvance(c,x=>{
+  if(decision){
+   x.history.push({from:x.type,to:x.type,at:Date.now(),actor:actor.username,actions:decision});
+   x.cancelled=done;
+  }
+  x.state=3;
+ },x=>{closePanel();toast(replacement(x)&&!x.cancelled?'Gestión finalizada · OF original registrada en Por anular.':'Gestión finalizada · movida al historial.');});
 };
-
 // Dar una oportunidad breve a las suscripciones ya abiertas, sin cambiar
 // el procedimiento de consulta completa cuando falte una confirmación.
 const LISTENER_GRACE_MS=250;
@@ -92,7 +118,64 @@ function cleanCase(c){const o={};for(const k of fields){if(bools.includes(k))o[k
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function setStatus(s){syncLabel.textContent=s;}
 function setLocked(s,login=false){clearTimeout(accessTimer);retryAccess.hidden=login;overlay.classList.toggle('gs-entry',login);novaOfficeClear();stopCancellation?.();stopCancellation=null;ready=false;shell.inert=true;shell.style.visibility='hidden';document.querySelectorAll('dialog[open]').forEach(d=>d.close());overlay.hidden=false;$('gs-access-msg').textContent=s;$('gs-login-fields').hidden=!login;}
-function fail(e){if(blocked)return;novaOfficeClear();stopCancellation?.();stopCancellation=null;console.error('Gestark sync',e);blocked=true;setStatus('No guardado');const retry=document.createElement('div');retry.className='gs-access';retry.innerHTML='<form><strong>No se pudo confirmar el guardado</strong><p>Puede haber otro usuario editando el expediente o una pérdida de conexión. No continúes enviando mensajes ni cerrando tickets hasta verificar el estado.</p><p>Si recargas, perderás los cambios que aún no se han guardado.</p><button type="button">Recargar y revisar</button></form>';retry.querySelector('button').onclick=()=>location.reload();saveErrorOverlay=retry;document.body.append(retry);shell.inert=true;document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
+function saveReason(e){
+ if(e.message==='Conflicto de edición')return 'La revisión del expediente cambió. Revisa la versión guardada antes de continuar.';
+ if(['OF original ya asociada a otro reemplazo','Reemplazo inválido','Anulación de otro expediente'].includes(e.message))return e.message+'. Revisa ambas órdenes.';
+ switch(e.code){
+  case 'permission-denied':return 'Firebase rechazó la operación. Revisa los permisos y los requisitos de esta etapa.';
+  case 'unauthenticated':return 'La sesión venció. Copia el resultado antes de volver a ingresar.';
+  case 'unavailable':case 'deadline-exceeded':return 'El servidor no respondió a tiempo. Comprueba la conexión.';
+  case 'aborted':return 'Firebase interrumpió la transacción. Puedes verificarla de nuevo.';
+  default:return 'No recibimos confirmación del servidor.';
+ }
+}
+function fail(e,failed){
+ if(blocked)return;
+ novaOfficeClear();stopCancellation?.();stopCancellation=null;
+ console.error('Gestark sync',e);blocked=true;setStatus('No guardado');
+ const token=epoch,identity=actor,retry=document.createElement('div');retry.className='gs-access';
+ const form=document.createElement('form');retry.append(form);form.onsubmit=event=>event.preventDefault();
+ form.style.maxHeight='90dvh';form.style.overflow='auto';
+ function add(tag,value){const el=document.createElement(tag);el.textContent=value;if(tag==='button')el.type='button';form.append(el);return el;}
+ const title=add('strong','No se pudo confirmar el guardado');
+ const reason=add('p','');reason.setAttribute('role','alert');
+ const changes=pendingChanges(),x=changes.find(row=>row.data.id===failed?.data.id);
+ const active=()=>epoch===token&&actor===identity&&ready&&blocked&&saveErrorOverlay===retry;
+ const describe=err=>{
+  const stage=x?.data.state===3?'Cierre':'Guardado';
+  reason.textContent=stage+' · OF '+(x?.data.of||failed?.data.of||'sin identificar')+' · '+(err.code||'validación local')+' — '+saveReason(err);
+ };
+ describe(e);
+ const warning=add('p','No repitas mensajes ni cierres tickets. Copia los resultados antes de recargar. Los cambios pendientes se perderán.');
+ for(const row of changes){
+  if(!row.data.result)continue;
+  const box=add('textarea','');box.readOnly=true;box.rows=3;box.value=row.data.result;
+  box.setAttribute('aria-label','Resultado de la OF '+row.data.of);
+  box.style.width='100%';box.style.boxSizing='border-box';
+  const copy=add('button','Copiar resultado · '+row.data.of);
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(box.value);copy.textContent='Resultado copiado';}catch{box.focus();box.select();copy.textContent='Copia el texto seleccionado';}};
+ }
+ const again=add('button',x?.data.state===3?'Verificar y reintentar cierre':'Verificar y reintentar guardado');
+ const reload=add('button','Recargar y revisar');
+ let saved=false;
+ reload.onclick=()=>{if(saved||confirm('¿Recargar y perder los cambios sin guardar?'))location.reload();};
+ const canRetry=err=>changes.length===1&&x?.base&&['unavailable','deadline-exceeded','aborted','unknown','internal','cancelled'].includes(err.code);
+ again.hidden=!canRetry(e);if(again.hidden)again.style.display='none';
+ again.onclick=async()=>{
+  if(!active()||again.disabled||again.hidden||flushTask||saving)return;
+  again.disabled=reload.disabled=true;reason.textContent='Verificando en el servidor…';
+  try{
+   const revision=await persistChange(x,identity,active);
+   if(!active())return;
+   known.set(String(x.data.id),{revision,data:x.data});
+   saved=true;title.textContent='Guardado confirmado';setStatus('Guardado');
+   reason.textContent='OF '+x.data.of+(x.data.state===3?' · Cierre confirmado.':' · Cambios guardados.');
+   warning.textContent='Recarga para ver el estado actualizado.';again.style.display='none';
+  }catch(err){if(active()){describe(err);if(!canRetry(err))again.style.display='none';}}
+  finally{if(active()){again.disabled=false;reload.disabled=false;}}
+ };
+ saveErrorOverlay=retry;document.body.append(retry);shell.inert=true;document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+}
 // Gestiones siempre abre la bandeja, sin restaurar la selección anterior.
 function context(){/* La navegación no se persiste; los expedientes siguen en Firebase. */}
 function startInbox(){
@@ -111,11 +194,44 @@ async function flush(){
  const task=flushPass();flushTask=task;
  try{await task;}finally{if(flushTask===task)flushTask=null;}
 }
-async function flushPass(){if(!ready||blocked)throw Error('Sin acceso');clearTimeout(dirtyTimer);const changes=pendingChanges();if(!changes.length){reconcile();context();return;}setStatus('Guardando…');const token=epoch;const identity=actor;const stillCurrent=()=>epoch===token&&ready&&!blocked&&actor===identity;const transaction=(async()=>{for(const x of changes){if(!stillCurrent())throw Error('Sesión cambió');const ref=F.doc(db,COL,String(x.data.id));const rev=await F.runTransaction(db,async tx=>{if(!stillCurrent())throw Error('Sesión cambió');const snap=await tx.get(ref);if(!stillCurrent())throw Error('Sesión cambió');if((snap.exists()?snap.data().revision:0)!==(x.base?.revision||0))throw Error('Conflicto de edición');const revision=(x.base?.revision||0)+1;const data={data:x.data,revision,createdBy:snap.exists()?snap.data().createdBy:identity.uid,updatedBy:identity.uid,updatedAt:F.serverTimestamp()};if(GestarkOperations.queueNeeded(x.data,snap.exists()?snap.data().data:null)){const q=F.doc(db,GestarkOperations.CANCEL,x.data.of),qs=await tx.get(q);if(!stillCurrent())throw Error('Sesión cambió');if(qs.exists()){if(qs.data().replacement!==x.data.replacement)throw Error('OF original ya asociada a otro reemplazo');}else tx.set(q,GestarkOperations.cancelRecord(x.data,identity,F.serverTimestamp()));}if(!stillCurrent())throw Error('Sesión cambió');tx.set(ref,data);return revision;});if(!stillCurrent())throw Error('Sesión cambió');known.set(String(x.data.id),{data:x.data,revision:rev});}
+async function persistChange(x,identity,active){
+ const check=()=>{if(!active())throw Error('Sesión cambió');};
+ const id=String(x.data.id),ref=F.doc(db,COL,id);
+ check();
+ return F.runTransaction(db,async tx=>{
+  check();const snap=await tx.get(ref);check();
+  const current=snap.exists()?snap.data():null,baseRevision=x.base?.revision??0;
+  const queue=GestarkOperations.queueNeeded(x.data,x.base?.data??null);
+  // Una respuesta perdida puede ocultar una escritura ya confirmada.
+  const confirmed=!!current&&current.revision===baseRevision+1&&current.updatedBy===identity.uid&&equal(cleanCase(current.data),x.data);
+  if(!confirmed&&(!!current!==!!x.base||(current&&current.revision!==baseRevision)))throw Error('Conflicto de edición');
+  if(queue){
+   const q=F.doc(db,GestarkOperations.CANCEL,x.data.of),qs=await tx.get(q);check();
+   if(qs.exists()){
+    const old=qs.data(),audit=x.data.history?.[x.data.history.length-1];
+    if(old.replacement!==x.data.replacement){
+     if(confirmed||old.caseId===id||old.status!=='anulada'||identity.username==='AGCH'||
+      audit?.actor!==identity.username||audit?.actions!=='DLS reponer '+old.caseId+' '+old.replacement||
+      x.data.history.length!==(x.base?.data.history?.length||0)+1)throw Error('OF original ya asociada a otro reemplazo');
+     tx.set(F.doc(db,'gestark_anulaciones_archivo_v1',old.caseId),old);
+     tx.set(q,GestarkOperations.cancelRecord(x.data,identity,F.serverTimestamp()));
+    }else if(old.caseId!==id)throw Error('Anulación de otro expediente');
+   }else{
+    if(confirmed)throw Error('Reemplazo inválido');
+    tx.set(q,GestarkOperations.cancelRecord(x.data,identity,F.serverTimestamp()));
+   }
+  }
+  const revision=baseRevision+1;
+  if(confirmed)return revision;
+  const data={data:x.data,revision,createdBy:current?current.createdBy:identity.uid,updatedBy:identity.uid,updatedAt:F.serverTimestamp()};
+  tx.set(ref,data);return revision;
+ });
+}
+async function flushPass(){if(!ready||blocked)throw Error('Sin acceso');clearTimeout(dirtyTimer);const changes=pendingChanges();if(!changes.length){reconcile();context();return;}setStatus('Guardando…');const token=epoch;const identity=actor;const stillCurrent=()=>epoch===token&&ready&&!blocked&&actor===identity;let failed;const transaction=(async()=>{for(const x of changes){failed=x;if(!stillCurrent())throw Error('Sesión cambió');const rev=await persistChange(x,identity,stillCurrent);if(!stillCurrent())throw Error('Sesión cambió');known.set(String(x.data.id),{data:x.data,revision:rev});}
  // Mantener el bloqueo de guardado durante la breve espera: el listener
  // puede actualizar remote, pero no aplicar una instantánea antigua.
  if(epoch===token&&ready&&!blocked&&!pendingChanges().length&&snapshotBehindKnown(known,remote))await waitForListenerConfirmation(()=>!snapshotBehindKnown(known,remote),()=>epoch===token&&ready&&!blocked);
- })();saving=transaction;try{await transaction;if(!stillCurrent())throw Error('Sesión cambió');setStatus('Guardado');}catch(e){if(stillCurrent())fail(e);throw e}finally{if(saving===transaction)saving=false;}if(stillCurrent()){if(pendingChanges().length)await flushPass();else { // do not apply a snapshot older than a confirmed transaction
+ })();saving=transaction;try{await transaction;if(!stillCurrent())throw Error('Sesión cambió');setStatus('Guardado');}catch(e){if(stillCurrent())fail(e,failed);throw e}finally{if(saving===transaction)saving=false;}if(stillCurrent()){if(pendingChanges().length)await flushPass();else { // do not apply a snapshot older than a confirmed transaction
  if(snapshotBehindKnown(known,remote)){try{const fresh=await F.getDocsFromServer(F.collection(db,COL));if(epoch===token&&snapshotBehindKnown(known,remote))remote=snapshotCases(fresh);}catch{if(epoch===token&&snapshotBehindKnown(known,remote))remote=null;}}
  if(epoch===token&&ready&&!blocked){if(snapshotBehindKnown(known,remote))remote=null;reconcile();context();}}}}
 function schedule(delay=160){if(!ready||blocked)return;officeMotionRefresh();context();if(!pendingChanges().length)return;setStatus('Cambios pendientes');clearTimeout(dirtyTimer);dirtyTimer=setTimeout(()=>void flush().catch(()=>{}),delay);}
