@@ -5,7 +5,7 @@ const sync=fs.readFileSync('gestark-gestiones/sync-v16-noah.js','utf8');
 const ops=fs.readFileSync('gestark-operations-v38-noah.js','utf8');
 const lines=ops.split('\n').filter(l=>/^(const ofOk=|function (cancelRecord|queueNeeded)\()/.test(l));
 const ctx={db:{},F:{doc:(_,col,id)=>col+'/'+id,serverTimestamp:()=>1},structuredClone};
-vm.runInNewContext([...lines,"const GestarkOperations={queueNeeded,cancelRecord,CANCEL:'queue'},COL='cases';",sync.slice(sync.indexOf('const fields='),sync.indexOf('function setStatus(')),sync.slice(sync.indexOf('function saveReason('),sync.indexOf('function fail('))].join('\n'),ctx);
+vm.runInNewContext([...lines,"const GestarkOperations={queueNeeded,cancelRecord,CANCEL:'queue'},COL='cases';",sync.slice(sync.indexOf('const fields='),sync.indexOf('function setStatus(')),sync.slice(sync.indexOf('async function persistChange'),sync.indexOf('async function flushPass')),sync.slice(sync.indexOf('function saveReason('),sync.indexOf('function fail('))].join('\n'),ctx);
 const identity={uid:'test'};
 const data=ctx.cleanCase({id:45,createdAt:1,of:'123456789',replacement:'987654321',name:'Prueba',type:'Reemplazo de orden',source:'normal',mail:true,managed:true,notified:true,state:2,ticketSaved:true,newOfConfirmed:true});
 const base={revision:9,data},x={base,data:{...data,state:3,verified:true,result:'Verificado'}};
