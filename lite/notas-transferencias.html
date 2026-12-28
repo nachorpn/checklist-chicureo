@@ -182,7 +182,7 @@ h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.hero p{font-size:12px;lin
  <div class="panel-heading"><h2 class="title" id="manual-title">Nueva transferencia</h2><span class="section-tag">Registro manual</span></div>
  <form id="note-form" class="form" autocomplete="off">
   <div class="field"><label for="client">Cliente</label><input id="client" placeholder="Nombre del cliente" required maxlength="80" autocomplete="off" enterkeyhint="next"></div>
-  <div class="field"><label for="amount">Monto ($)</label><input id="amount" inputmode="numeric" placeholder="Ej. 12000" required maxlength="32" autocomplete="off" enterkeyhint="done"></div>
+  <div class="field"><label for="amount">Monto ($)</label><input id="amount" inputmode="text" placeholder="Ej. 12000 o 100+100" required maxlength="32" autocomplete="off" enterkeyhint="done"></div>
   <button class="primary" type="submit">+ Guardar</button>
  </form>
 </section>
@@ -229,7 +229,7 @@ h1{font-size:26px;letter-spacing:-.6px;margin:0 0 5px}.hero p{font-size:12px;lin
 </dialog>
 </main></div>
 
-<script src="./gestark-firebase-config.js"></script><script src="./gestark-whatsapp-business.js?v=20261210apps2"></script><script src="lite/pagos.js?v=4"></script>
+<script src="./gestark-firebase-config.js"></script><script src="./gestark-whatsapp-business.js?v=20261210apps2"></script><script src="lite/pagos.js?v=5"></script>
 <script>if(window.gestarkLiteReady)(()=>{const u=document.createElement('script');u.src='./usuarios.js?actualizacion='+Date.now();u.onload=()=>{const a=document.createElement('script');a.src='./gestark-auth.js?v=73a';document.body.appendChild(a)};u.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<p style="padding:20px;background:white">No se pudo cargar la lista de usuarios de Gestark.</p>')};document.body.appendChild(u)})();</script>
 <noscript>Gestark necesita JavaScript para iniciar sesión.</noscript>
 

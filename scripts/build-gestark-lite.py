@@ -113,7 +113,8 @@ p=once(p,'<main id="workspace" hidden>',"""<div id="quick-ok" role="status" hidd
 <div class="quick-grid"><button type="button" id="quick-cancel">Cancelar</button><button type="submit">Registrar gestión</button></div>
 </form></dialog>
 <main id="workspace" hidden>""")
-p=once(p,'./notas-transferencias.js?v=71a','lite/pagos.js?v=4')
+p=once(p,'./notas-transferencias.js?v=71a','lite/pagos.js?v=5')
+p=once(p,"id=\"amount\" inputmode=\"numeric\" placeholder=\"Ej. 12000\"","id=\"amount\" inputmode=\"text\" placeholder=\"Ej. 12000 o 100+100\"")
 save('notas-transferencias.html',p.replace('lite/lite.css?v=2','lite/lite.css?v=3'))
 catalog=o[o.index('const incorrectDeliveryType='):o.index('const received=c=>')]
 phone=o[o.index('function cleanPhoneInput('):o.index('function clPhone(')]+o[o.index('function clPhone('):].splitlines()[0]
@@ -135,5 +136,14 @@ def lite_payments(source):
         block=block.replace(token,'')
     if re.search(r'whatsapp|shareConfirmedTransfer|reserveTransferTab|window.open',block,re.I):
         raise ValueError('Envío inesperado durante el guardado Lite')
-    return (source[:start]+block+source[end:]).replace('registerAndShare','registerLite').replace('sumAndShare','sumLite')
+    result=(source[:start]+block+source[end:]).replace('registerAndShare','registerLite').replace('sumAndShare','sumLite')
+    # Los montos de Lite admiten sumas enteras sin evaluar expresiones arbitrarias.
+    result=once(result,"function amountParse(value){","function amountParse(value){\n const parts=String(value??'').trim().split('+');\n let total=0;\n for(const part of parts){\n  const n=amountParseTerm(part);\n  if(n===null||total+n>999999999)return null;\n  total+=n;\n }\n return total>0?total:null;\n}\nfunction amountParseTerm(value){")
+    result=once(result,"Number.isSafeInteger(n)&&n>0&&n<=999999999?n:null","Number.isSafeInteger(n)&&n>=0&&n<=999999999?n:null")
+    result=once(result,"inp.inputMode='numeric';inp.maxLength=32","inp.inputMode='text';inp.maxLength=32")
+    result=once(result,"inp.placeholder='Monto adicional'","inp.placeholder='Ej. 100+100'")
+    result=once(result,"id=\"gestark-edit-amount\" inputmode=\"numeric\"","id=\"gestark-edit-amount\" inputmode=\"text\" placeholder=\"Ej. 100+100\"")
+    result=once(result,"Indica cliente y pesos enteros. Ejemplo 12.500.","Indica cliente y monto en pesos. Ejemplo 12.500+3.000.")
+    result=once(result,"Usa pesos enteros. Ejemplo 12.500.","Usa pesos enteros o una suma. Ejemplo 12.500+3.000.")
+    return result
 save('pagos.js',once(lite_payments(read('notas-transferencias.js')),'\ninitEvents();','\ninitEvents();\n'+catalog+phone+'\n'+read('scripts/lite-alta.js')+'\n'+read('scripts/lite-predictor.js')))
