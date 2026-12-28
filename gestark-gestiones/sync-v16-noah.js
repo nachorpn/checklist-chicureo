@@ -118,8 +118,10 @@ async function persistChange(x,identity,active){
     tx.set(q,GestarkOperations.cancelRecord(x.data,identity,F.serverTimestamp()));
    }
   }
-  if(!confirmed)tx.set(ref,{data:x.data,revision:baseRevision+1,createdBy:current?current.createdBy:identity.uid,updatedBy:identity.uid,updatedAt:F.serverTimestamp()});
-  return baseRevision+1;
+  const revision=baseRevision+1;
+  if(confirmed)return revision;
+  const data={data:x.data,revision,createdBy:current?current.createdBy:identity.uid,updatedBy:identity.uid,updatedAt:F.serverTimestamp()};
+  tx.set(ref,data);return revision;
  });
 }
 function fail(e,failed){
