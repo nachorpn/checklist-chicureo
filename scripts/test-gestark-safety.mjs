@@ -59,20 +59,27 @@ for(const [input,expected] of [['$ 12.500',12500],['1 200 000',1200000],['999999
 }
 check('80 characters after whitespace normalization',!holder('a'.repeat(78)+'   b')&&!!holder('a'.repeat(81))&&!!holder('  '));
 const sumSource=extract(transfer,'async function sumAndShare(','async function resendTransfer(');
+// Simular solo el SDK. Ejecutar el flujo real, incluida la validación de la versión.
+const trace=extract(transfer,'function amountParse(','function dateStr(')+extract(transfer,'function makeDocData(','function copyExcelText(');
+const setup="const COLLECTION='mock',clean=String,nameKey=String;"+trace;
+const fakeSDK={
+ doc:(_,c,id)=>({id,log:c==='gestark_pagos_log_v1'}),serverTimestamp:()=>0,
+ collection:()=>0,query:()=>0,where:()=>0,getDocsFromServer:async()=>({docs:[]}),getDocFromServer:async()=>({exists:()=>false})
+};
+const record={id:'x',client:'Prueba',amount:100,date:'2026-12-28',status:'no',createdAt:{seconds:4,nanoseconds:0},updatedAt:{seconds:4,nanoseconds:1}};
 async function whileSaving(nextValue,repaint){
  let resolve,updates=0,messages=0;
  const gate=new Promise(done=>resolve=done);
  const original={value:'500'},current=repaint?{value:'500'}:original;
  const row={dataset:{payment:'x'},querySelector:()=>current};
- const state={busy:false,online:true,db:{},user:{uid:'u'},fs:{
-  doc:()=>1,serverTimestamp:()=>1,runTransaction:async(_,work)=>work({
-   get:async()=>{await gate;return {exists:()=>true,data:()=>({client:'Prueba',amount:100})}},
-   update:(_,fields)=>{assert.equal(fields.amount,600);updates++}
+ const state={items:[record],busy:false,online:true,db:{},user:{uid:'u'},fs:{...fakeSDK,runTransaction:async(_,work)=>work({
+   get:async ref=>{await gate;return {exists:()=>!ref.log,data:()=>record}},
+   set:(ref,fields)=>{if(!ref.log){assert.equal(fields.amount,600);updates++}}
   })
  }};
- const f=new Function('state','amountParse','$','shareConfirmedTransfer',
- "const COLLECTION='c',nameKey=String,toast=()=>{},activeSession=()=>true,checkPayment=()=>{},requireOnline=()=>{},reserveTransferTab=()=>null;"+sumSource+"return sumAndShare;")(state,moneyA,()=>({children:[row]}),async()=>{messages++});
- const job=f({id:'x',client:'Prueba'},original,{});
+ const f=new Function('state','money','$','shareConfirmedTransfer',
+ setup+"const toast=()=>{},activeSession=()=>true,requireOnline=()=>{},reserveTransferTab=()=>null;"+sumSource+"return sumAndShare;")(state,moneyA,()=>({children:[row]}),async()=>{messages++});
+ const job=f(record,original,{});
  current.value=nextValue;resolve();await job;
  assert.equal(updates,1);assert.equal(messages,1);
  return current.value;
@@ -90,25 +97,25 @@ await Promise.resolve();
 hideProfile({persisted:true});check('profile stays subscribed in BFCache',unsubProfile===0);
 profileError({code:'permission-denied'});check('profile rejection ends local session',ended===1);
 hideProfile({persisted:false});check('profile unsubscribes on exit',unsubProfile===1);
-const logic=extract(transfer,'function paymentDenied(','function copyExcelText(')+extract(transfer,'async function clearBankData(','async function loadConfig(');
-const bankFn=new Function('state','activeSession','requireOnline',"const COLLECTION='mock';"+logic+'return {clearBankData,updateRecord,deleteRecord};');
+const logic=setup+extract(transfer,'async function clearBankData(','async function loadConfig(');
+const bankFn=new Function('state','activeSession','requireOnline',logic+'return {clearBankData,updateRecord,deleteRecord};');
 function bank({count=805,loseSession=false,failRead=false,denied=[]}={}){
  let active=true,reads=0,commits=[],online=true;
  const reviewed=Array.from({length:count},(_,i)=>({id:String(i),client:'Prueba',amount:10,status:'no',createdAt:{seconds:4,nanoseconds:0},updatedAt:{seconds:4,nanoseconds:1}}));
  const data=new Map(reviewed.map(r=>[r.id,structuredClone(r)]));
- const fs={doc:(_db,_c,id)=>id,serverTimestamp:()=>0,runTransaction:async(_db,work)=>{
+ const fs={...fakeSDK,runTransaction:async(_db,work)=>{
   const ids=[];
-  await work({get:async id=>{reads++;if(failRead)throw Error('offline');return {exists:()=>data.has(id),data:()=>data.get(id)}},
-   delete:id=>ids.push(id),update:id=>ids.push(id)});
+  await work({get:async ({id,log})=>{if(log)return {exists:()=>false};reads++;if(failRead)throw Error('offline');return {exists:()=>data.has(id),data:()=>data.get(id)}},
+   delete:ref=>ids.push(ref.id),set:ref=>{if(!ref.log)ids.push(ref.id)}});
   commits.push(ids);online=false;if(loseSession)active=false;
  }};
- const api=bankFn({fs,db:{},user:{uid:'test'},profile:{deniedPermissions:denied}},()=>active,()=>{if(!active||!online)throw Error('offline')});
+ const api=bankFn({items:reviewed,fs,db:{},user:{uid:'test'},profile:{deniedPermissions:denied}},()=>active,()=>{if(!active||!online)throw Error('offline')});
  const progress={done:0};
  return {run:()=>api.clearBankData(reviewed,progress),commits,reviewed,api,data,progress,reads:()=>reads};
 }
 let bk=bank();bk.data.set('late',{amount:123});
-check('only reviewed transfers, including during pending metadata',await bk.run()===805&&bk.reads()===805&&bk.commits.map(a=>a.length).join(',')==='400,400,5'&&!bk.commits.flat().includes('late'));
-bk=bank({loseSession:true});await assert.rejects(bk.run());check('logout stops further batches',bk.commits.length===1&&bk.progress.done===400);
+check('only reviewed transfers, including during pending metadata',await bk.run()===805&&bk.reads()===805&&bk.commits.length===202&&bk.commits.every(a=>a.length<=4)&&new Set(bk.commits.flat()).size===805&&!bk.commits.flat().includes('late'));
+bk=bank({loseSession:true});await assert.rejects(bk.run());check('logout stops further batches',bk.commits.length===1&&bk.progress.done===4);
 bk=bank({failRead:true});await assert.rejects(bk.run());check('unconfirmed read never starts deletion',bk.commits.length===0);
 for(const mutate of [r=>r.amount++,r=>r.updatedAt.nanoseconds++,r=>r.client='Otro',r=>r.status='si']){
  bk=bank({count:2});mutate(bk.data.get('1'));
@@ -125,10 +132,10 @@ async function queueTest(change){
  const item={id:'a',method:'transfer',amount:50,payer:'Prueba',of:'123456789'};
  let raw=JSON.stringify([null,item,{...item,id:'b',method:'cash'}]);
  const saved={client:item.payer,source:'import_contingency',sourceKey:item.of,of:item.of,amount:item.amount,...change};
- const fs={doc:()=>1,runTransaction:async(_,work)=>work({get:async()=>({exists:()=>true,data:()=>saved})})};
+ const fs={...fakeSDK,runTransaction:async(_,work)=>work({get:async ref=>({exists:()=>!ref.log,data:()=>saved})})};
  const local={getItem:()=>raw,setItem:(_,s)=>{raw=s}};
- await new Function('state','localStorage','activeSession','paymentDenied','checkPayment','toast','updateQueueView','errorText','clean',
- "const COLLECTION='t',QUEUE_KEY='q';"+queueSource+"return syncContingencyQueue()")({fs,connected:true,online:true},local,()=>true,()=>false,()=>{},()=>{},()=>{},String,String);
+ await new Function('state','localStorage','activeSession','requireOnline','toast','updateQueueView','errorText',
+ setup+"const QUEUE_KEY='q';"+queueSource+"return syncContingencyQueue()")({fs,items:[],user:{uid:'u'},connected:true,online:true},local,()=>true,()=>{},()=>{},()=>{},String);
  return JSON.parse(raw);
 }
 for(const diff of [{amount:60},{client:'Otro'},{source:'manual'},{of:'000000000'}])check('divergent pending charge preserved',(await queueTest(diff)).length===3);

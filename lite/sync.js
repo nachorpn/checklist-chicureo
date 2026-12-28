@@ -72,7 +72,8 @@ async function saveCaseAdvance(c,change,complete){
  finally{clearTimeout(delay);if(epoch===token){finalizing=false;root.inert=false;root.removeAttribute('aria-busy');}}
 }
 let checkingPair=false;
-finishCase=async function(c){
+finishCase=function(c){return finishChecked(c)};
+async function finishChecked(c){
  if(!c||c.state===3||finalizing||checkingPair||!ready||blocked)return;
  const token=epoch,prior=cleanCase(c);
  let decision='';

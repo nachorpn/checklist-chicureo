@@ -86,7 +86,7 @@ function logChange(tx,id,snapshot,kind='registro',proof='',override=false){
 }
 function askDuplicate(client,amount,at){
  return new Promise(resolve=>{
-  const dlg=el('dialog','gestark-cloud-modal');dlg.setAttribute('role','alertdialog');dlg.setAttribute('aria-labelledby','dup-title');
+  const dlg=el('dialog','gestark-cloud-modal');dlg.id='payment-duplicate';dlg.setAttribute('role','alertdialog');dlg.setAttribute('aria-labelledby','dup-title');
   dlg.style.cssText='width:min(340px,88vw);box-sizing:border-box;padding:18px;border:1px solid #efa6a6;border-radius:18px;background:#fff2f2;color:#82212b';
   const title=el('h2','','Posible duplicado');title.id='dup-title';title.style.color='#a22230';
   const details=el('strong','',client+' · '+currency(amount)+(at?' · '+new Date(at.seconds*1000).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',timeZone:'America/Santiago'}):''));
@@ -117,8 +117,10 @@ async function duplicateCheck(client,date,values,skip){
 async function saveMovement({id,client,date,raw,record,edit,of}){
  requireOnline();
  const fs=state.fs,uid=state.user.uid,ref=fs.doc(state.db,COLLECTION,id);
+ const seen=state.items.find(r=>r.id===id);
  const values=terms(raw),amount=amountParse(raw);
  if(!amount)throw Error('Revisa el monto.');
+ if(record)checkPayment('pagosEditar');
  const token='gestark:op:'+uid+':'+await manualDocId(JSON.stringify([id,client,date,values,edit,record?.op,record?.updatedAt?.seconds]));
  let op=of?'OF-'+of:freshCode(),retry=false;
  try{const old=sessionStorage.getItem(token);if(!of&&/^TR-[A-F0-9]{24}$/.test(old)){op=old;retry=true}}catch{}
@@ -136,7 +138,6 @@ async function saveMovement({id,client,date,raw,record,edit,of}){
  const changed=!edit||indexed(client,date)!==indexed(record.client,record.date)||record.amount!==amount;
  const override=changed&&await duplicateCheck(client,date,values,edit?record.id:null);
  const added=values.map((v,i)=>[original[i]?.[0]||freshCode(),v]);
- const seen=state.items.find(r=>r.id===id);
  try{sessionStorage.setItem(token,op)}catch{}
  const result=await fs.runTransaction(state.db,async tx=>{
   const receipt=await tx.get(event),snap=await tx.get(ref);
@@ -149,7 +150,7 @@ async function saveMovement({id,client,date,raw,record,edit,of}){
    return {amount,name:client,replayed:true};
   }
   checkPayment(prev?'pagosEditar':'pagosCrear');
-  if((record||seen)?!samePayment(record||seen,prev):prev)throw Error('El registro cambió. Revisa el monto antes de volver a guardar.');
+  if((record||seen)?!samePayment(record||seen,prev):prev)throw Error('La lista cambió. Revisa el monto antes de volver a guardar.');
   if(prev&&!edit&&(prev.date!==date||prev.status!=='no'||nameKey(prev.client)!==nameKey(client)))throw Error('El registro cambió o ya está pagado.');
   const data=prev?{...prev,...edit,amount:edit?amount:prev.amount+amount,updatedBy:uid,updatedAt:fs.serverTimestamp()}:
     makeDocData({client,amount,date,...(of?{source:'import_contingency',sourceKey:of,of}:{})});
@@ -204,12 +205,14 @@ async function commitReviewed(records,fields,proof=''){
  });
 }
 async function updateRecord(record,fields,raw){
+ checkPayment('pagosEditar');
  const data={...record,...fields};
+ if(!raw&&data.amount!==record.amount)raw=String(data.amount);
  if(!raw||(!raw.includes('+')&&data.amount===record.amount))raw=partsOf(record).map(x=>x[1]).join('+');
  await saveMovement({id:record.id,record,edit:fields,client:data.client,date:data.date,raw});
 }
 async function deleteRecord(record){requireOnline();await commitReviewed([record])}
-function copyExcelText(){return bankGroups().map(g=>g.name.replace(/[\t\r\n]+/g,' ').replace(/^([=+\-@])/,'\'$1')+'\t'+formula(g.items.flatMap(partsOf))+'\t'+groupStatus(g)).join('\n')}
+function copyExcelText(){if(new Set(state.items.map(r=>r.date)).size>1)throw Error('Hay varias fechas. Usa Detalle y Excel para copiar cada fórmula en su fecha.');return bankGroups().map(g=>g.name.replace(/[\t\r\n]+/g,' ').replace(/^([=+\-@])/,'\'$1')+'\t'+formula(g.items.flatMap(partsOf))+'\t'+groupStatus(g)).join('\n')}
 function whatsappText(){const a=['*Transferencias pendientes*',''];for(const g of bankGroups())a.push('• '+g.name+' — '+currency(g.amount));a.push('','Registros: '+bankGroups().length);return a.join('\n')}
 async function copy(text){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);return true}catch{}}const a=el('textarea');a.value=text;a.style.cssText='position:fixed;left:-9999px';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
 function appendRow(root,name,amount,meta,actions=[],bank=false,record=null){const li=el('li','entry');const row=el('div','entry-row'),info=el('div','entry-info');info.append(el('div','entry-name',name),el('div','entry-meta',meta));row.append(info,el('span','entry-amount',currency(amount)));
@@ -348,7 +351,7 @@ function excelTabLinks(tab,routes){const doc=tab.document;doc.title='Gestark · 
 async function copyAndOpenExcel(routes){if(!state.items.length||!state.online)return;const button=$('copy-open-excel-online');if(button.disabled)return;button.disabled=true;let tab=null,copied=false;try{const task=copy(copyExcelText());try{tab=window.open('about:blank','_blank');if(tab){tab.document.title='Gestark · Excel';tab.document.body.textContent='Copiando datos…';tab.opener=null;}}catch{}if(!await task){closeTransferTab(tab);toast('No se pudo copiar la lista.',true);return;}copied=true;if(!activeSession()){closeTransferTab(tab);return;}if(!tab||tab.closed){toast(routes.preferNative?'Datos copiados. Usa «Solo abrir Excel» o «Abrir en navegador».':'Datos copiados. Usa «Solo abrir Excel Online».');return;}if(routes.preferNative){excelTabLinks(tab,routes);toast('Datos copiados. Abriendo Excel…');}else{tab.location.replace(routes.web);toast('Copiado. Abriendo Excel Online…');}}catch(err){closeTransferTab(tab);toast(copied?'Datos copiados. Abre Excel desde el enlace disponible.':'No se pudo copiar la lista.',!copied);}finally{button.disabled=!state.items.length||!state.online||!activeSession();}}
 
 function initEvents(){
- document.addEventListener('gestark:sessionlost',()=>{state.sessionClosed=true;state.connected=false;state.online=false;state.unsubscribe?.();state.unsubscribe=null;state.items=[];if(state.modal?.open)state.modal.close();if($('clear-bank-dialog').open)$('clear-bank-dialog').close();$('workspace').hidden=true;$('manual-panel').hidden=true;},{once:true});
+ document.addEventListener('gestark:sessionlost',()=>{state.sessionClosed=true;state.connected=false;state.online=false;state.unsubscribe?.();state.unsubscribe=null;state.items=[];if(state.modal?.open)state.modal.close();$('payment-duplicate')?.close();if($('clear-bank-dialog').open)$('clear-bank-dialog').close();$('workspace').hidden=true;$('manual-panel').hidden=true;},{once:true});
  $('note-form').addEventListener('submit',registerLite);
  $('copy-excel').addEventListener('click',async()=>{const groups=bankGroups();if(!groups.length)return;let ok;try{ok=await copy(copyExcelText())}catch(e){toast(errorText(e),true);return}toast(ok?'Copiados '+groups.length+' cliente(s): Nombre · Monto · Sí/No':'No se pudo copiar para Excel.',!ok)});
  $('send-wa').addEventListener('click',()=>{if(!state.items.length)return;const msg=whatsappText(),url='https://wa.me/?text='+encodeURIComponent(msg);if(url.length>6000){copy(msg).then(ok=>toast(ok?'Lista copiada para WhatsApp.':'No se pudo copiar.',!ok))}else{const helper=window.GestarkWhatsApp;if(helper?.device()!=='desktop'&&helper?.openDirect){const uid=state.user?.uid;helper.openDirect(url,true,()=>activeSession()&&state.user?.uid===uid);return;}const tab=reserveTransferTab();if(!helper?.launch(tab,url)){closeTransferTab(tab);showTransferLink({url});}}});
