@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read=p=>readFileSync(p,'utf8'),port=Number(process.env.TEST_PORT||8787);
-const env=await initializeTestEnvironment({projectId:'demo-gestark',firestore:{host:'127.0.0.1',port,rules:read('rules/gestark-v44.txt')}});
+const env=await initializeTestEnvironment({projectId:'demo-gestark',firestore:{host:'127.0.0.1',port,rules:read('rules/gestark-v45.txt')}});
 try{
 await env.clearFirestore();
 const profile={username:'Demo',active:true,role:'user'};
@@ -22,6 +22,50 @@ const s=read('notas-transferencias.js');
 Function('ctx','with(ctx){'+s.slice(s.indexOf('const SDK='),s.indexOf('function initEvents()'))+';ctx.state=state;ctx.api={addManual,addAmount,partsOf,formula,checkFormula,updateRecord,commitReviewed,deleteRecord,saveMovement,bankGroups,today,copyExcelText};ctx.ask=fn=>askDuplicate=fn; }')(ctx);
 Object.assign(ctx.state,{db,fs,user:{uid},auth:{currentUser:{uid}},profile,connected:true,online:true});
 const api=ctx.api,ledger='gestark_pagos_log_v1',col='gestark_transfers_v1',readRow=async id=>({id,...(await fs.getDoc(fs.doc(db,col,id))).data()});
+// Older clients reuse a client-derived document ID on different days.
+const legacyRef=fs.doc(db,col,'manual_'+'b'.repeat(40));
+const legacyPayment=(date,amount)=>({
+ client:'Prueba',amount,date,source:'manual',sourceKey:'',of:'',status:'no',schemaVersion:1,
+ createdBy:uid,createdByUsername:profile.username,createdAt:fs.serverTimestamp(),updatedBy:uid,updatedAt:fs.serverTimestamp()
+});
+await fs.setDoc(legacyRef,legacyPayment('2026-12-29',1250));
+const first=await readRow(legacyRef.id);
+const oldReceipt=fs.doc(db,ledger,'OUT-'+first.id);
+const oldBatch=fs.writeBatch(db);
+const {id:legacyId,...firstSnapshot}=first;
+oldBatch.set(oldReceipt,{ref:legacyId,snapshot:firstSnapshot,kind:'baja',proof:'',override:false,actor:uid,at:fs.serverTimestamp(),lookup:first.date+'|prueba'});
+oldBatch.delete(legacyRef);
+await oldBatch.commit();
+const previousReceipt=(await fs.getDoc(oldReceipt)).data();
+await fs.setDoc(legacyRef,legacyPayment('2026-12-30',2500));
+const second=await readRow(legacyId);
+await api.deleteRecord(second);
+assert.equal((await fs.getDoc(legacyRef)).exists(),false);
+const legacyOut=row=>'OUTL-'+row.id+'-'+Math.floor(row.createdAt.toMillis())+'-'+row.createdAt.nanoseconds;
+const secondReceipt=fs.doc(db,ledger,legacyOut(second));
+assert.equal((await fs.getDoc(secondReceipt)).data().snapshot.amount,2500);
+assert.deepEqual((await fs.getDoc(oldReceipt)).data(),previousReceipt);
+await assertFails(fs.updateDoc(secondReceipt,{proof:'overwrite'}));
+// Even on the same day, a new creation must have an independent receipt.
+await fs.setDoc(legacyRef,legacyPayment('2026-12-30',2500));
+const third=await readRow(legacyId);
+await assert.rejects(api.deleteRecord(second),/cambió/);
+const {id:ignored,...thirdSnapshot}=third;
+async function attempt(client,key,actor,snapshot){
+ const batch=fs.writeBatch(client);
+ batch.set(fs.doc(client,ledger,key),{ref:legacyId,snapshot,kind:'baja',proof:'',override:false,actor,at:fs.serverTimestamp(),lookup:third.date+'|prueba'});
+ batch.delete(fs.doc(client,col,legacyId));
+ await assertFails(batch.commit());
+ assert.ok((await fs.getDoc(legacyRef)).exists());
+}
+await attempt(db,legacyOut(third)+'0',uid,thirdSnapshot);
+await attempt(db,legacyOut(third),uid,{...thirdSnapshot,amount:1});
+await attempt(env.authenticatedContext('c').firestore(),legacyOut(third),'c',thirdSnapshot);
+await api.deleteRecord(third);
+assert.notEqual(legacyOut(second),legacyOut(third));
+assert.deepEqual((await fs.getDoc(fs.doc(db,ledger,legacyOut(third)))).data().snapshot,thirdSnapshot);
+assert.deepEqual((await fs.getDoc(oldReceipt)).data(),previousReceipt);
+console.log('OK bajas sucesivas sin código, historial previo intacto, permisos y fechas validados');
 const id=await api.addManual('José',200),ref=fs.doc(db,col,id);
 let r=await readRow(id);
 assert.equal(api.partsOf(r).length,2);

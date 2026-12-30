@@ -81,7 +81,17 @@ function checkFormula(raw,r){
 }
 function indexed(name,day){return day+'|'+nameKey(name).replace(/[\s._-]+/g,'')}
 function logChange(tx,id,snapshot,kind='registro',proof='',override=false){
- const ref=state.fs.doc(state.db,LEDGER,kind==='registro'?snapshot.op:'OUT-'+(snapshot.op||id));
+ // En versiones anteriores el mismo cliente podía reutilizar el ID incluso el mismo día.
+ let eventId=snapshot.op;
+ if(kind!=='registro'){
+  if(snapshot.op)eventId='OUT-'+snapshot.op;
+  else{
+   const {seconds,nanoseconds}=snapshot.createdAt;
+   const millis=seconds*1000+Math.floor(nanoseconds/1000000);
+   eventId='OUTL-'+id+'-'+millis+'-'+nanoseconds;
+  }
+ }
+ const ref=state.fs.doc(state.db,LEDGER,eventId);
  tx.set(ref,{ref:id,snapshot,kind,proof,override,actor:state.user.uid,at:state.fs.serverTimestamp(),lookup:indexed(snapshot.client,snapshot.date)});
 }
 function askDuplicate(client,amount,at){
