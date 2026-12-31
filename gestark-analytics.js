@@ -120,7 +120,7 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefine
 const button=(text,fn)=>{const n=el('button',text);n.type='button';n.onclick=fn;if(/Compartir|Enviar resumen|Actualizar datos/.test(text))n.dataset.action='primary';else if(/Descargar|Imprimir|PDF|PNG|Resumen mensual|Informe mensual|Resumen anual|Informe anual/.test(text))n.dataset.action='download';else n.dataset.action='secondary';return n;};
 const allowed=()=>{const u=root.GestarkAuth?.getUser();return u?.provider==='firebase'&&u.role==='admin'&&u.username==='CIBC'&&u.uid?u:null;};
 let stopMenu=null,dialog=null, generation=0, off=null, stopLive=null, stopGoal=null, clock=null;
-function clear(){stopMenu?.();stopMenu=null;generation++;off?.();off=null;stopLive?.();stopLive=null;stopGoal?.();stopGoal=null;if(clock!==null)clearInterval(clock);clock=null;if(dialog){dialog.replaceChildren();dialog.hidden=true;dialog=null;}}
+function clear(){root.GestarkAnnual?.clear();stopMenu?.();stopMenu=null;generation++;off?.();off=null;stopLive?.();stopLive=null;stopGoal?.();stopGoal=null;if(clock!==null)clearInterval(clock);clock=null;if(dialog){dialog.replaceChildren();dialog.hidden=true;dialog=null;}}
 function select(values,selected,change,label){const s=el('select');s.setAttribute('aria-label',label);for(const [v,t] of values){const o=el('option',t);o.value=v;s.append(o);}s.value=selected;s.onchange=()=>change(s.value);return s;}
 function section(title){const s=el('section',undefined,'ga-card');s.append(el('h3',title));return s;}
 function kpi(label,value,detail){const n=el('div',undefined,'ga-kpi');const v=el('strong',value);if(value==='Meta alcanzada')v.classList.add('ga-text-value');n.append(el('small',label),v);if(detail)n.append(el('small',detail));return n;}
@@ -491,7 +491,20 @@ async function open(){
  if(tab==='Registros'){nodes.push(block('Detalle diario',recordList(d)));if(d.conflicts.length){const t=section('Diferencias pendientes');t.append(table(['Fecha','Excel · venta / OF','Gestark · venta / OF'],d.conflicts.map(r=>[r.day,clp(r.excel.sale)+' / '+fmt(r.excel.orders),clp(r.gestark.sale)+' / '+fmt(r.gestark.orders)])));nodes.push(t);}}
  else if(tab==='Proyecciones'){const result=await projection(d,history,()=>valid()&&seq===request);if(!valid()||seq!==request)return;nodes.push(block('01 / Estimación mensual',projectionCard(d,result)));if(n)nodes.push(n);if(selected===today().slice(0,7)&&selected.endsWith('-12')){const p=result.p,y=await readYear(selected.slice(0,4),11);if(p&&!p.provisional&&y.closed&&Number.isFinite(y.sale)&&!y.conflicts.length&&!y.issues.length){const a=section('¿Cómo cerraremos el año?');a.append(kpi('Venta anual estimada',clp(y.sale+p.sale)),kpi('OF estimadas',fmt(y.orders===null?null:y.orders+p.orders)),el('small','Enero a noviembre cerrado + diciembre estimado.'));nodes.push(block('02 / Estimación anual',a));}}}
  else if(tab==='Termómetro'){nodes.push(thermCard(d,valid));if(n)nodes.push(n);}
- else if(tab==='Informes'){const report=section(reportMode==='year'?'Acumulado anual hasta '+monthLabel(d.month):'Cierre de '+monthLabel(d.month));report.classList.add('ga-documents');const docGrid=el('div',undefined,'ga-doc-grid');report.append(el('p',d.closed?'Elige el formato para descargar o compartir.':'Cierre mensual pendiente de validación.','ga-note'));if(d.closed&&root.GestarkAnalyticsPrint){const prev=await readMonth(String(Number(selected.slice(0,4))-1)+selected.slice(4));const ds=await Promise.all(years().filter(y=>y<=selected.slice(0,4)).slice(-3).map(y=>readMonth(y+selected.slice(4))));const annual=await readYear(selected.slice(0,4),Number(selected.slice(-2)));const ay=selected.slice(0,4),limit=Number(selected.slice(-2)),annualMonths=Array.from({length:limit},(_,i)=>cache.get(ay+'-'+String(i+1).padStart(2,'0'))).filter(Boolean),annualComparison=await Promise.all(years().filter(y=>y<=ay).slice(-3).map(y=>readYear(y,limit))),annualPrevious=annualComparison.length>1?annualComparison.at(-2):null;
+ else if(tab==='Informes'){const report=section(reportMode==='year'?'Acumulado anual hasta '+monthLabel(d.month):'Cierre de '+monthLabel(d.month));report.classList.add('ga-documents');
+ if(reportMode==='year'&&selected==='2026-12'&&root.GestarkAnnual){
+   try{await import('./gestark-analytics-future.js?v=reports1');}catch{/* Informe sin escenarios si el modelo está desconectado. */}
+   if(!valid()||seq!==request)return;
+   root.GestarkAnnual.mount(report,()=>{
+     const source=new Map(history);
+     for(const [key,value] of cache)source.set(key,value);
+     source.set(d.month,d);
+     return [...source.values()].filter(m=>m.month<=d.month);
+   },()=>valid()&&report.isConnected);
+ }
+ const docGrid=el('div',undefined,'ga-doc-grid');
+ if(reportMode==='year'&&selected==='2026-12'&&root.GestarkAnnual)report.append(el('h3','Exportación clásica · PNG y PDF'));
+ report.append(el('p',d.closed?'Elige el formato para descargar o compartir.':'Cierre mensual pendiente de validación.','ga-note'));if(d.closed&&root.GestarkAnalyticsPrint){const prev=await readMonth(String(Number(selected.slice(0,4))-1)+selected.slice(4));const ds=await Promise.all(years().filter(y=>y<=selected.slice(0,4)).slice(-3).map(y=>readMonth(y+selected.slice(4))));const annual=await readYear(selected.slice(0,4),Number(selected.slice(-2)));const ay=selected.slice(0,4),limit=Number(selected.slice(-2)),annualMonths=Array.from({length:limit},(_,i)=>cache.get(ay+'-'+String(i+1).padStart(2,'0'))).filter(Boolean),annualComparison=await Promise.all(years().filter(y=>y<=ay).slice(-3).map(y=>readYear(y,limit))),annualPrevious=annualComparison.length>1?annualComparison.at(-2):null;
  if(!valid()||seq!==request)return;
  const period=d.month;
  let outlook;
