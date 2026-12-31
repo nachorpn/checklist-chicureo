@@ -78,9 +78,9 @@ function cover(p,d,opt,annual,period,total){
   chart(c,refs.map(x=>validClosed(x)?x.sale:null),refs.map(x=>x.month.slice(0,4)),90,1400,1060,annual?178:230,money);
   if(annual)text(c,'Entregas registradas por separado  ·  '+money(d.deliveries),70,1630,24,muted);
 }
-function forecastPage(d,opt,annual,standalone=false){
+function forecastPage(d,opt,annual,standalone=false,pageNumber=5){
   const p=surface(),c=p.c,f=opt.projection;
-  reportHeader(p,'PLANIFICACIÓN  /  ESTIMACIÓN','Proyección para '+(f.year||longMonth(f.month)),'Escenario central  ·  Información hasta '+longMonth(opt.period),standalone?1:5,standalone?1:5);
+  reportHeader(p,'PLANIFICACIÓN  /  ESTIMACIÓN','Proyección para '+(f.year||longMonth(f.month)),'Escenario central  ·  Información hasta '+longMonth(opt.period),standalone?1:pageNumber,standalone?1:pageNumber);
   rect(c,70,309,1100,156,fog);
   reportValues(c,f,363);
   const compare=!standalone&&(!annual||opt.period.endsWith('-12'))&&d.sale>0&&Number.isFinite(f.sale);
@@ -111,9 +111,42 @@ function forecastPage(d,opt,annual,standalone=false){
   wrap(c,'Supuestos anuales sobre el escenario central, aplicados gradualmente. Prudente reduce las OF un 5 % y el valor medio un 2 %. Favorable los aumenta un 5 % y un 2 %, respectivamente. Son estimaciones para planificar, no metas ni ventas realizadas.',70,y+(annual?244:340),1100,23,muted,32);
   return p;
 }
+// Consolidado OF Chicureo 2026. Solo agregados, independientes de Greenbox.
+function orderSnapshot(total){
+  const p=surface(),c=p.c,unique=96926,delivered=92711,cancelled=2346,redirected=617;
+  reportHeader(p,'OPERACIÓN  /  CHICUREO','Estado de las órdenes de flete','Emisiones del 1 de enero al 30 de diciembre de 2026',5,total);
+  metric(c,70,330,535,'OF únicas',fmt(unique));
+  metric(c,635,330,535,'OF duplicadas','0',blue);
+  rect(c,70,513,1100,184,pastel);
+  text(c,percent(delivered*100/unique),105,626,68,green,true);
+  text(c,'de las órdenes figuran como entregadas',440,617,32,ink,true,'left',690);
+  const groups=[['Entregadas',delivered,green],['Anuladas',cancelled,'#bc6848'],
+    ['Redestinadas',redirected,'#5275a4'],['Otros estados',unique-delivered-cancelled-redirected,'#84749c']];
+  let x=70;
+  for(const [,n,color] of groups){
+    const width=1100*n/unique;
+    rect(c,x,755,width,33,color,0);
+    x+=width;
+  }
+  text(c,'Estado',74,866,25,muted,true);
+  text(c,'Órdenes',886,866,25,muted,true,'right');
+  text(c,'Porcentaje',1165,866,25,muted,true,'right');
+  groups.forEach(([label,n,color],i)=>{
+    const y=945+i*87;
+    rect(c,70,y-53,1100,2,line,0);
+    rect(c,75,y-25,22,22,color,6);
+    text(c,label,122,y,31,ink,true);
+    text(c,fmt(n),886,y,31,ink,true,'right');
+    text(c,percent(n*100/unique),1165,y,31,ink,false,'right');
+  });
+  text(c,'Cobertura del consolidado',70,1345,32,green,true);
+  wrap(c,'El archivo contiene 361 fechas de emisión. No hay registros del 19 de julio, 31 de agosto ni 18 de octubre. El 31 de diciembre queda fuera del corte.',70,1405,1090,26,ink,37);
+  wrap(c,'Fuente: consolidado de OF de Chicureo. Se incluyen las anuladas. Los estados corresponden al archivo recibido y no modifican los totales de Greenbox.',70,1540,1090,24,muted,34);
+  return p;
+}
 function pages(d,opt,summaryOnly=false){
   if(!validClosed(d))throw Error('Cierre no conciliado');
-  const annual=opt.label.includes('anual'),period=annual?'Enero a '+longMonth(opt.period):longMonth(opt.period),p=surface(),total=opt.projection?5:4;
+  const annual=opt.label.includes('anual'),period=annual?'Enero a '+longMonth(opt.period):longMonth(opt.period),p=surface(),snapshot=annual&&opt.period==='2026-12'&&!summaryOnly,total=(opt.projection?5:4)+Number(snapshot);
   cover(p,d,opt,annual,period,summaryOnly?0:total);
   if(summaryOnly)return [p];
 const p2=surface();reportHeader(p2,'CRECIMIENTO','Evolución comercial',period,2,total);const cp=p2.c,ds=annual?(opt.annualComparison||[]):(opt.comparison||[]),labels=ds.map(x=>x.month.slice(0,4));for(const [i,k,l,format] of [[0,'sale','Ventas por emisión',money],[1,'orders','OF emitidas',fmt],[2,'avg','Valor promedio por OF',money]]){let y=320+i*320;rect(cp,70,y,1100,300,'#f5f7f5');text(cp,l,94,y+42,31,ink,true);chart(cp,ds.map(x=>validClosed(x)?x[k]:null),labels,90,y+50,1060,230,format);}const prev=annual?opt.annualPrevious:opt.previous;text(cp,'¿Qué explica la variación de ventas?',70,1340,34,ink,true);if(validClosed(prev)&&prev.orders>0&&d.orders>0){const vol=(d.orders-prev.orders)*prev.sale/prev.orders,val=d.sale-prev.sale-vol;text(cp,'Variación total: '+money(d.sale-prev.sale),70,1400,33,green,true);text(cp,'Efecto volumen de OF',70,1460,28,muted);text(cp,money(vol),1170,1460,33,ink,true,'right');text(cp,'Efecto valor promedio (incluye interacción)',70,1515,28,muted);text(cp,money(val),1170,1515,33,ink,true,'right');}else text(cp,'Sin referencia equivalente conciliada.',70,1400,27,muted);
@@ -134,7 +167,7 @@ const p4=surface();reportHeader(p4,'REGISTROS Y METODOLOGÍA',annual?'Consolidad
   for(const [v,x] of [['Total acumulado',90],[money(d.sale),640],[fmt(d.orders),850],[money(d.avg),1145]])text(c4,v,x,y+44,26,'white',true,x===90?'left':'right');
   yy=Math.max(930,y+165);
 }
-text(c4,'Metodología',70,yy,30,green,true);wrap(c4,'Venta por emisión: suma de registros conciliados. Promedio OF: venta total dividida por OF totales. Variación: comparación de períodos completos equivalentes. Efecto volumen: variación de OF por valor medio previo; efecto valor: diferencia restante. Cifras en pesos chilenos, redondeadas al peso. Entregas independientes.',70,yy+45,1100,22,muted,30);const result=[p,p2,p3,p4];if(opt.projection)result.push(forecastPage(d,opt,annual));return result;}
+text(c4,'Metodología',70,yy,30,green,true);wrap(c4,'Venta por emisión: suma de registros conciliados. Promedio OF: venta total dividida por OF totales. Variación: comparación de períodos completos equivalentes. Efecto volumen: variación de OF por valor medio previo; efecto valor: diferencia restante. Cifras en pesos chilenos, redondeadas al peso. Entregas independientes.',70,yy+45,1100,22,muted,30);const result=[p,p2,p3,p4];if(snapshot)result.push(orderSnapshot(total));if(opt.projection)result.push(forecastPage(d,opt,annual,false,total));return result;}
 function thermometerSurface(d,p,label,target){if(!p||!Number.isFinite(d.sale)||!(target>0)||d.conflicts?.length||d.issues?.length)throw Error('Datos no conciliados');const a=surface(2448,3168),c=a.c,w=1224,h=1584;c.scale(2,2);const accent=label==='Starken'?'#405b7c':green,tint=label==='Starken'?blue:pastel;const actual=d.sale/target*100,expected=(p.total-p.remaining)/p.total*100,gap=Math.max(0,target-d.sale),needed=p.remaining?Math.ceil(gap/p.remaining):null;rect(c,40,40,w-80,h-80,'#fff',33,accent);c.lineWidth=6;c.strokeStyle=accent;c.stroke();rect(c,40,40,w-80,250,accent,30);text(c,label.toUpperCase()+' · CHICUREO',w/2,112,29,'#e4ede6',true,'center');text(c,'RUMBO A LA META',w/2,196,66,'white',true,'center',w-140);text(c,monthNames[Number(d.month.slice(5))-1].toUpperCase()+' '+d.month.slice(0,4),w/2,252,38,'white',false,'center');
 const tx=190,top=350,bottom=870,bulb=934;
  // Una sola silueta cerrada: nunca conectar un roundRect con arc mediante una diagonal.
