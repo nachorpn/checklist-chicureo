@@ -179,7 +179,96 @@ function pdf(pages,size=[595.28,841.89]){const enc=new TextEncoder(),chunks=[],o
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function pngBlob(canvas){const url=canvas.toDataURL('image/png'),bytes=Uint8Array.from(atob(url.split(',')[1]),x=>x.charCodeAt(0));return new Blob([bytes],{type:'image/png'});}
 async function shareFile(blob,name,message){const file=new File([blob],name,{type:blob.type});if(typeof navigator.share==='function'&&(typeof navigator.canShare!=='function'||navigator.canShare({files:[file]}))){try{await navigator.share({files:[file],title:'Gestark · Analytics Chicureo',text:message});return 'shared';}catch(e){if(e.name==='AbortError')return 'cancelled';}}download(blob,name);let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);copied=true;}}catch(_){}if(copied)alert('Se descargó el archivo y se copió el mensaje para WhatsApp.');else prompt('Archivo descargado. Copia el mensaje para WhatsApp:',message);return 'downloaded';}
-async function report(d,kind,opt){const ps=pages(d,opt,kind==='png'),annual=opt.label.includes('anual'),name='Gestark-'+(annual?'Anual':'Mensual')+'-'+opt.period+'.'+kind,blob=kind==='pdf'?pdf(ps):pngBlob(ps[0].canvas);if(opt.share){const period=monthNames[Number(opt.period.slice(5))-1]+' '+opt.period.slice(0,4),message='Hola! Les comparto '+(annual?'el informe anual acumulado a '+period:'el informe mensual de '+period)+' de nuestra sucursal Chicureo.'+(opt.projection?' Incluye la proyección para '+(opt.projection.year||longMonth(opt.projection.month))+'.':'')+' Generado por Gestark Analytics.';return shareFile(blob,name,message);}download(blob,name);}
+// Dos láminas independientes. Las ventas nunca usan el valor nominal del CSV.
+function sheet(title,sub,period){
+ const p=surface(1600,2080),c=p.c;c.scale(1.6,1.6);
+ const dark='#103d34',gray='#506c63',sand='#f5f6f1',mint='#a9d7c8';
+ const put=(s,x,y,size=22,color=dark,bold=false,align='left',max=880)=>text(c,s,x,y,size,color,bold,align,max);
+ const box=(x,y,w,h,bg='white',r=22)=>rect(c,x,y,w,h,bg,r);
+ box(0,0,1000,1300,sand,0);
+ drawStars(c,69,61);put('Gestark',163,72,32,dark,true);
+ put('CHICUREO    /    '+period,946,69,18,gray,true,'right');
+ put(title,53,166,59,dark,true);put(sub,55,212,23,gray);
+ box(54,248,892,218,'#0a493e');
+ c.save();c.clip();for(const radius of [150,188,226]){
+  c.beginPath();c.arc(933,245,radius,0,Math.PI*2);c.lineWidth=17;c.strokeStyle='#ffffff09';c.stroke()
+ }c.restore();
+ box(54,1214,892,1,'#cbdad1',0);
+ put('GESTARK   /   ANALYTICS',54,1258,17,jade,true);
+ put('USO INTERNO    ·    CLP',946,1258,17,gray,true,'right');
+ return {p,c,put,box,gray,dark,mint};
+}
+function salesSheet(d,opt){
+ if(!validClosed(d))throw Error('Cierre no conciliado');
+ const year=opt.period.slice(0,4),count=+opt.period.slice(-2),prev=opt.annualPrevious;
+ const {p,c,put,box,gray,dark,mint}=sheet('Ventas '+year,'Enero a '+monthNames[count-1]+'   ·   Ventas por emisión de órdenes de flete','INFORME ANUAL '+year);
+ put('VENTAS ACUMULADAS',88,299,19,mint,true);
+ put(money(d.sale),85,382,73,'white',true,'left',595);
+ const change=validClosed(prev)&&prev.sale>0?(d.sale/prev.sale-1)*100:null;
+ put(change==null?'Sin período anterior comparable':(change>0?'+':'')+percent(change)+' frente al mismo período de '+(+year-1),89,430,22,'white');
+ const target=d.greenbox;
+ if(target>0){
+  const ratio=d.sale/target;
+  c.lineCap='round';
+  for(const [n,col] of [[1,'#397163'],[Math.min(1,ratio),'#edce89']]){
+   c.beginPath();c.arc(812,357,81,-Math.PI/2,Math.PI*(2*n-.5));c.strokeStyle=col;c.lineWidth=12;c.stroke();
+  }
+  put(percent(100*ratio),812,357,31,'white',true,'center',139);
+  put('de la meta',812,385,18,mint,false,'center');
+ }
+ for(const [i,[label,v]] of [['OF comerciales',fmt(d.orders)],['Ticket promedio',money(ticketOf(d))],['Meta Greenbox',money(target)]].entries()){
+  const x=54+302*i;box(x,490,288,122);put(label,x+23,532,20,gray);put(v,x+23,583,35,dark,true,'left',243);
+ }
+ box(54,636,892,341);put('Ventas mensuales',84,688,29,dark,true);
+ put('Millones de pesos',916,685,19,gray,false,'right');
+ const ms=opt.annualMonths||[],max=Math.max(1,...ms.map(x=>x.sale));
+ ms.forEach((x,i)=>{
+  const mid=84+832*(i+.5)/ms.length,h=151*x.sale/max;
+  put((x.sale/1e6).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1}),mid,891-h,19,dark,true,'center',62);
+  box(mid-23,906-h,46,h,x.sale===max?jade:'#9bc4b7',6);
+  put(monthNames[i].slice(0,3),mid,941,19,gray,false,'center');
+ });
+ const high=ms.slice().sort((a,b)=>b.sale-a.sale)[0],f=opt.projection;
+ box(54,1009,5,102,'#c59b4a',2);
+ if(high)put('Mayor venta mensual en '+monthNames[+high.month.slice(-2)-1]+' · '+money(high.sale),80,1044,26,dark,true);
+ if(target>0)put((d.sale>=target?'Meta superada por ':'Faltaron ')+money(Math.abs(d.sale-target))+(d.sale<target?' para alcanzar la meta Greenbox.':'.'),80,1090,22,gray);
+ put(f?.sale?'Proyección base '+f.year+'   ·   '+money(f.sale)+'   ·   Estimación con los meses consolidados.':'Fuente · Greenbox y registros comerciales de Gestark.',55,1154,20,jade,true);
+ put('Fuente · Greenbox y Gestark. Incluye sábados y excluye cobros por entregas.',55,1190,18,gray);
+ return p;
+}
+function commercialPNG(data){
+ const {valid:v,market,count,segments,end}=data,top=market.slice(0,5);
+ if(!top.length||!v.v)throw Error('Faltan remitentes con valor nominal.');
+ const total=k=>top.reduce((s,x)=>s+x[k],0);
+ const date=Number(end.slice(8))+' de '+monthNames[+end.slice(5,7)-1]+' de '+end.slice(0,4);
+ const {p,put,box,gray,dark,mint}=sheet('Resumen comercial','Los '+top.length+' principales remitentes por valor nominal de envíos.','CARTERA '+end.slice(0,4));
+ put('PARTICIPACIÓN EN EL VALOR TOTAL',88,299,19,mint,true);
+ put(percent(100*total('v')/v.v),86,382,71,'white',true);
+ put(money(total('v'))+' en conjunto',88,427,22,'white',false,'left',407);
+ box(525,321,1,106,'#599584',0);
+ put(fmt(total('n')),566,382,67,'white',true,'left',338);
+ put('envíos sin anular',569,427,22,'white');
+ box(54,489,892,528);
+ for(const [x,title] of [[85,'N.º'],[155,'REMITENTE'],[678,'ENVÍOS'],[916,'VALOR NOMINAL']])put(title,x,534,17,gray,true,x>500?'right':'left');
+ top.forEach((r,i)=>{
+  const y=556+i*90;
+  box(84,y,832,1,'#dce6df',0);
+  box(83,y+23,44,44,['#faedcc','#e6ecf3','#f4e4d7'][i]||'#edf2ef',22);
+  put(i+1,105,y+53,21,['#90661c','#53677b','#925333'][i]||gray,true,'center');
+  put(r.name,155,y+40,22,dark,true,'left',399);
+  box(155,y+56,396,9,'#edf2ef',5);
+  box(155,y+56,396*r.v/top[0].v,9,i?'#63a894':jade,5);
+  put(fmt(r.n),678,y+53,23,dark,false,'right');
+  put(money(r.v),916,y+53,25,dark,true,'right',210);
+ });
+ box(54,1045,5,75,'#c59b4a',2);
+ put(fmt(count)+' remitentes identificados por RUT',80,1071,26,dark,true);
+ put(fmt(count-segments[0].n)+' enviaron más de una vez. '+fmt(segments[0].n)+' registraron un solo envío.',80,1110,22,gray);
+ put('Fuente · Consolidado de '+fmt(v.n)+' OF sin anular al '+date+'.',54,1156,19,gray);
+ put((data.named?'Nombres según el CSV. ':'Cartera anonimizada. ')+'El valor nominal de las OF no equivale a las ventas de Greenbox.',54,1190,18,gray);
+ download(pngBlob(p.canvas),'Gestark-Comercial-'+end+'.png');
+}
+async function report(d,kind,opt){const annual=opt.label.includes('anual'),sales=annual&&kind==='png'&&opt.annualMonths?.length,ps=sales?[salesSheet(d,opt)]:pages(d,opt,kind==='png'),name='Gestark-'+(sales?'Ventas':annual?'Anual':'Mensual')+'-'+opt.period+'.'+kind,blob=kind==='pdf'?pdf(ps):pngBlob(ps[0].canvas);if(opt.share){const period=monthNames[Number(opt.period.slice(5))-1]+' '+opt.period.slice(0,4),message='Hola! Les comparto '+(annual?'el informe anual acumulado a '+period:'el informe mensual de '+period)+' de nuestra sucursal Chicureo.'+(opt.projection?' Incluye la proyección para '+(opt.projection.year||longMonth(opt.projection.month))+'.':'')+' Generado por Gestark Analytics.';return shareFile(blob,name,message);}download(blob,name);}
 async function weekly(d,prev,kind,share=false){if(!d.complete||!Number.isFinite(d.sale)||!Number.isFinite(d.orders))throw Error('Semana incompleta');const p=surface(),{c,w}=p;header(p,'CONTROL DE GESTIÓN · SEMANAL','Resumen semanal',d.start+' al '+d.end,'01 / 01');metric(c,70,330,1100,'Ventas por emisión',money(d.sale));metric(c,70,490,535,'OF emitidas',fmt(d.orders));metric(c,635,490,535,'Valor promedio por OF',money(d.avg),blue);text(c,'Rendimiento por jornada',70,705,34,ink,true);dailyPanels(c,d.rows,d.start,d.end,90,730,1060,310);d.rows.forEach((r,i)=>{const yy=1100+i*52;text(c,r.day,80,yy,27,muted);text(c,money(r.sale),820,yy,30,ink,true,'right');text(c,fmt(r.orders)+' OF',1170,yy,26,ink,false,'right');});if(prev?.complete&&prev.days===d.days&&prev.sale>0&&prev.orders>0){text(c,'Variación semanal de ventas: '+percent((d.sale/prev.sale-1)*100),70,1490,29,green,true);text(c,'Variación de OF: '+percent((d.orders/prev.orders-1)*100),70,1535,27,muted);}else text(c,'Sin comparación semanal equivalente disponible.',70,1490,26,muted);text(c,d.days+' jornadas verificadas · Sin días faltantes',70,1600,25,muted);const name='Gestark-Semanal-'+d.start+'-'+d.end+'.'+kind,blob=kind==='pdf'?pdf([p]):pngBlob(p.canvas);if(share)return shareFile(blob,name,'Hola! Les comparto el resumen de la semana del '+d.start+' al '+d.end+' de nuestra sucursal Chicureo.'+(opt.projection?' Incluye la proyección para '+(opt.projection.year||longMonth(opt.projection.month))+'.':'')+' Generado por Gestark Analytics.');download(blob,name);}
 function dateLabel(d){return new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));}
 // Composición 4:5 para WhatsApp. El gráfico usa exclusivamente jornadas completas.
@@ -236,5 +325,5 @@ function forecastOnly(period,projection){
   const page=forecastPage(null,{period,projection},true,true);
   download(pdf([page]),'Gestark-Proyeccion-'+projection.year+'-corte-'+period+'.pdf');
 }
-root.GestarkAnalyticsPrint={forecastOnly,report,thermometer,thermometerPreview,weekly,advance,emergency};
+root.GestarkAnalyticsPrint={commercialPNG,forecastOnly,report,thermometer,thermometerPreview,weekly,advance,emergency};
 })(window);
