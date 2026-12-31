@@ -49,7 +49,7 @@ function reduceCSV(input,named=false){
  states=new Map(),payments=new Map(),types=new Map(),weights=new Map(),areas=regions.map(empty),
  months=Array.from({length:12},(_,i)=>empty(i+1)),fields=['OF','Emisión','Estado','Kgs Totales','Ancho','Alto','Largo','Tipo Pago','Tipo Entrega','Rut Remitente','Remitente','Comuna Destino','Valor OF'];
  let cols,width,duplicates=0,invalidKg=0,invalidVol=0,valueKg=0,missingClient=0;
- const dates=new Set();
+ const dates=new Set(),variants=new Map();
  parse(input,row=>{
   if(!cols){
    width=row.length;cols=fields.map(f=>row.indexOf(f));
@@ -84,7 +84,14 @@ function reduceCSV(input,named=false){
   if(!clients.has(key))clients.set(key,{n:0,v:0,h1:0,h2:0,months:new Set(),last:iso,label:''});
   const r=clients.get(key);
   r.n++;r.v+=v;r[m<=6?'h1':'h2']+=v;r.months.add(m);
-  if(iso>=r.last){r.last=iso;if(named&&name)r.label=name.slice(0,65)}
+  if(iso>=r.last)r.last=iso;
+  if(named&&name){
+   const label=name.trim().replace(/\s+/g,' ').replace(/\d[\d. -]{5,}[kK]?/g,'').trim().slice(0,65);
+   if(!variants.has(key))variants.set(key,new Map());
+   const freq=variants.get(key);
+   freq.set(label,(freq.get(label)||0)+1);
+   if(label&&freq.get(label)>(freq.get(r.label)||0))r.label=label;
+  }
  });
  if(!valid.n||months.some(m=>!m.n))throw Error('Se necesitan órdenes de enero a diciembre de 2026.');
  if(duplicates)throw Error('Se detectaron OF repetidas. Revisa los duplicados antes de generar el informe.');
@@ -410,27 +417,29 @@ function mount(host,getHistory,valid){
  const node=(tag,label)=>{const e=document.createElement(tag);e.textContent=label;return e};
  const group=node('div','');
  group.style.cssText='padding:18px;border:1px solid #b6d2c4;border-radius:16px;background:#edf6f1;color:#143e33;display:grid;gap:12px;margin:12px 0';
- group.append(node('strong','Gerencia · Chicureo 2026'),node('span','Ejecutivo de 5 páginas o integral de 18. Selecciona el CSV anual de OF para combinarlo con los registros de Analytics en este dispositivo.'));
+ group.append(node('strong','Gerencia · Chicureo 2026'),node('span','Selecciona el CSV anual de OF para el PNG comercial y el informe interactivo. El PNG de ventas se descarga abajo sin CSV.'));
  const file=document.createElement('input');file.type='file';file.accept='.csv,text/csv';file.setAttribute('aria-label','Consolidado anual de OF');file.style.cssText='max-width:100%;width:100%;min-width:0';
- const label=node('label',' Mostrar nombres de remitentes en pantalla e impresión');
+ const label=node('label',' Mostrar nombres de remitentes en pantalla, PDF y PNG comercial');
  const names=document.createElement('input');names.type='checkbox';names.style.cssText='width:auto;height:auto';label.prepend(names);
  const status=node('small','Los clientes se identifican con códigos por defecto. Nada se sube al servidor.');
  status.setAttribute('role','status');
  const go=node('button','Abrir informe interactivo');go.type='button';go.dataset.action='primary';
+ const commercial=node('button','Descargar resumen comercial · PNG');commercial.type='button';commercial.dataset.action='download';
  const reset=node('button','Quitar datos locales');reset.type='button';reset.hidden=!last;
  function sync(){
   const reuse=!!last&&!names.checked&&!file.files.length;
-  go.disabled=!reuse&&!file.files.length;
+  commercial.disabled=go.disabled=!reuse&&!file.files.length;
   reset.hidden=!last;
   if(reuse)status.textContent='Consolidado disponible en esta sesión · '+last.all.n.toLocaleString('es-CL')+' OF. Imprimir / PDF guarda la edición elegida.';
-  else status.textContent=names.checked?'Los PDF incluirán nombres. Elige el CSV para esta vista privada.':'El CSV se procesa en memoria. Se excluyen nombres y RUT del informe. Usa Imprimir / PDF para guardar la edición elegida.';
+  else status.textContent=names.checked?'El PDF y el PNG comercial incluirán nombres. Elige el CSV para esta vista privada.':'El CSV se procesa en memoria. Se excluyen nombres y RUT del informe. Usa Imprimir / PDF para guardar la edición elegida.';
  }
  reset.onclick=()=>{clear();file.value='';names.checked=false;sync()};
  names.onchange=file.onchange=sync;
- go.onclick=async()=>{
+ go.onclick=()=>prepare(false);commercial.onclick=()=>prepare(true);
+ async function prepare(asPNG){
   if(!valid())return;
   const source=file.files[0],named=names.checked;
-  go.disabled=file.disabled=names.disabled=reset.disabled=true;status.textContent='Preparando el informe…';
+  commercial.disabled=go.disabled=file.disabled=names.disabled=reset.disabled=true;status.textContent='Preparando el informe…';
   let error='';
   try{
    if(source&&source.size>100*1024*1024)throw Error('El CSV supera 100 MB.');
@@ -441,11 +450,11 @@ function mount(host,getHistory,valid){
    if(!named)last=data;
    else last=null;
    file.value='';
-   open(data,getHistory());
+   if(asPNG)root.GestarkAnalyticsPrint.commercialPNG(data);else open(data,getHistory());
   }catch(e){error=e.message||'No fue posible leer el archivo.'}
   finally{file.disabled=names.disabled=reset.disabled=false;sync();if(error)status.textContent=error}
  };
- sync();group.append(file,label,go,reset,status);host.append(group);
+ sync();group.append(file,label,commercial,go,reset,status);host.append(group);
 }
 root.GestarkAnnual={mount,clear,reduceCSV,commercial,html};
 })(globalThis);
