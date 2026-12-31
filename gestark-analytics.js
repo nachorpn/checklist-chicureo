@@ -6,7 +6,22 @@ const num=v=>Number.isSafeInteger(v)&&v>=0;
 const monthOk=m=>typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m);
 function dayOk(d){if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;const t=new Date(d+'T12:00:00Z');return Number.isFinite(t.getTime())&&t.toISOString().slice(0,10)===d;}
 const sum=(rows,key)=>rows.reduce((a,r)=>a+r[key],0);
+// Excepción aprobada para el desglose de Mesón. El total oficial permanece en OFS.
+function reviewDeskMargin(h){
+ if(h?.month!=='2026-05'||h.closed!==true||h.cutoff||h.issues?.length!==1||
+    h.issues[0]!=='Mesón supera OF totales en 20; se conserva OF total de columna I.'||
+    !Array.isArray(h.daily)||h.daily.length!==24||h.conflicts?.length)return h;
+ const rows=h.daily;
+ if(new Set(rows.map(r=>r.day)).size!==rows.length||
+    rows.some(r=>!dayOk(r.day)||!r.day.startsWith('2026-05-')||!num(r.orders)||!num(r.sale))||
+    sum(rows,'orders')!==h.orders||sum(rows,'sale')!==h.sale)return h;
+ const day=rows.find(r=>r.day==='2026-05-20');
+ if(!day||!num(day.desk)||day.desk-day.orders!==20||
+    rows.some(r=>r!==day&&r.desk>r.orders))return h;
+ return {...h,issues:[],deskMargin:true};
+}
 function monthData(month,h,live=[],today){
+ h=reviewDeskMargin(h);
  if(!monthOk(month))throw Error('Mes inválido');
  const original=h&&h.month===month?h:null, issues=[...(original?.issues||[])], merged=new Map(),conflicts=[];
  const valid=r=>dayOk(r.day)&&r.day.slice(0,7)===month&&r.day<=today&&num(r.sale)&&num(r.orders);
@@ -20,7 +35,7 @@ function monthData(month,h,live=[],today){
  const sale=monthlyOnly?original.sale:rows.length?sum(rows,'sale'):null,orders=monthlyOnly?original.orders:rows.length?sum(rows,'orders'):null;
  const deliveries=original?.deliveries??null,avg=sale!==null&&orders>0?sale/orders:null;
  const byWeek=new Map();for(const r of monthlyOnly?[]:rows){const day=new Date(r.day+'T12:00:00Z').getUTCDay();const x=byWeek.get(day)||{day,count:0,sale:0,orders:0};x.count++;x.sale+=r.sale;x.orders+=r.orders;byWeek.set(day,x);}
- return {month,sale,orders,avg,deliveries,rows,issues,conflicts,monthlyOnly:!!monthlyOnly,closed:(!issues.length&&!conflicts.length)&&!!original?.closed,days:monthlyOnly?null:rows.length||null,starken:original?.starken??null,greenbox:original?.greenbox??null,cutoff:original?.cutoff??null,deliveryCoverage:original?.cutoff|| (original?.closed?'mes completo según Excel':null),byWeek:[...byWeek.values()],best:(monthlyOnly?[]:rows).reduce((a,r)=>!a||r.sale>a.sale?r:a,null)};
+ return {month,sale,orders,avg,deliveries,rows,issues,conflicts,...(original?.deskMargin?{deskMargin:true}:{}),monthlyOnly:!!monthlyOnly,closed:(!issues.length&&!conflicts.length)&&!!original?.closed,days:monthlyOnly?null:rows.length||null,starken:original?.starken??null,greenbox:original?.greenbox??null,cutoff:original?.cutoff??null,deliveryCoverage:original?.cutoff|| (original?.closed?'mes completo según Excel':null),byWeek:[...byWeek.values()],best:(monthlyOnly?[]:rows).reduce((a,r)=>!a||r.sale>a.sale?r:a,null)};
 }
 function annualData(year,months,limit){const included=months.filter(m=>m.month.startsWith(year+'-')&&Number(m.month.slice(-2))<=limit);const coverage=key=>included.filter(m=>Number.isFinite(m[key])).length;const total=key=>coverage(key)===limit&&included.length===limit?sum(included,key):null;const sale=total('sale'),orders=total('orders');return {month:year+' · '+limit+' meses',sale,orders,avg:sale!==null&&orders>0?sale/orders:null,deliveries:total('deliveries'),starken:total('starken'),greenbox:total('greenbox'),days:total('days'),rows:included.flatMap(m=>m.rows),conflicts:included.flatMap(m=>m.conflicts),issues:included.flatMap(m=>m.issues),coverage:{sale:coverage('sale'),orders:coverage('orders'),expected:limit},closed:included.every(m=>m.closed)&&included.length===limit};}
 // Calendario operativo de referencia L-S, excluye festivos: mismo calendario revisado de Mis Viajes, dic 2026–dic 2027. No extrapolar años sin validar.
@@ -126,7 +141,7 @@ function section(title){const s=el('section',undefined,'ga-card');s.append(el('h
 function kpi(label,value,detail){const n=el('div',undefined,'ga-kpi');const v=el('strong',value);if(value==='Meta alcanzada')v.classList.add('ga-text-value');n.append(el('small',label),v);if(detail)n.append(el('small',detail));return n;}
 function table(head,rows){const wrap=el('div',undefined,'ga-table');const t=el('table'),h=el('thead'),hr=el('tr');for(const c of head)hr.append(el('th',c));h.append(hr);t.append(h);const b=el('tbody');for(const row of rows){const tr=el('tr');for(const c of row)tr.append(el('td',String(c)));b.append(tr);}t.append(b);wrap.append(t);return wrap;}
 function goalCard(label,actual,target){const n=el('div',undefined,'ga-goal');n.append(el('b',label),el('span',clp(target)+' · meta'));if(actual===null||!target){n.append(el('small','No disponible'));return n;}const gap=actual/target*100-100,bar=el('div',undefined,'ga-track'),fill=el('div');fill.style.width=Math.min(100,Math.max(0,actual/target*100))+'%';bar.append(fill);n.append(bar,el('strong',Math.abs(gap)<0.005?'Meta alcanzada':Math.abs(gap).toLocaleString('es-CL',{maximumFractionDigits:2})+'% '+(gap>0?'sobre la meta':'por debajo de la meta')),el('small',clp(Math.abs(actual-target))+(gap>0?' adicionales':' de diferencia')));return n;}
-function notice(data){const n=el('div',undefined,'ga-note');const notes=[...data.issues];if(data.conflicts.length)notes.push(data.conflicts.length+' diferencia(s) Excel/Gestark: la vista muestra Gestark, conserva ambos valores y no constituye cierre conciliado.');if(data.monthlyOnly)notes.push('Solo consolidado mensual; no hay detalle diario histórico.');if(data.cutoff)notes.push('Entregas de Excel hasta el '+data.cutoff+'.');if(data.coverage)notes.push('Cobertura ventas '+data.coverage.sale+'/'+data.coverage.expected+' meses · OF '+data.coverage.orders+'/'+data.coverage.expected+'.');if(!notes.length)return null;for(const text of [...new Set(notes)])n.append(el('p',text));return n;}
+function notice(data){const n=el('div',undefined,'ga-note');const notes=[...data.issues];if(data.deskMargin)notes.push("20 de mayo · Margen aceptado de 20 OF en Mesón. Se conserva el total oficial de la columna OFS.");if(data.conflicts.length)notes.push(data.conflicts.length+' diferencia(s) Excel/Gestark: la vista muestra Gestark, conserva ambos valores y no constituye cierre conciliado.');if(data.monthlyOnly)notes.push('Solo consolidado mensual; no hay detalle diario histórico.');if(data.cutoff)notes.push('Entregas de Excel hasta el '+data.cutoff+'.');if(data.coverage)notes.push('Cobertura ventas '+data.coverage.sale+'/'+data.coverage.expected+' meses · OF '+data.coverage.orders+'/'+data.coverage.expected+'.');if(!notes.length)return null;for(const text of [...new Set(notes)])n.append(el('p',text));return n;}
 function paceCard(d){
  const n=section('¿Cuánto debemos vender al día?'),p=dailyGoal(d,today(),ADVANCE_CALENDAR);n.classList.add('ga-pace');
  if(!p){n.append(el('p','Calendario no disponible para este período.','ga-note'));return n;}
@@ -441,7 +456,7 @@ async function open(){
  const auth=A.getAuth(app.getApp()),db=F.getFirestore(app.getApp());if(auth.currentUser?.uid!==user.uid)throw Error('Sesión no confirmada');off=A.onAuthStateChanged(auth,u=>{if(u?.uid!==user.uid)clear();});
  const future={enabled:location.hash==='#futuro',year:null,view:'months',mode:'base',volume:0,ticket:0};
  let reportMode='advance';let advanceConfig={mode:'month',start:today().slice(0,7)+'-01',end:today()};let history=new Map(),cache=new Map(),tab=future.enabled?'Proyecciones':'Resumen',selected=today().slice(0,7),left=String(Number(selected.slice(0,4))-1)+selected.slice(4),right=selected,mode='Tres años',request=0,selectedByTab=new Map(),liveMonth=null,liveRows=null,liveGoal=null,liveSig=null,liveError=false,lastDay=today();
- async function readHistory(){try{const s=await F.getDocsFromServer(F.collection(db,HIST));if(!valid())throw Error('Sesión finalizada');history=new Map(s.docs.map(d=>[d.id,d.data()]));}catch(e){if(!valid()||e.code!=='permission-denied')throw e;history=new Map();}}
+ async function readHistory(){try{const s=await F.getDocsFromServer(F.collection(db,HIST));if(!valid())throw Error('Sesión finalizada');history=new Map(s.docs.map(d=>[d.id,reviewDeskMargin(d.data())]));}catch(e){if(!valid()||e.code!=='permission-denied')throw e;history=new Map();}}
  async function readMonth(m){if(m===liveMonth&&liveRows!==null){const d=monthData(m,history.get(m),liveRows,today());d.officialGoal=liveGoal;return d;}if(cache.has(m))return cache.get(m);const s=await F.getDocsFromServer(F.query(F.collection(db,SALES),F.where('month','==',m)));if(!valid())throw Error('Sesión finalizada');const d=monthData(m,history.get(m),s.docs.map(x=>x.data()),today());if(m===today().slice(0,7)){const g=await F.getDocFromServer(F.doc(db,'gestark_metas_mensuales_v1',m));if(!valid())throw Error('Sesión finalizada');d.officialGoal=g.exists()?g.data().target:null;}if(m===liveMonth&&liveRows!==null){const latest=monthData(m,history.get(m),liveRows,today());latest.officialGoal=liveGoal;return latest;}cache.set(m,d);return d;}
  async function readYear(y,limit){const keys=Array.from({length:limit},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));const missing=keys.filter(m=>!cache.has(m));if(missing.length){const s=await F.getDocsFromServer(F.query(F.collection(db,SALES),F.where('month','>=',keys[0]),F.where('month','<=',keys.at(-1))));if(!valid())throw Error('Sesión finalizada');const rows=s.docs.map(x=>x.data());for(const m of missing)cache.set(m,monthData(m,history.get(m),rows.filter(r=>r.month===m),today()));}return annualData(y,keys.map(m=>cache.get(m)),limit);}
  const years=()=>Array.from({length:Math.max(1,Number(today().slice(0,4))-2024+1)},(_,i)=>String(2024+i));
