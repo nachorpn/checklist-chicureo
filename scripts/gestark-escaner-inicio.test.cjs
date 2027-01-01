@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const context={window:{}};
+vm.runInNewContext(fs.readFileSync(require.resolve('../gestark-escaner-inicio.js'),'utf8'),context);
+const {parse}=context.window.GestarkEscanerInicio;
+assert.equal(parse('000012345'),'000012345');
+assert.equal(parse(' 001.234-567 '),'001234567');
+assert.equal(parse('920123456789456789012001ENT'),'456789012');
+assert.equal(parse('9201234567890123000012345001'),'000012345');
+for(const raw of [null,'','1234','1234567890','invalid123456789','920123456789000000000','ABC-123456789-001','111123456789123456789001ENT'])assert.equal(parse(raw),'');

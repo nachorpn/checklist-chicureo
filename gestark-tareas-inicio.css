@@ -1,0 +1,72 @@
+#gs-of-tasks{margin:12px 0 0;display:grid;gap:10px;min-width:0;container-type:inline-size}
+#gs-of-tasks *,dialog.gs-of-camera *{box-sizing:border-box;min-width:0}
+#gs-of-tasks button,#gs-of-tasks input,dialog.gs-of-camera button{font:inherit;color:inherit;border:none;background:none;padding:0;margin:0;cursor:pointer}
+#gs-of-tasks button:focus-visible,#gs-of-tasks input:focus,dialog.gs-of-camera button:focus-visible{outline:2px solid var(--g-focus);outline-offset:-2px}
+#gs-of-tasks .block{background:var(--g-surface);border-radius:15px;border:1px solid var(--g-line);overflow:hidden}
+#gs-of-tasks .line{display:flex;align-items:center;gap:10px;padding:12px 15px;width:100%;text-align:left;min-height:52px;font-weight:640;font-size:.94rem}
+#gs-of-tasks .line:after{content:'';width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 3px 4px;transition:transform .15s}
+#gs-of-tasks [aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:-3px}
+#gs-of-tasks .line b{margin-left:auto;font-size:.85rem;background:var(--g-base);padding:2px 9px;border-radius:14px}
+#gs-of-tasks .line svg{width:22px;height:22px;flex:none}
+#gs-of-tasks .block:first-child>.line svg{color:var(--g-warn)}
+#gs-of-tasks .block:last-of-type>.line svg{color:var(--g-blue,#416cae)}
+#gs-of-tasks .queue:not(.expanded){max-height:min(60dvh,490px);overflow:auto}
+#gs-of-tasks .order{border-top:1px solid var(--g-line);font-size:.92rem;justify-content:space-between;scroll-margin-top:8px}
+#gs-of-tasks .order[aria-expanded=true]{background:var(--g-soft);color:var(--g-accent);font-variant-numeric:tabular-nums}
+#gs-of-tasks .order span{flex:1;overflow-wrap:anywhere}
+#gs-of-tasks small{display:block;color:var(--g-muted);font-size:.8rem;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+#gs-of-tasks .detail{padding:16px;display:grid;gap:15px;font-size:.93rem;line-height:1.34}
+#gs-of-tasks .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 16px}
+#gs-of-tasks .full-field{grid-column:1/-1}
+#gs-of-tasks .task-section{display:grid;gap:10px;border-top:1px solid var(--g-line);padding-top:14px}
+#gs-of-tasks .task-title{font-size:.94rem;font-weight:670;color:var(--g-accent)}
+#gs-of-tasks .value{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;overflow-wrap:anywhere}
+#gs-of-tasks .value span{font-weight:570;font-variant-numeric:tabular-nums;white-space:pre-wrap;padding-right:30px}
+#gs-of-tasks .value button{position:absolute;bottom:-6px;right:0;color:var(--g-accent);width:30px;height:36px;display:grid;place-items:center;border-radius:8px}
+#gs-of-tasks .value button:hover{background:var(--g-soft)}
+#gs37-home #gs-of-tasks .value button svg{width:16px;height:16px}
+#gs-of-tasks .payment-grid{background:var(--g-base);border-radius:11px;padding:12px;gap:10px}
+#gs-of-tasks .payment-grid .value span{font-weight:660}
+#gs-of-tasks .parcel{display:grid;gap:7px;border-radius:10px;padding:10px 12px;background:var(--g-base)}
+#gs-of-tasks .parcel-title{font-size:.81rem;color:var(--g-muted)}
+#gs-of-tasks .dimensions{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#gs-of-tasks .dimensions .value span{padding-right:0}
+#gs-of-tasks .dimensions .value button{inset:0;width:100%;height:100%;background:transparent}
+#gs-of-tasks .dimensions .value button:hover{box-shadow:0 0 0 1px var(--g-line)}
+#gs-of-tasks .dimensions .value button svg{display:none}
+#gs-of-tasks .capture{display:grid;gap:8px}
+#gs-of-tasks .capture label{font-weight:650}
+#gs-of-tasks .capture-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}
+#gs-of-tasks input{display:block;width:100%;min-height:46px;border:1px solid var(--g-control);padding:10px 12px;border-radius:11px;background:var(--g-surface);font-size:16px;cursor:text;font-variant-numeric:tabular-nums}
+#gs-of-tasks .save,#gs-of-tasks .scan,dialog.gs-of-camera button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:46px;background:var(--g-primary);color:var(--g-on);border-radius:11px;padding:10px 14px;font-weight:650;text-align:center}
+#gs-of-tasks .scan svg{flex:none}
+#gs-of-tasks .capture.has-of .scan,dialog.gs-of-camera .retry{color:var(--g-accent);background:var(--g-soft)}
+#gs-of-tasks button:disabled,dialog.gs-of-camera button:disabled{opacity:.55;cursor:default}
+#gs-of-tasks .msg:not(:empty){padding:8px 14px}
+#gs-of-tasks .msg:empty,#gs-of-tasks .detail small:empty{display:none}
+#gs-of-tasks [role=alert]{color:var(--g-danger)}
+#gs-of-tasks [role=status].detected{color:var(--g-accent)}
+@container (max-width:330px){
+ #gs-of-tasks .detail{padding:12px;gap:12px}
+ #gs-of-tasks .field-grid{gap:10px}
+ #gs-of-tasks .dimensions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #gs-of-tasks .scan{padding:9px;gap:5px;font-size:.87rem}
+ #gs-of-tasks input{padding:8px}
+ #gs-of-tasks .contacts{grid-template-columns:1fr}
+}
+dialog.gs-of-camera{box-sizing:border-box;width:min(94vw,490px);max-width:none;max-height:92dvh;margin:auto;overflow:auto;overscroll-behavior:contain;border:0;border-radius:20px;background:var(--g-surface);color:var(--g-ink);padding:16px;font:500 .94rem/1.4 system-ui,sans-serif}
+dialog.gs-of-camera::backdrop{background:rgba(6,24,20,.65)}
+dialog.gs-of-camera .camera-head,dialog.gs-of-camera .camera-tools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+dialog.gs-of-camera .camera-head{font-size:1.07rem;margin-bottom:10px}
+dialog.gs-of-camera .camera-head button{background:var(--g-base);color:var(--g-ink);min-height:40px;width:40px}
+dialog.gs-of-camera .camera-feed{width:100%;border-radius:12px;overflow:hidden;background:var(--g-base)}
+dialog.gs-of-camera .camera-feed video{display:block;max-height:50dvh;object-fit:contain}
+dialog.gs-of-camera p{margin:12px 0;text-align:center;color:var(--g-muted)}
+dialog.gs-of-camera .camera-tools button{flex:1}
+dialog.gs-of-camera .manual{background:transparent;color:var(--g-accent);width:100%;margin-top:5px}
+#gs-of-tasks .selected-of{position:relative}
+#gs-of-tasks .selected-of .order{padding-right:15px}
+#gs-of-tasks .selected-of>button:last-child{position:absolute;right:39px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;color:var(--g-accent);border-radius:10px}
+#gs37-home #gs-of-tasks .selected-of>button:last-child svg{width:17px;height:17px}
+#gs-of-tasks .selected-of>button:last-child:hover{background:var(--g-surface)}
+#gs-of-tasks .selected-of .order span{padding-right:36px}
