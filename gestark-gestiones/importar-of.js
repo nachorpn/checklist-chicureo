@@ -1,5 +1,6 @@
 (()=>{
 'use strict';
+if(window.GESTARK_IMPORT_LAB!==true)return;
 const P=window.GestarkPreparacionOF;
 let close=()=>{},probe,sessionValid=()=>true;
 async function call(payload){
@@ -28,7 +29,8 @@ function open(c,rev,valid){
  area.onfocus=()=>{if(area.value===sample)area.select()};
  const discard=el('button','Descartar'),clear=el('button','Limpiar'),preview=el('button','Revisar'),save=el('button','Guardar borrador');
  bar.append(discard,clear,preview,save);save.disabled=true;
- dlg.append(el('strong','Importar datos · '+c.of),el('p',c.type+' · Revisión '+rev),el('small','Pega JSON verificado. Solo destinatario. Medidas por bulto en kg y cm. Revisar envía al servidor sin guardar.'),area,msg,result,bar);
+ dlg.append(el('strong','Importar datos · '+c.of),el('p',c.type+' · Revisión '+rev),el('small','Pega JSON verificado. Solo destinatario. Medidas por bulto en kg y cm. Revisión local. El servidor valida al guardar.'),area,msg,result,bar);
+ let requestId;
  let pending=false,review=null,seq=0;
  function reset(){seq++;review=null;save.disabled=true;result.replaceChildren();msg.textContent=''}
  sessionValid=valid;
@@ -38,14 +40,14 @@ function open(c,rev,valid){
  async function execute(commit){
   if(pending||commit&&!review)return;
   if(!valid()||pendingChanges().length){reset();msg.textContent='Reabre el expediente actualizado y sin cambios pendientes.';return}
-  if(!commit)reset();
+  if(!commit){reset();requestId=crypto.randomUUID()}
   let input;
   try{input=JSON.parse(area.value)}catch{msg.textContent='JSON inválido.';return}
   if(input?.of!==c.of||input.tipo!==c.type||input.revision!==rev){reset();msg.textContent='No coincide OF, tipo o revisión.';return}
   const token=seq;
   pending=true;area.disabled=preview.disabled=save.disabled=true;discard.disabled=clear.disabled=commit;
   try{
-   const out=await call({mode:commit?'draft':'preview',id:String(c.id),input,review});
+   const out=commit?await call({mode:'draft',id:String(c.id),input,review,requestId}):GestarkPlanOF.plan(c,rev,input);
    if(!dlg.open||token!==seq)return;
    if(commit){close();toast('Borrador importado · revisión '+out.revision);return}
    if(!valid())throw Error('El expediente cambió.');
@@ -54,8 +56,8 @@ function open(c,rev,valid){
    }
    if(out.ignored.length)result.append(el('small','Excluidos: '+out.ignored.join(', ')));
    msg.textContent=out.errors.length?out.errors.join(' · '):out.lines.length+' datos nuevos. Comprueba la fuente y los valores.';
-   if(!out.errors.length&&out.lines.length){review=JSON.stringify(out.lines.map(l=>[l.campo,l.valor,l.fuente,l.ref,l.columna]).sort());save.disabled=false}
-  }catch(e){if(token===seq){reset();msg.textContent=e.code==='functions/failed-precondition'?e.message:'Sin confirmación. Revisa permisos, conexión y versión del expediente.'}}
+   if(!out.errors.length&&out.lines.length){review=GestarkPlanOF.review(out.lines);save.disabled=false}
+  }catch(e){if(token===seq){reset();msg.textContent=e.code==='functions/failed-precondition'||e instanceof GestarkPlanOF.Invalid?e.message:'Sin confirmación. Revisa permisos, conexión y versión del expediente.'}}
   finally{pending=false;area.disabled=preview.disabled=discard.disabled=clear.disabled=false}
  }
  preview.onclick=()=>execute(false);save.onclick=()=>execute(true);

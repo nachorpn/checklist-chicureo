@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');
+process.env.GCLOUD_PROJECT='demo-gestark';
+process.env.FIRESTORE_EMULATOR_HOST='127.0.0.1:8189';
+process.env.FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9198';
+delete process.env.IMPORT_ENABLED;
+delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+const mod=require('./import-of');
+assert.deepEqual(Object.keys(mod),['gestarkImportDraft']);
+assert.rejects(mod.gestarkImportDraft.run({auth:{uid:'lab-noah'},data:{mode:'probe'}}),e=>e.code==='permission-denied').then(()=>console.log('Flag off, one export OK'));

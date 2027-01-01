@@ -34,7 +34,7 @@ for(const file of ['movil','oficina'])for(const username of ['AGCH','CIBC','OTHE
  p.on('pageerror',e=>console.error(e.message));
  await p.exposeFunction('labCall',q=>run(db,actor.uid,q,ids,123));
  const html=fs.readFileSync('gestark-gestiones/'+file+'.html','utf8').replace(/<script [^>]*src=[^>]*><\/script>/g,'').replace(/<link[^>]*>/g,'');
- await p.setContent(html);
+ await p.route('https://demo.invalid/',r=>r.fulfill({contentType:'text/html',body:html}));await p.goto('https://demo.invalid/');
  await p.addScriptTag({path:'gestark-preparacion-of.js'});
  const sync=fs.readFileSync('gestark-gestiones/sync-v16-noah.js','utf8').split('\n').filter(l=>/^(const fields=|const bools=|function cleanCase\()/.test(l)).join('\n');
  await p.addScriptTag({content:sync+`
@@ -42,6 +42,7 @@ for(const file of ['movil','oficina'])for(const username of ['AGCH','CIBC','OTHE
  function pendingChanges(){return []}
  async function saveCaseAdvance(c,fn,end){fn(c);end(c);return true}
  document.querySelector('.shell').inert=false;document.querySelector('.shell').style.visibility='visible';cases=[${JSON.stringify(c)}];`});
+ await p.addScriptTag({path:'gestark-gestiones/plan-of.js'});await p.evaluate(()=>window.GESTARK_IMPORT_LAB=true);
  await p.addScriptTag({content:fs.readFileSync('gestark-gestiones/importar-of.js','utf8').replace(/async function call[\s\S]*?\n}/,'const call=window.labCall;')});
  await p.addScriptTag({path:'gestark-gestiones/preparacion-gestiones.js'});
  await p.evaluate(()=>{renderList();selectCase(1)});
@@ -57,7 +58,7 @@ for(const file of ['movil','oficina'])for(const username of ['AGCH','CIBC','OTHE
  const stored=await p.evaluate(v=>{cases=[v];known.get('1').revision++;renderDetail();return GestarkPreparacionOF.read(cleanCase(getCase()))},db.envelope.data);
  assert(!stored.ready&&stored.importId==='1_2');assert.equal(stored.data.documento,'00012');assert.equal(stored.data.valor,'');assert.equal(stored.data.telefono,'');assert.equal(stored.data.packages.length,2);
  assert(plan(db.envelope.data,2,{...input,revision:2,matriz:{...input.matriz,fields:{Destinatario:'Conflicto'}}}).errors.length);
- await assert.rejects(run(db,actor.uid,{mode:'draft',input,id:'1'},ids,2),/revisión/);
+ await assert.rejects(run(db,actor.uid,{mode:'draft',input,id:'1',requestId:'test-123456789'},ids,2),/revisión/);
  if(username==='AGCH'){
   await p.click('.gs-prep-access button');assert.equal(await p.inputValue('[name=documento]'),'00012');
   await p.fill('[name=servicio]','Prueba');await p.getByRole('button',{name:'Guardar borrador',exact:true}).click();

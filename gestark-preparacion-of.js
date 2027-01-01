@@ -2,6 +2,7 @@
    el esquema de Gestiones existente y su control de revisiones. */
 (function(root){
 'use strict';
+const importedPrefix='IMPORT_OF_DRAFT_2\n';
 const prefix='PREPARACION_OF_V1\n';
 const replacementFields=[
  ['pago','Modalidad de pago'],['entrega','Modalidad de entrega'],['servicio','Tipo de servicio'],
@@ -54,10 +55,12 @@ function read(c){
   const e=c.history[i];if(!e)continue;
   // No reutilizar información preparada antes de un cambio de tipo.
   if(e.from!==e.to||isRoute(c)&&reset(e))break;
-  if(!['AGCH','CIBC'].includes(e.actor)||e.to!==c.type||typeof e.actions!=='string'||!e.actions.startsWith(prefix))continue;
+  if(e.to!==c.type||typeof e.actions!=='string')continue;
+  const imported=e.actions.startsWith(importedPrefix);
+  if(imported?!['AGCH','CIBC'].includes(e.actor):e.actor!=='AGCH'||!e.actions.startsWith(prefix))continue;
   try{
-   const v=JSON.parse(e.actions.slice(prefix.length));
-   if(e.actor==='CIBC'&&(!v.importId||v.ready!==false))continue;
+   const v=JSON.parse(e.actions.slice(imported?importedPrefix.length:prefix.length));
+   if(imported?(v.ready!==false||!v.importId):Object.hasOwn(v,'importId'))return null;
    if(v.of===c.of&&v.tipo===c.type&&typeof v.ready==='boolean')return {ready:v.ready,importId:v.importId||null,data:normalize(v.data,isRoute(c)?2:c.type==='Reemplazo de orden'?0:1),at:e.at};
   }catch(_){/* Un evento no legible nunca habilita una tarea. */}
   return null;
@@ -91,5 +94,5 @@ function acknowledge(c,user){
  if(!label||!isNoah(user)||c.history.length>=100)throw Error('changed');
  c.history=[...c.history,{from:c.type,to:c.type,at:Date.now(),actor:user.username,actions:ackText(c,label)}];
 }
-root.GestarkPreparacionOF={pendingNoah,acknowledge,type,isNoah,read,event,isRoute,routeFields,routeLabel,routeAction,routeDone,confirmRoute,normalize,replacementFields,recipientFields,packageFields,changeFields,prefix,isEvent:e=>typeof e?.actions==='string'&&e.actions.startsWith(prefix)};
+root.GestarkPreparacionOF={pendingNoah,acknowledge,type,isNoah,read,event,isRoute,routeFields,routeLabel,routeAction,routeDone,confirmRoute,normalize,replacementFields,recipientFields,packageFields,changeFields,prefix,importedPrefix,isEvent:e=>e?.actions?.startsWith?.(importedPrefix)||typeof e?.actions==='string'&&e.actions.startsWith(prefix)};
 })(typeof window!=='undefined'?window:globalThis);

@@ -1,0 +1,6 @@
+*.log
+home/
+node_modules/
+candidate.rules
+import-of/
+.firebase/

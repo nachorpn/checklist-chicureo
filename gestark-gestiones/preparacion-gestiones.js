@@ -164,7 +164,7 @@ historyMarkup=function(c){
  return historyBase({...c,history:(c.history||[]).map(e=>{
   if(!P.isEvent(e))return e;
   let text='Preparación de datos de la orden por Noah.';
-  try{const imported=JSON.parse(e.actions.slice(P.prefix.length));text=imported.importId?'Borrador importado · '+imported.importId:imported.ready?'Noah dejó la orden disponible en Inicio.':'Noah guardó un borrador de preparación.'}catch(_){}
+  try{const imported=JSON.parse(e.actions.slice(e.actions.startsWith(P.importedPrefix)?P.importedPrefix.length:P.prefix.length));text=e.actions.startsWith(P.importedPrefix)?'Borrador importado · '+imported.importId:imported.ready?'Noah dejó la orden disponible en Inicio.':'Noah guardó un borrador de preparación.'}catch(_){}
   return {...e,actions:text};
  })});
 };
