@@ -33,7 +33,7 @@ function edit(c){
  const data=P.normalize(prior?.data,k);
  const current=()=>{const x=getCase();return can(x)&&epoch===token&&actor.uid===identity&&x.id===caseId&&P.type(x)===k&&known.get(String(caseId))?.revision===revision?x:null};
  modal.replaceChildren();
- const top=el('div',null,'prep-head'),title=el('h2',k===0?'Preparar reemplazo':'Preparar modificación en DLS');
+ const top=el('div',null,'prep-head'),title=el('h2',k===2?P.routeLabel(c):k===0?'Preparar reemplazo':'Preparar modificación en DLS');
  top.append(title,button('Cerrar',()=>{if(!inProgress)modal.close()}));modal.append(top,el('div','OF '+c.of+' · Todos los datos son opcionales.','prep-status'));
  const field=(target,pair,wide=false,decimal=false,options=null)=>{
   const [key,label]=pair,wrap=el('label',label,'prep-field'+(wide?' prep-wide':'')),input=el('input');
@@ -52,6 +52,11 @@ function edit(c){
   const sec=section('Pago y entrega'),g=el('div',null,'prep-grid');
   g.append(field(data,P.replacementFields[0],false,false,['Pagado','Por pagar','Crédito']),field(data,P.replacementFields[1],false,false,['Agencia','Domicilio']),field(data,P.replacementFields[2],true));sec.append(g);
  }
+ if(k===2){
+  const sec=section('Destino'),g=el('div',null,'prep-grid');
+  g.append(field(data,P.routeFields[0]),field(data,P.routeFields[1]),field(data,P.routeFields[2],true,false,['Agencia','Domicilio']),field(data,P.routeFields[3],true));
+  sec.append(g);
+ }
  fields(section('Destinatario'),data,P.recipientFields,['nombre','direccion']);
  if(k===0){
   const sec=section('Encomienda'),g=el('div',null,'prep-grid');g.append(field(data,['cantidad','Cantidad de bultos']));sec.append(g);
@@ -66,7 +71,7 @@ function edit(c){
   if(!data.packages.length)add();else renderRows();
   sec.append(button('+ Agregar bulto',add));
   fields(section('Valor declarado y documento'),data,P.replacementFields.slice(-2));
- }else{
+ }else if(k===1){
   const sec=section('Cambios solicitados'),list=el('div');sec.append(list);
   const add=()=>{data.changes.push({campo:'',actual:'',nuevo:''});renderRows()};
   function renderRows(){list.replaceChildren();data.changes.forEach((ch,i)=>{const row=el('div',null,'prep-item'),head=el('div',null,'prep-head');head.append(el('strong','Cambio '+(i+1)),button('Quitar',()=>{data.changes.splice(i,1);renderRows()}));row.append(head);fields(row,ch,P.changeFields,['campo']);list.append(row)})}
@@ -81,6 +86,7 @@ function edit(c){
   // Las filas vacías de bulto no implican medidas ni cantidad conocidas.
   while(clean.packages.length&&Object.values(clean.packages.at(-1)).every(v=>!v))clean.packages.pop();
   if(prior&&prior.ready===publish&&JSON.stringify(prior.data)===JSON.stringify(clean)){modal.close();return}
+  if(k===2&&(x.history||[]).length>=99){status.textContent='No queda espacio para preparar y confirmar en el historial.';return}
   if((x.history||[]).length>=100){status.textContent='El historial alcanzó el límite de Gestiones. No se guardaron cambios.';return}
   const event=P.event(x,clean,publish,actor);
   inProgress=true;for(const item of modal.querySelectorAll('button,input'))item.disabled=true;status.textContent='Guardando…';
@@ -90,7 +96,7 @@ function edit(c){
   }catch(e){if(modal.open)status.textContent='No se pudo guardar la preparación.'}
   finally{inProgress=false;for(const item of modal.querySelectorAll('button,input'))item.disabled=false}
  }
- foot.append(button(prior?.ready?'Retirar de Inicio y guardar':'Guardar borrador',()=>void save(false)),button(k===0?'Dejar listo para reemplazar':'Dejar listo para modificar',()=>void save(true),'primary'));
+ foot.append(button(prior?.ready?'Retirar de Inicio y guardar':'Guardar borrador',()=>void save(false)),button(k===2?'Dejar listo en Inicio':k===0?'Dejar listo para reemplazar':'Dejar listo para modificar',()=>void save(true),'primary'));
  modal.append(status,foot);modal.showModal();
 }
 modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()});
@@ -99,9 +105,26 @@ modal.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INP
 const base=renderDetail;
 renderDetail=function(direction){
  const result=base(direction),c=getCase(),r=$('stage-root');
- if(can(c)&&r){
-  r.querySelector('.gs-prep-access')?.remove();const prep=P.read(c),section=el('div',null,'gs-prep-access'),info=el('div');
-  info.append(el('strong',P.type(c)===0?'Datos del reemplazo':'Datos para DLS'),el('small',prep?.ready?'Disponible en Inicio':prep?'Borrador de Noah':'Pendiente de preparación'));
+ if(r)r.querySelector('.gs-prep-access')?.remove();
+ if(r&&ready&&!blocked&&actor&&P.isRoute(c)&&(P.routeDone(c)||P.type(c)===2&&!P.isNoah(actor))){
+  const box=el('div',null,'gs-prep-access'),done=P.routeDone(c);
+  box.append(el('strong',P.routeLabel(c)+(done?' confirmada':'')));
+  if(!done){
+   const revision=known.get(String(c.id))?.revision,token=epoch,of=c.of,kind=c.type;
+   box.append(button(P.routeAction(c),async()=>{
+    const x=getCase();
+    if(finalizing||inProgress||!ready||blocked||!actor||P.isNoah(actor))return;
+    if(token!==epoch||x?.id!==c.id||x.of!==of||x.type!==kind||P.type(x)!==2||revision!==known.get(String(c.id))?.revision){
+     toast('La ficha cambió. Revisa el expediente.');return;
+    }
+    if((x.history||[]).length>=100){toast('El historial está lleno. No se guardó la confirmación.');return}
+    await saveCaseAdvance(x,v=>P.confirmRoute(v,actor,'Gestiones'),v=>{renderDetail();toast(P.routeLabel(v)+' confirmada.')});
+   },'action'));
+  }
+  r.prepend(box);
+ }else if(can(c)&&r){
+  const prep=P.read(c),section=el('div',null,'gs-prep-access'),info=el('div');
+  info.append(el('strong',P.isRoute(c)?P.routeLabel(c):P.type(c)===0?'Datos del reemplazo':'Datos para DLS'),el('small',prep?.ready?'Disponible en Inicio':prep?'Borrador de Noah':'Pendiente de preparación'));
   section.append(info,button(prep?'Editar preparación':'Preparar datos',()=>edit(c),'action'));r.prepend(section);
  }
  return result;

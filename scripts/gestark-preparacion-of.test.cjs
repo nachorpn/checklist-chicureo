@@ -34,3 +34,29 @@ assert.equal(P.read(c).data.changes[0].actual,'');
 assert.equal(P.type({...c,dls:true}),-1);
 c.history.push(P.event(c,{},false,noah,5));assert.equal(P.read(c).ready,false);
 console.log('Preparación de OF: pruebas superadas.');
+for(const type of ['Redestinación','Devolución a origen']){
+ const request={...caseOf(),type,dls:false,managed:false,mail:false,ticketSaved:true,ticket:'T123',replacement:'',newOfConfirmed:false};
+ const worker={username:'OPERADOR'};
+ assert.equal(P.type(request),2);
+ request.history.push(P.event(request,{},false,noah));
+ assert(!P.read(request).ready);
+ request.history.push(P.event(request,{origen:'Colina',destino:'Los Andes',entrega:'Agencia',nombre:'Destinatario',motivo:'Solicitud',pago:'No aplica',packages:[{peso:'1'}]},true,noah));
+ const prep=P.read(request);
+ assert(prep.ready);assert.equal(prep.data.destino,'Los Andes');assert.equal(prep.data.motivo,'Solicitud');
+ assert(!('pago' in prep.data));assert.deepEqual(prep.data.packages,[]);
+ assert.throws(()=>P.confirmRoute(request,noah,'Inicio'));
+ assert.throws(()=>P.confirmRoute({...request,history:Array(100).fill(request.history[0])},worker,'Inicio'),/history-full/);
+ for(const via of ['Gestiones','Inicio']){
+  const copy=structuredClone(request);
+  P.confirmRoute(copy,worker,via,12);
+  assert(P.routeDone(copy));assert.equal(P.type(copy),-1);
+  assert.equal(copy.history.at(-1).actor,worker.username);
+  assert.equal(copy.history.at(-1).at,12);
+  assert.deepEqual({...copy,history:copy.history.slice(0,-1)},request);
+  assert.throws(()=>P.confirmRoute(copy,worker,via));
+  assert.throws(()=>P.event(copy,{},true,noah));
+  copy.history.push({from:type,to:type,actions:'Reapertura: revisión'});
+  assert(!P.routeDone(copy));assert.equal(P.read(copy),null);
+ }
+}
+console.log('Redestinaciones y devoluciones: pruebas superadas.');
