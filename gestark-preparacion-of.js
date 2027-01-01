@@ -68,5 +68,27 @@ function event(c,data,ready,user,at=Date.now()){
  const v={of:c.of,tipo:c.type,ready:!!ready,data:normalize(data,k)};
  return {from:c.type,to:c.type,at,actor:'AGCH',actions:prefix+JSON.stringify(v)};
 }
-root.GestarkPreparacionOF={type,isNoah,read,event,isRoute,routeFields,routeLabel,routeAction,routeDone,confirmRoute,normalize,replacementFields,recipientFields,packageFields,changeFields,prefix,isEvent:e=>typeof e?.actions==='string'&&e.actions.startsWith(prefix)};
+function pendingNoah(c){
+ if(!c||c.state>=3)return '';
+ let label='';
+ if(c.type==='Reemplazo de orden'&&/^\d{9}$/.test(c.replacement)&&c.replacement!==c.of&&(c.newOfConfirmed||c.managed||c.source!=='topdesk'&&c.ticketSaved))label='Reemplazo emitido';
+ else if(dlsTypes.includes(c.type)&&c.dls)label='DLS modificado';
+ else if(routeDone(c))label=c.type==='Devolución a origen'?'Devolución realizada':'Redestinación realizada';
+ if(!label)return '';
+ for(let i=(c.history||[]).length-1;i>=0;i--){
+  const e=c.history[i];if(!e)continue;
+  if(reset(e)||e.actions?.startsWith?.(prefix)||e.actions?.startsWith?.('Modificación en DLS confirmada desde Inicio.')||e.actions?.startsWith?.('Reemplazo '+c.of+' → '))break;
+  if(e.actor==='AGCH'&&e.to===c.type&&e.actions===ackText(c,label))return '';
+ }
+ return label;
+}
+function ackText(c,label){
+ return 'Seguimiento realizado por Noah · '+label+' · OF '+c.of+(c.type==='Reemplazo de orden'?' → '+c.replacement:'');
+}
+function acknowledge(c,user){
+ const label=pendingNoah(c);
+ if(!label||!isNoah(user)||c.history.length>=100)throw Error('changed');
+ c.history=[...c.history,{from:c.type,to:c.type,at:Date.now(),actor:user.username,actions:ackText(c,label)}];
+}
+root.GestarkPreparacionOF={pendingNoah,acknowledge,type,isNoah,read,event,isRoute,routeFields,routeLabel,routeAction,routeDone,confirmRoute,normalize,replacementFields,recipientFields,packageFields,changeFields,prefix,isEvent:e=>typeof e?.actions==='string'&&e.actions.startsWith(prefix)};
 })(typeof window!=='undefined'?window:globalThis);

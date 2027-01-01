@@ -60,3 +60,15 @@ for(const type of ['Redestinación','Devolución a origen']){
  }
 }
 console.log('Redestinaciones y devoluciones: pruebas superadas.');
+for(const type of ['Reemplazo de orden','Modificación de datos','Redestinación','Devolución a origen']){
+ const item={...caseOf(),type};
+ assert(!P.pendingNoah(item));
+ if(P.isRoute(item))P.confirmRoute(item,{username:'OP'},'Gestiones');
+ else if(type==='Reemplazo de orden'){item.replacement='222222222';assert(!P.pendingNoah(item));item.newOfConfirmed=true}
+ else item.dls=true;
+ assert(P.pendingNoah(item));assert(!P.pendingNoah({...item,state:3}));
+ assert.throws(()=>P.acknowledge(item,{username:'OP'}));
+ P.acknowledge(item,noah);
+ assert(!P.pendingNoah(item));assert.equal(item.state,0);
+ if(item.replacement)assert(P.pendingNoah({...item,replacement:'333333333'}));
+}
