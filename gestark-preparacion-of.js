@@ -54,10 +54,11 @@ function read(c){
   const e=c.history[i];if(!e)continue;
   // No reutilizar información preparada antes de un cambio de tipo.
   if(e.from!==e.to||isRoute(c)&&reset(e))break;
-  if(e.actor!=='AGCH'||e.to!==c.type||typeof e.actions!=='string'||!e.actions.startsWith(prefix))continue;
+  if(!['AGCH','CIBC'].includes(e.actor)||e.to!==c.type||typeof e.actions!=='string'||!e.actions.startsWith(prefix))continue;
   try{
    const v=JSON.parse(e.actions.slice(prefix.length));
-   if(v.of===c.of&&v.tipo===c.type&&typeof v.ready==='boolean')return {ready:v.ready,data:normalize(v.data,isRoute(c)?2:c.type==='Reemplazo de orden'?0:1),at:e.at};
+   if(e.actor==='CIBC'&&(!v.importId||v.ready!==false))continue;
+   if(v.of===c.of&&v.tipo===c.type&&typeof v.ready==='boolean')return {ready:v.ready,importId:v.importId||null,data:normalize(v.data,isRoute(c)?2:c.type==='Reemplazo de orden'?0:1),at:e.at};
   }catch(_){/* Un evento no legible nunca habilita una tarea. */}
   return null;
  }

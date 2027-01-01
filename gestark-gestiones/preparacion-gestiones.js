@@ -117,6 +117,7 @@ if(requirement){
 const base=renderDetail;
 renderDetail=function(direction){
  const result=base(direction),c=getCase(),r=$('stage-root');
+ if(r)window.GestarkImportOF?.attach(r,c);
  if(r)r.querySelectorAll('.gs-prep-access').forEach(n=>n.remove());
  const pending=P.pendingNoah(c);
  if(r&&pending&&ready&&!blocked&&P.isNoah(actor)){
@@ -163,7 +164,7 @@ historyMarkup=function(c){
  return historyBase({...c,history:(c.history||[]).map(e=>{
   if(!P.isEvent(e))return e;
   let text='Preparación de datos de la orden por Noah.';
-  try{text=JSON.parse(e.actions.slice(P.prefix.length)).ready?'Noah dejó la orden disponible en Inicio.':'Noah guardó un borrador de preparación.'}catch(_){}
+  try{const imported=JSON.parse(e.actions.slice(P.prefix.length));text=imported.importId?'Borrador importado · '+imported.importId:imported.ready?'Noah dejó la orden disponible en Inicio.':'Noah guardó un borrador de preparación.'}catch(_){}
   return {...e,actions:text};
  })});
 };
