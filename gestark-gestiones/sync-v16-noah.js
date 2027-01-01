@@ -49,6 +49,71 @@ function novaOfficeRefresh(){if(!ready||blocked||!actor)return;if(!MOBILE)try{wi
 function novaOfficeSnapshot(s){try{if(!MOBILE)novaOfficeConfirmed=s.docs.map(d=>{const v=d.data(),c=cleanCase(v.data);return {id:Number(c.id),state:Number(completedState(c)),type:String(c.type),waiting:waitingReplacement(c),savedAt:v.updatedAt?.toMillis?.()??null}});officeMotionConfirmed=s.docs.map(d=>officeMotionProjection(cleanCase(d.data().data))).filter(Boolean)}catch(_){novaOfficeConfirmed=null;officeMotionConfirmed=null}}
 let stopCancellation=null;
 const cancelControl=document.createElement('button');cancelControl.type='button';cancelControl.className='go-count';cancelControl.innerHTML='<span class="go-count-label">Por anular<small class="go-count-sub">Gestiones</small></span><b>—</b>';cancelControl.setAttribute('aria-label','Por anular · Gestiones');cancelControl.style.cssText=MOBILE?'display:flex;width:max-content;max-width:100%;margin:4px 0;min-height:38px':'margin-left:10px;vertical-align:middle';const title=$('page-title');if(MOBILE)title.parentElement.append(cancelControl);else{const titleRow=document.createElement('div');titleRow.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:6px';title.before(titleRow);titleRow.append(title,cancelControl);}
+// Vista derivada de las gestiones activas. Sin colección ni permisos nuevos.
+const refreshIncidents = (() => {
+  const key='gs-incident', btn=document.createElement('button');
+  btn.id=key; btn.type='button'; btn.className='ghost';
+  btn.textContent='Incidencias'; btn.style.cssText='padding:9px 12px;color:#11564e;background:#e3f5f0;border:1px solid #abd6ca;border-radius:12px;cursor:pointer';
+  if(MOBILE && $('cancel75')) $('cancel75').after(btn);
+  else cancelControl.after(btn);
+  const panel=document.createElement('dialog');
+  panel.id=key+'-panel';
+  panel.setAttribute('aria-label','Incidencias activas');
+  panel.innerHTML=`<style>
+#gs-incident-panel{width:min(94vw,780px);max-height:88dvh;box-sizing:border-box;overflow:auto;margin:auto;background:white;color:#183b39;border:none;border-radius:18px;padding:20px;font:15px/1.5 system-ui}
+#gs-incident-panel::backdrop{background:#102e3977}
+#gs-incident-panel header,#gs-incident-panel section{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#gs-incident-panel button,#gs-incident-panel input,#gs-incident-panel select{padding:10px;border-radius:9px;border:1px solid #bed3ce;background:white;color:#164e47;font:inherit;max-width:100%;box-sizing:border-box;cursor:pointer}
+#gs-incident-panel button[data-add]{background:#106358;color:white}
+#gs-incident-panel article{padding:13px 0;border-top:1px solid #dce9e6;overflow-wrap:anywhere}
+#gs-incident-panel p{margin:8px 0 12px}#gs-incident-panel small{color:#45615f}
+</style><header><strong>Incidencias activas</strong><button type="button" data-close>Cerrar</button></header>
+<p>Busca la OF antes de registrarla. Si ya existe, abre su ficha y edita la descripción. Conserva la etiqueta entre corchetes al actualizarla.</p>
+<section><input aria-label="Orden de flete" placeholder="OF de 9 dígitos" inputmode="numeric" maxlength="9" size="14"><select aria-label="Tipo de incidencia"><option>Despacho atrasado</option><option>Presunción de extravío</option><option>Extravío confirmado</option></select><button data-add type="button">Registrar OF</button></section>
+<p role="status"></p><div data-list></div>`;
+  document.body.append(panel);
+  const q=s=>panel.querySelector(s), of=q('input'), status=q('[role=status]'), list=q('[data-list]');
+  const active=()=>ready&&!blocked&&actor;
+  const tag=c=>(c.note||'').match(/\[(Despacho atrasado|Presunción de extravío|Extravío confirmado)\]/i)?.[1];
+  const openCases=()=>cases.filter(c=>c.state<3);
+  function refresh(){
+    if(!active()){panel.close();list.replaceChildren();btn.textContent='Incidencias';return}
+    const all=openCases(), tracked=all.filter(tag);
+    btn.textContent='Incidencias · '+new Set(tracked.map(c=>c.of)).size;
+    if(!panel.open)return;
+    const id=of.value.trim(), rows=id?all.filter(c=>String(c.of).includes(id)):tracked;
+    list.replaceChildren();
+    status.textContent=rows.length?rows.length+' gestiones abiertas':id?'Sin coincidencias activas.':'Sin incidencias activas.';
+    for(const c of rows){
+      const row=document.createElement('article'), head=document.createElement('section'), info=document.createElement('strong'), go=document.createElement('button'), note=document.createElement('p'), meta=document.createElement('small');
+      info.textContent=c.of+' · '+(tag(c)||c.type);go.textContent='Abrir ficha';go.type='button';
+      go.onclick=()=>{if(active()&&openCases().some(x=>x.id===c.id)){panel.close();selectCase(c.id)}};
+      note.textContent=c.note||'Sin descripción';
+      meta.textContent=[c.name,c.ticket?'Ticket '+c.ticket:'Sin ticket'].filter(Boolean).join(' · ');
+      head.append(info,go);row.append(head,meta,note);list.append(row);
+    }
+  }
+  btn.onclick=()=>{if(!active())return;btn.closest('dialog')?.close();of.value='';panel.showModal();refresh();of.focus()};
+  panel.onclose=()=>{list.replaceChildren();of.value='';status.textContent=''};
+  q('[data-close]').onclick=()=>panel.close();of.oninput=refresh;
+  q('[data-add]').onclick=()=>{
+    const id=of.value.trim();
+    if(!active()||saving||finalizing){status.textContent='Espera a que termine la sincronización.';return}
+    if(!/^\d{9}$/.test(id)){status.textContent='Ingresa los 9 dígitos de la OF.';return}
+    if(openCases().some(c=>String(c.of)===id)){refresh();status.textContent='OF activa. Abre la ficha y edita su descripción con ['+q('select').value+'].';return}
+    const label=q('select').value;
+    panel.close();$('new-case').click();
+    if(!$('new-dialog').open)return;
+    $('new-of').value=id;
+    $('new-type').value='Seguimiento de encomienda';
+    if(!$('new-type').value)$('new-type').value='Otro requerimiento';
+    $('new-type').dispatchEvent(new Event('change',{bubbles:true}));
+    $('new-note').value='['+label+'] ';
+    $('new-name').focus();
+  };
+  return refresh;
+})();
+
 // AUDIT2: a successful transition is a server-confirmed transition.
 async function saveCaseAdvance(c,change,complete){
  if(!c||finalizing||!ready||blocked||selected!==c.id)return false;
@@ -112,7 +177,7 @@ const bools=['dls','mail','managed','notified','verified','cancelled','contingen
 function cleanCase(c){const o={};for(const k of fields){if(bools.includes(k))o[k]=c[k]===true;else if(k==='history')o[k]=(c[k]||[]).map(v=>({from:String(v.from||''),to:String(v.to||''),at:Number(v.at),actions:String(v.actions||''),actor:String(v.actor||actor?.username||'')}));else if(['id','state','createdAt'].includes(k))o[k]=Number(c[k]);else o[k]=String(c[k]??(k==='source'?'normal':''));}if(c.noahOmitted===true)o.noahOmitted=true;return o}
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function setStatus(s){syncLabel.textContent=s;}
-function setLocked(s,login=false){clearTimeout(accessTimer);retryAccess.hidden=login;overlay.classList.toggle('gs-entry',login);novaOfficeClear();stopCancellation?.();stopCancellation=null;ready=false;shell.inert=true;shell.style.visibility='hidden';document.querySelectorAll('dialog[open]').forEach(d=>d.close());overlay.hidden=false;$('gs-access-msg').textContent=s;$('gs-login-fields').hidden=!login;}
+function setLocked(s,login=false){clearTimeout(accessTimer);retryAccess.hidden=login;overlay.classList.toggle('gs-entry',login);novaOfficeClear();stopCancellation?.();stopCancellation=null;ready=false;refreshIncidents();shell.inert=true;shell.style.visibility='hidden';document.querySelectorAll('dialog[open]').forEach(d=>d.close());overlay.hidden=false;$('gs-access-msg').textContent=s;$('gs-login-fields').hidden=!login;}
 function saveReason(e){
  if(e.message==='Conflicto de edición')return 'La revisión del expediente cambió. Revisa la versión guardada antes de continuar.';
  if(['OF original ya asociada a otro reemplazo','Reemplazo inválido','Anulación de otro expediente'].includes(e.message))return e.message+'. Revisa ambas órdenes.';
@@ -576,7 +641,7 @@ renderDetail=function(direction){
  box.append(label,note,go);root.querySelector('.bottom-actions')?.before(box);
 };
 
-const novaListBase=renderList;renderList=function(){const result=novaListBase();novaOfficeRefresh();return result;};
+const novaListBase=renderList;renderList=function(){const result=novaListBase();refreshIncidents();novaOfficeRefresh();return result;};
 if(window.GestarkOfficeMotion){const motionDetailBase=renderDetail;renderDetail=function(direction){const result=motionDetailBase(direction);officeMotionRefresh();return result;};window.addEventListener('offline',()=>{officeMotionConfirmed=null;officeMotionRefresh()});}
 (async()=>{try{const [appSDK,a,f]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);A=a;F=f;const {enabled,...cfg}=window.GestarkFirebaseConfig||{};if(!enabled)throw Error('Configuración no disponible');const app=appSDK.getApps()[0]||appSDK.initializeApp(cfg);auth=A.getAuth(app);db=F.getFirestore(app);overlay.querySelector('form').onsubmit=async e=>{e.preventDefault();const button=e.currentTarget.querySelector('[type=submit]');if(button.disabled)return;button.disabled=true;try{$('gs-access-msg').textContent='Comprobando…';await A.setPersistence(auth,A.browserLocalPersistence);await A.signInWithEmailAndPassword(auth,$('gs-email').value.trim(),$('gs-password').value);$('gs-password').value='';}catch{$('gs-access-msg').textContent='No fue posible iniciar sesión. Revisa tus credenciales y la conexión.';}finally{button.disabled=false}};
 A.onAuthStateChanged(auth,async u=>{const token=++epoch;profileUnsub?.();profileUnsub=null;saveErrorOverlay?.remove();saveErrorOverlay=null;flushTask=null;saving=false;finalizing=false;$('stage-root').inert=false;$('stage-root').removeAttribute('aria-busy');novaOfficeClear();unsub?.();unsub=null;actor=null;ready=false;blocked=false;resetTrash();clearTimeout(dirtyTimer);cases=[];known.clear();directory=[];directoryLoading=null;directoryState='idle';predictors.forEach(p=>p.reset());remote=null;closePanel();setLocked(u?'Verificando autorización…':'Inicia sesión con tu cuenta de Gestark.',!u);if(!u)return;watchAccess();try{const snap=await F.getDocFromServer(F.doc(db,'authorized_users',u.uid));const p=snap.data();if(!allowedGestionesProfile(p))throw Error('Cuenta no autorizada');if(token!==epoch)return;actor={uid:u.uid,username:p.username,role:p.role};const identity=actor;$('gs-access-msg').textContent='Cargando gestiones…';
