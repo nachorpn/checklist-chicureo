@@ -6,6 +6,8 @@ if(!P)return;
 const el=(tag,text,cl)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cl)n.className=cl;return n};
 function button(text,fn,cl='ghost'){const b=el('button',text,cl);b.type='button';b.onclick=fn;return b}
 const style=el('style',`
+#list .case .req .gs-noah-tag{display:block;width:fit-content;max-width:100%;padding:3px 7px;border-radius:7px;background:#def4e9;color:#126044;font:650 11px/1.35 system-ui;white-space:normal;overflow-wrap:anywhere}
+html[data-gs-theme=dark] #list .case .req .gs-noah-tag{background:#123a30;color:#9df3ce}
 #gs-prepare-of{width:min(94vw,770px);max-width:none;max-height:92dvh;overflow:auto;padding:clamp(15px,3vw,24px);box-sizing:border-box;background:var(--g-surface,var(--paper,#fff));color:var(--g-ink,var(--ink,#183934))}
 #gs-prepare-of *{box-sizing:border-box;min-width:0}
 #gs-prepare-of .prep-head,#gs-prepare-of .prep-buttons{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -102,10 +104,36 @@ function edit(c){
 modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()});
 modal.addEventListener('cancel',e=>{if(inProgress)e.preventDefault()});
 modal.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault()});
+const requirement=$('requirement-filter');
+if(requirement){
+ const option=new Option('Pendientes de Noah','pending-noah');
+ requirement.add(option,1);
+ const syncFilter=()=>{option.disabled=view==='finished'};
+ const previous=renderList;
+ renderList=function(...args){syncFilter();return previous.apply(this,args)};
+ syncFilter();
+ if(ready)renderList();
+}
 const base=renderDetail;
 renderDetail=function(direction){
  const result=base(direction),c=getCase(),r=$('stage-root');
- if(r)r.querySelector('.gs-prep-access')?.remove();
+ if(r)r.querySelectorAll('.gs-prep-access').forEach(n=>n.remove());
+ const pending=P.pendingNoah(c);
+ if(r&&pending&&ready&&!blocked&&P.isNoah(actor)){
+  const panel=el('div',null,'gs-prep-access'),token=epoch,revision=known.get(String(c.id))?.revision;
+  const of=c.of,number=c.replacement,kind=c.type;
+  panel.append(el('strong',pending+' · Pendiente de Noah'),button('Marcar seguimiento realizado',async()=>{
+   if(finalizing||inProgress||!ready||blocked||!P.isNoah(actor))return;
+   const x=getCase();
+   if(token!==epoch||x?.id!==c.id||x.type!==kind||x.of!==of||x.replacement!==number||revision!==known.get(String(c.id))?.revision||P.pendingNoah(x)!==pending){
+    toast('La ficha cambió. Revisa el expediente.');return;
+   }
+   if(x.history.length>=100){toast('El historial está lleno. No se guardó el seguimiento.');return}
+   await saveCaseAdvance(x,v=>P.acknowledge(v,actor),()=>{renderList();renderDetail();toast('Seguimiento registrado.')});
+  },'action'));
+  r.prepend(panel);
+  return result;
+ }
  if(r&&ready&&!blocked&&actor&&P.isRoute(c)&&(P.routeDone(c)||P.type(c)===2&&!P.isNoah(actor))){
   const box=el('div',null,'gs-prep-access'),done=P.routeDone(c);
   box.append(el('strong',P.routeLabel(c)+(done?' confirmada':'')));
@@ -118,7 +146,7 @@ renderDetail=function(direction){
      toast('La ficha cambió. Revisa el expediente.');return;
     }
     if((x.history||[]).length>=100){toast('El historial está lleno. No se guardó la confirmación.');return}
-    await saveCaseAdvance(x,v=>P.confirmRoute(v,actor,'Gestiones'),v=>{renderDetail();toast(P.routeLabel(v)+' confirmada.')});
+    await saveCaseAdvance(x,v=>P.confirmRoute(v,actor,'Gestiones'),v=>{renderList();renderDetail();toast(P.routeLabel(v)+' confirmada.')});
    },'action'));
   }
   r.prepend(box);
