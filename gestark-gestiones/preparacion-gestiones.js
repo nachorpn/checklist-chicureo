@@ -100,17 +100,29 @@ function edit(c){
  }
  foot.append(button(prior?.ready?'Retirar de Inicio y guardar':'Guardar borrador',()=>void save(false)),button(k===2?'Dejar listo en Inicio':k===0?'Dejar listo para reemplazar':'Dejar listo para modificar',()=>void save(true),'primary'));
  modal.append(status,foot);modal.showModal();
+ window.GestarkAGCH?.suggest({modal,top,c,k,current});
 }
 modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()});
 modal.addEventListener('cancel',e=>{if(inProgress)e.preventDefault()});
 modal.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault()});
+let loadingCompact=false;
+function compact(){
+ if(!ready||blocked||!P.isNoah(actor)||actor.role!=='user'){window.GestarkAGCH?.clear();return}
+ if(window.GestarkAGCH){window.GestarkAGCH.mount();return}
+ if(loadingCompact)return;
+ loadingCompact=true;
+ const script=document.createElement('script');script.src='./agch-compact.js?v=1';
+ script.onload=()=>window.GestarkAGCH?.mount();
+ script.onerror=()=>script.remove(); // Sin reintentos en cada render. La bandeja original sigue disponible.
+ document.head.append(script);
+}
 const requirement=$('requirement-filter');
 if(requirement){
  const option=new Option('Pendientes de Noah','pending-noah');
  requirement.add(option,1);
  const syncFilter=()=>{option.disabled=view==='finished'};
  const previous=renderList;
- renderList=function(...args){syncFilter();return previous.apply(this,args)};
+ renderList=function(...args){syncFilter();compact();const result=previous.apply(this,args);window.GestarkAGCH?.summary();return result};
  syncFilter();
  if(ready)renderList();
 }
@@ -153,7 +165,7 @@ renderDetail=function(direction){
  }else if(can(c)&&r){
   const prep=P.read(c),section=el('div',null,'gs-prep-access'),info=el('div');
   info.append(el('strong',P.isRoute(c)?P.routeLabel(c):P.type(c)===0?'Datos del reemplazo':'Datos para DLS'),el('small',prep?.ready?'Disponible en Inicio':prep?'Borrador de Noah':'Pendiente de preparación'));
-  section.append(info,button(prep?'Editar preparación':'Preparar datos',()=>edit(c),'action'));r.prepend(section);
+  const prepare=button(prep?'Editar preparación':'Preparar datos',()=>edit(c),'action');prepare.dataset.agchPrepare='';section.append(info,prepare);r.prepend(section);
  }
  return result;
 };
