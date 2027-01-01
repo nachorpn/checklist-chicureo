@@ -9,7 +9,7 @@
 #gs-of-tasks .line b{margin-left:auto;font-size:.85rem;background:var(--g-base);padding:2px 9px;border-radius:14px}
 #gs-of-tasks .line svg{width:22px;height:22px;flex:none}
 #gs-of-tasks .block:first-child>.line svg{color:var(--g-warn)}
-#gs-of-tasks .block:last-of-type>.line svg{color:var(--g-blue,#416cae)}
+#gs-of-tasks .block:nth-child(2)>.line svg{color:var(--g-blue,#416cae)}
 #gs-of-tasks .queue:not(.expanded){max-height:min(60dvh,490px);overflow:auto}
 #gs-of-tasks .order{border-top:1px solid var(--g-line);font-size:.92rem;justify-content:space-between;scroll-margin-top:8px}
 #gs-of-tasks .order[aria-expanded=true]{background:var(--g-soft);color:var(--g-accent);font-variant-numeric:tabular-nums}
@@ -70,3 +70,7 @@ dialog.gs-of-camera .manual{background:transparent;color:var(--g-accent);width:1
 #gs37-home #gs-of-tasks .selected-of>button:last-child svg{width:17px;height:17px}
 #gs-of-tasks .selected-of>button:last-child:hover{background:var(--g-surface)}
 #gs-of-tasks .selected-of .order span{padding-right:36px}
+#gs-of-tasks .block:nth-child(3)>.line svg,#gs-of-tasks .route-detail>.task-title{color:var(--g-violet,#774997)}
+#gs-of-tasks .route-detail .payment-grid{background:var(--g-violet-soft,#f5f0fa);align-items:start}
+#gs-of-tasks .route-detail .payment-grid .value{justify-content:flex-start}
+#gs-of-tasks .route-detail .payment-grid .value:last-child span{color:var(--g-violet,#774997)}

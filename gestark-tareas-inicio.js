@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const COL='gestark_gestiones_v1', sdk='https://www.gstatic.com/firebasejs/12.11.0/';
-const titles=['Reemplazar órdenes','Modificar en DLS'];
+const titles=['Reemplazar órdenes','Modificar en DLS','Redestinar órdenes'];
 const P=window.GestarkPreparacionOF;
 if(!P)return;
 function kind(c){const k=P.type(c);return k>=0&&P.read(c)?.ready?k:-1}
@@ -19,7 +19,7 @@ function mount(F,db,user,active){
  const ok=()=>!closed&&active();
  const panels=titles.map((t,i)=>{
   const part=node('div',null,'block'),head=button('',()=>{if(busy)return;mode=mode===i?-1:i;id=null;msg.textContent='';paint()});
-  head.className='line';head.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="'+(i?'#668ccb':'#b88737')+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="'+(i?'M13 3H5v18h14v-8M10 14l1-4 8-8 3 3-8 8zM8 17h8':'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7 8v8m3-8v8m4-8v8m3-8v8')+'"/></svg>';
+  head.className='line';head.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="'+(i?'#668ccb':'#b88737')+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="'+(i===2?'M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 5h9a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h9':i?'M13 3H5v18h14v-8M10 14l1-4 8-8 3 3-8 8zM8 17h8':'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7 8v8m3-8v8m4-8v8m3-8v8')+'"/></svg>';
   const count=node('b','…'),list=node('div',null,'queue');list.id='gs-of-list-'+i;head.setAttribute('aria-controls',list.id);
   head.append(t,count);part.append(head,list);box.append(part);return {head,count,list};
  });
@@ -54,10 +54,16 @@ function mount(F,db,user,active){
  }
  function detail(r,i){
   const c=r.data,el=node('div',null,'detail'),data=P.read(c).data;
+  if(i===2){
+   el.classList.add('route-detail');
+   el.append(node('strong',P.routeLabel(c),'task-title'));
+   grid(el,P.routeFields.slice(0,2),data,[],'payment-grid');
+   if(data.entrega)value(el,'Modalidad de entrega',data.entrega);
+  }
   if(!i)grid(el,[['pago','Modalidad de pago'],['entrega','Entrega'],['servicio','Servicio']],data,['servicio'],'payment-grid');
   const hint=node('small');hint.setAttribute('role','alert');
   const input=node('input');
-  const save=button(i?'Confirmar modificación':'Confirmar reemplazo',()=>confirm(r,i,input.value.trim(),hint,save));
+  const save=button(i===2?P.routeAction(c):i?'Confirmar modificación':'Confirmar reemplazo',()=>confirm(r,i,input.value.trim(),hint,save));
   save.className='save';
   const worker=!P.isNoah(user);
   if(!i&&worker){
@@ -112,6 +118,8 @@ function mount(F,db,user,active){
     }
    }
    if(data.valor||data.documento)grid(section(el,'Declaración'),[['valor','Valor declarado'],['documento','N.º de documento']],data);
+  }else if(i===2){
+   if(data.motivo)value(el,'Motivo',data.motivo,true);
   }else{
    const sec=section(el,'Cambios solicitados');
    if(!data.changes.length)sec.append(node('small','Sin cambios detallados por Noah.'));
@@ -139,7 +147,7 @@ function mount(F,db,user,active){
    for(const r of items){
     const c=r.data,b=button('',()=>{if(busy)return;id=id===r.key?null:r.key;selectedRev=null;msg.textContent='';paint();list.querySelector('[aria-expanded=true]')?.scrollIntoView({block:'start'})});
     b.className='line order';b.setAttribute('aria-expanded',id===r.key);
-    const line=node('span',(id===r.key&&!i?'OF original ':'OF ')+c.of),data=P.read(c).data;const summary=[data.nombre,i?c.type:data.comuna].filter(Boolean).join(' · ');if(summary&&id!==r.key)line.append(node('small',summary));b.append(line);
+    const line=node('span',(id===r.key&&i!==1?'OF original ':'OF ')+c.of),data=P.read(c).data;const summary=(i===2?[P.routeLabel(c),data.destino||data.comuna||data.nombre]:[data.nombre,i?c.type:data.comuna]).filter(Boolean).join(' · ');if(summary&&id!==r.key)line.append(node('small',summary));b.append(line);
     if(r.key===id){
      const header=node('div',null,'selected-of');
      header.append(b,copyButton('OF original',c.of));list.append(header);
@@ -171,19 +179,20 @@ function mount(F,db,user,active){
     const original=own.data(),c={...original.data};
     if(original.revision!==row.revision||kind(c)!==i||c.of!==row.data.of)conflict();
     if(!i&&others.some(s=>s.exists()&&[s.data().data.of,s.data().data.replacement].includes(v)))throw Error('duplicate');
-    if(i)c.dls=true;
+    if(i===2)P.confirmRoute(c,user,'Inicio');
+    else if(i===1)c.dls=true;
     else{
      c.replacement=v;c.newOfConfirmed=true;
      if(c.source==='topdesk')c.result='Estimados,\n\nSe reemplaza la orden de flete '+c.of+' por la orden de flete '+v+'.\n\nFavor su gestión para realizar el reemplazo en bodega.\n\nAgradecido de antemano.';
     }
-    if(Array.isArray(c.history)&&c.history.length<100){
+    if(i!==2&&Array.isArray(c.history)&&c.history.length<100){
      c.history=[...c.history,{from:c.type,to:c.type,at:Date.now(),actor:String(user.username||''),actions:i?'Modificación en DLS confirmada desde Inicio.':'Reemplazo '+c.of+' → '+v+' confirmado desde Inicio.'}];
     }
     tx.update(row.ref,{data:c,revision:original.revision+1,updatedBy:user.uid,updatedAt:F.serverTimestamp()});
    });
-   if(ok()){id=null;rows=rows.filter(x=>x.key!==row.key||x.revision!==row.revision);msg.textContent='OF '+row.data.of+' · '+(i?'Modificación confirmada':'Reemplazo confirmado con OF '+v);paint()}
+   if(ok()){id=null;rows=rows.filter(x=>x.key!==row.key||x.revision!==row.revision);msg.textContent='OF '+row.data.of+' · '+(i===2?P.routeLabel(row.data)+' confirmada':i?'Modificación confirmada':'Reemplazo confirmado con OF '+v);paint()}
   }catch(e){
-   const message=e.message==='duplicate'?'Esa OF ya está registrada.':e.message==='changed'?'La ficha cambió. Revisa los datos actualizados.':'No se pudo confirmar. Revisa la conexión y los permisos en Gestiones.';
+   const message=e.message==='history-full'?'El historial está lleno. No se guardó la confirmación.':e.message==='duplicate'?'Esa OF ya está registrada.':e.message==='changed'?'La ficha cambió. Revisa los datos actualizados.':'No se pudo confirmar. Revisa la conexión y los permisos en Gestiones.';
    if(ok()){hint.textContent=message;if(!hint.isConnected)msg.textContent=message}
   }finally{busy=false;save.disabled=false;if(input)input.disabled=false;if(scan)scan.disabled=false}
  }
