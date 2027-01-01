@@ -3,12 +3,9 @@
 'use strict';
 const COL='gestark_gestiones_v1', sdk='https://www.gstatic.com/firebasejs/12.11.0/';
 const titles=['Reemplazar órdenes','Modificar en DLS'];
-const types=['Modificación de datos','Corregir comuna dentro de Santiago','Sacar a reparto','Traer de Colina'];
-function kind(c){
- if(!c||c.state!==0||c.managed||!/^\d{9}$/.test(c.of))return -1;
- if(c.type==='Reemplazo de orden')return c.newOfConfirmed||c.mail||c.ticketClosed||c.source!=='topdesk'&&c.ticketSaved&&c.replacement?-1:0;
- return c.source!=='topdesk'&&!c.dls&&types.includes(c.type)?1:-1;
-}
+const P=window.GestarkPreparacionOF;
+if(!P)return;
+function kind(c){const k=P.type(c);return k>=0&&P.read(c)?.ready?k:-1}
 const node=(tag,txt,cl)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cl)n.className=cl;return n};
 const button=(label,fn)=>{const b=node('button',label);b.type='button';b.onclick=fn;return b};
 const allowed=u=>u&&['admin','user'].includes(u.role)&&u.accessProfile!=='practicante'&&!u.deniedPermissions?.includes('gestiones');
@@ -32,8 +29,20 @@ function mount(F,db,user,active){
 #gs-of-tasks .order span{flex:1;overflow-wrap:anywhere}
 #gs-of-tasks small{display:block;color:var(--g-muted);font-size:.81rem;font-weight:500;overflow-wrap:anywhere}
 #gs-of-tasks .detail{padding:12px 15px;display:grid;gap:10px;background:var(--g-base);font-size:.91rem}
-#gs-of-tasks .value{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:pre-wrap;overflow-wrap:anywhere}
-#gs-of-tasks .value button{color:var(--g-accent);font-size:.82rem;padding:8px 3px;flex:none}
+#gs-of-tasks .value{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+#gs-of-tasks .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+#gs-of-tasks .full-field{grid-column:1/-1}
+#gs-of-tasks .task-section{display:grid;gap:8px;border-top:1px solid var(--g-line);padding-top:10px}
+#gs-of-tasks .payment-grid .value,#gs-of-tasks .parcel{background:var(--g-surface);border-radius:10px;padding:10px;box-shadow:inset 0 0 0 1px var(--g-line)}
+#gs-of-tasks .payment-grid .value{font-weight:650}
+#gs-of-tasks .parcel{display:grid;gap:8px}
+#gs-of-tasks .dimensions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#gs-of-tasks .parcel-title{font-size:.82rem;color:var(--g-muted)}
+#gs-of-tasks .task-title{font-size:.9rem;font-weight:650}
+#gs-of-tasks .value .empty-value{font-size:.86rem;color:var(--g-muted);font-weight:500}
+#gs-of-tasks .value button{color:var(--g-accent);width:27px;min-height:28px;flex:none;display:grid;place-items:center;border-radius:6px}
+#gs-of-tasks .value button:hover{background:var(--g-surface)}
+#gs-of-tasks .value button svg{width:16px;height:16px}
 #gs-of-tasks input{display:block;width:100%;border:1px solid var(--g-line);padding:12px;border-radius:12px;background:var(--g-surface);font-size:16px;cursor:text;margin-top:5px}
 #gs-of-tasks .save{background:var(--g-primary);color:var(--g-on);border-radius:12px;padding:12px;font-weight:650}
 #gs-of-tasks button:disabled{opacity:.55;cursor:default}
@@ -50,28 +59,59 @@ function mount(F,db,user,active){
   head.append(t,count);part.append(head,list);box.append(part);return {head,count,list};
  });
  box.append(msg);
- function value(parent,key,v){
-  if(!String(v||'').trim())return;
-  const line=node('div',null,'value'),txt=node('div');txt.append(node('small',key),String(v));
-  const cp=button('Copiar',async()=>{try{await navigator.clipboard.writeText(String(v));cp.textContent='Copiado';setTimeout(()=>cp.textContent='Copiar',1300)}catch{msg.textContent='Selecciona el dato y cópialo manualmente.'}});
-  cp.setAttribute('aria-label','Copiar '+key);line.append(txt,cp);parent.append(line);
+ function value(parent,key,v,wide=false){
+  const line=node('div',null,'value'+(wide?' full-field':'')),txt=node('div'),valueText=String(v??'').trim();
+  const display=key==='Valor declarado ($)'&&/^\d{1,14}$/.test(valueText)?Number(valueText).toLocaleString('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}):valueText;
+  txt.append(node('small',key),node('span',display||'—',valueText?'':'empty-value'));line.append(txt);
+  if(valueText){
+   const copyIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+   const cp=button('',async()=>{try{await navigator.clipboard.writeText(valueText);cp.textContent='✓';cp.title='Copiado';setTimeout(()=>{cp.innerHTML=copyIcon;cp.title='Copiar '+key},1300)}catch{msg.textContent='Selecciona el dato y cópialo manualmente.'}});
+   cp.innerHTML=copyIcon;cp.title='Copiar '+key;cp.setAttribute('aria-label','Copiar '+key);line.append(cp);
+  }
+  parent.append(line);
+ }
+ function grid(parent,fields,data,wide=[],cl=''){
+  const g=node('div',null,'field-grid '+cl);
+  for(const [key,label] of fields)value(g,label,data[key],wide.includes(key));
+  parent.append(g);return g;
+ }
+ function section(parent,title){
+  const sec=node('div',null,'task-section');sec.append(node('strong',title,'task-title'));parent.append(sec);return sec;
  }
  function detail(r,i){
-  const c=r.data,el=node('div',null,'detail');
-  value(el,'OF original',c.of);value(el,'Cliente',c.name);value(el,'RUT',c.rut);value(el,'Teléfono',c.phone);
-  value(el,'Destinatario o destino',c.destination);value(el,'Teléfono de destino',c.destinationPhone);
-  const lines=String(c.note||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
-  for(const l of lines){const m=l.match(/^([^:]{1,40}):\s*(.+)$/);value(el,m?m[1]:i?'Cambio solicitado':'Detalle',m?m[2]:l)}
-  if(!lines.length)el.append(node('small','Falta el detalle. Revísalo en Gestiones antes de continuar.'));
+  const c=r.data,el=node('div',null,'detail'),data=P.read(c).data;
+  value(el,'OF original',c.of);
+  if(!i)grid(el,[['pago','Modalidad de pago'],['entrega','Modalidad de entrega']],data,[],'payment-grid');
+  if(!i&&data.servicio)value(el,'Tipo de servicio',data.servicio);
+  grid(section(el,'Destinatario'),P.recipientFields,data,['nombre','direccion']);
+  if(!i){
+   const sec=section(el,'Encomienda');
+   if(data.cantidad)value(sec,'Cantidad de bultos',data.cantidad);
+   if(!data.packages.length)sec.append(node('small','Sin kilos ni medidas registrados.'));
+   for(const [index,p] of data.packages.entries()){
+    const parcel=node('div',null,'parcel');parcel.append(node('strong','Bulto '+(index+1),'parcel-title'));
+    grid(parcel,P.packageFields,p,[],'dimensions');sec.append(parcel);
+   }
+   grid(section(el,'Valor declarado y documento'),P.replacementFields.slice(-2),data);
+  }else{
+   const sec=section(el,'Cambios solicitados');
+   if(!data.changes.length)sec.append(node('small','Sin cambios detallados por Noah.'));
+   for(const [index,ch] of data.changes.entries()){
+    const item=node('div',null,'parcel');if(ch.campo)value(item,'Campo a modificar',ch.campo);
+    grid(item,[['actual','Dato actual'],['nuevo','Dato correcto']],ch);
+    sec.append(item);
+   }
+  }
   const input=node('input'),hint=node('small');hint.setAttribute('role','alert');
   const save=button(i?'Confirmar modificación':'Confirmar reemplazo',()=>confirm(r,i,input.value.trim(),hint,save));
   save.className='save';
   if(!i){
    const label=node('label','Nueva orden');input.placeholder='Escanear o ingresar 9 dígitos';input.inputMode='numeric';input.autocomplete='off';input.value=c.replacement||'';
    input.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
-   input.oninput=()=>{const v=input.value.trim();hint.textContent=v&&(!/^\d{9}$/.test(v)||taken(v))?'Ingresa 9 dígitos de una OF distinta y sin usar.':'';save.disabled=busy||!v||!!hint.textContent||!lines.length};
+   input.oninput=()=>{const v=input.value.trim();hint.textContent=v&&(!/^\d{9}$/.test(v)||taken(v))?'Ingresa 9 dígitos de una OF distinta y sin usar.':'';save.disabled=busy||P.isNoah(user)||!v||!!hint.textContent};
    input.oninput();label.append(input);el.append(label);
-  }else save.disabled=busy||!lines.length;
+  }else save.disabled=busy||P.isNoah(user);
+  if(P.isNoah(user))el.append(node('small','Confirmación a cargo del trabajador.'));
   el.append(hint,save);return el;
  }
  function taken(v){return rows.some(x=>x.data.of===v||x.key!==id&&x.data.replacement===v)}
@@ -85,7 +125,7 @@ function mount(F,db,user,active){
    for(const r of items){
     const c=r.data,b=button('',()=>{if(busy)return;id=id===r.key?null:r.key;selectedRev=null;msg.textContent='';paint();list.querySelector('[aria-expanded=true]')?.scrollIntoView({block:'nearest'})});
     b.className='line order';b.setAttribute('aria-expanded',id===r.key);
-    const line=node('span','OF '+c.of);line.append(node('small',[c.name,i?c.type:c.destination].filter(Boolean).join(' · ')));b.append(line);list.append(b);
+    const line=node('span','OF '+c.of),data=P.read(c).data;const summary=[data.nombre,i?c.type:data.comuna].filter(Boolean).join(' · ');if(summary)line.append(node('small',summary));b.append(line);list.append(b);
     if(r.key===id){list.append(keep&&selectedRev===r.revision?keep:detail(r,i));selectedRev=r.revision}
    }
    if(keep?.contains(focus)&&focus.isConnected)focus.focus({preventScroll:true});
@@ -94,7 +134,7 @@ function mount(F,db,user,active){
  }
  async function confirm(row,i,v,hint,save){
   if(!loaded||!navigator.onLine){hint.textContent='Espera a recuperar la conexión con Gestiones.';return}
-  if(!ok()||busy||id!==row.key||(!i&&(!/^\d{9}$/.test(v)||taken(v))))return;
+  if(!ok()||P.isNoah(user)||busy||id!==row.key||(!i&&(!/^\d{9}$/.test(v)||taken(v))))return;
   busy=true;save.disabled=true;hint.textContent='Guardando…';
   const input=box.querySelector('input');if(input)input.disabled=true;
   try{
@@ -118,6 +158,9 @@ function mount(F,db,user,active){
      c.replacement=v;c.newOfConfirmed=true;
      if(c.source==='topdesk')c.result='Estimados,\n\nSe reemplaza la orden de flete '+c.of+' por la orden de flete '+v+'.\n\nFavor su gestión para realizar el reemplazo en bodega.\n\nAgradecido de antemano.';
     }
+    if(Array.isArray(c.history)&&c.history.length<100){
+     c.history=[...c.history,{from:c.type,to:c.type,at:Date.now(),actor:String(user.username||''),actions:i?'Modificación en DLS confirmada desde Inicio.':'Reemplazo '+c.of+' → '+v+' confirmado desde Inicio.'}];
+    }
     tx.update(row.ref,{data:c,revision:original.revision+1,updatedBy:user.uid,updatedAt:F.serverTimestamp()});
    });
    if(ok()){id=null;rows=rows.filter(x=>x.key!==row.key||x.revision!==row.revision);msg.textContent='OF '+row.data.of+' · '+(i?'Modificación confirmada':'Reemplazo confirmado con OF '+v);paint()}
@@ -129,7 +172,7 @@ function mount(F,db,user,active){
  paint();
  const stop=F.onSnapshot(F.query(F.collection(db,COL),F.where('data.state','==',0)),{includeMetadataChanges:true},s=>{
   if(!ok()||s.metadata.hasPendingWrites)return;
-  if(s.metadata.fromCache){loaded=false;msg.textContent='Esperando conexión con Gestiones.';return}
+  if(s.metadata.fromCache){loaded=false;msg.textContent='Esperando conexión con Gestiones.';for(const p of panels)p.count.textContent='…';return}
   if(!loaded)msg.textContent='';loaded=true;
   rows=s.docs.map(d=>({...d.data(),key:d.id,ref:d.ref})).sort((a,b)=>a.data.createdAt-b.data.createdAt);
   if(id&&!rows.some(x=>x.key===id&&kind(x.data)===mode&&x.revision===selectedRev)){id=null;if(!busy)msg.textContent='La ficha se actualizó en Gestiones. Revisa los pendientes.'}
