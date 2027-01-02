@@ -43,8 +43,21 @@ function type(c){
 const s=v=>typeof v==='string'?v.trim():'';
 const map=(fields,v)=>Object.fromEntries(fields.map(([k])=>[k,s(v?.[k])]));
 const nonempty=o=>Object.values(o).some(Boolean);
+// El RUT general del expediente puede ser del solicitante. Nunca se infiere el remitente.
+function formatSenderRut(input){
+ const raw=s(input).toUpperCase();
+ if(!/^(?:\d{7,8}|\d{1,2}\.\d{3}\.\d{3})\s*-?\s*[0-9K]$/.test(raw))return '';
+ const clean=raw.replace(/[.\s-]/g,''),body=clean.slice(0,-1);
+ if(/^0+$/.test(body))return '';
+ let sum=0;
+ for(let i=0;i<body.length;i++)sum+=Number(body[body.length-1-i])*(2+i%6);
+ const dv='0123456789K'[(11-sum%11)%11];
+ return dv===clean.slice(-1)?body.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+dv:'';
+}
 function normalize(data,kind){
  const fields=map(kind===0?replacementFields:kind===2?[...routeFields,...recipientFields]:recipientFields,data);
+ const sender=formatSenderRut(data?.rutRemitente);
+ if(sender)fields.rutRemitente=sender;
  return {...fields,packages:kind===0&&Array.isArray(data?.packages)?data.packages.map(p=>map(packageFields,p)):[],
   changes:kind===1&&Array.isArray(data?.changes)?data.changes.map(p=>map(changeFields,p)).filter(nonempty):[]};
 }
@@ -65,6 +78,7 @@ function read(c){
 }
 function event(c,data,ready,user,at=Date.now()){
  const k=type(c);if(!isNoah(user)||k<0)throw Error('Preparación no autorizada');
+ if(s(data?.rutRemitente)&&!formatSenderRut(data.rutRemitente))throw Error('RUT del remitente inválido.');
  const v={of:c.of,tipo:c.type,ready:!!ready,data:normalize(data,k)};
  return {from:c.type,to:c.type,at,actor:'AGCH',actions:prefix+JSON.stringify(v)};
 }
@@ -90,5 +104,5 @@ function acknowledge(c,user){
  if(!label||!isNoah(user)||c.history.length>=100)throw Error('changed');
  c.history=[...c.history,{from:c.type,to:c.type,at:Date.now(),actor:user.username,actions:ackText(c,label)}];
 }
-root.GestarkPreparacionOF={pendingNoah,acknowledge,type,isNoah,read,event,isRoute,routeFields,routeLabel,routeAction,routeDone,confirmRoute,normalize,replacementFields,recipientFields,packageFields,changeFields,prefix,isEvent:e=>typeof e?.actions==='string'&&e.actions.startsWith(prefix)};
+root.GestarkPreparacionOF={formatSenderRut,pendingNoah,acknowledge,type,isNoah,read,event,isRoute,routeFields,routeLabel,routeAction,routeDone,confirmRoute,normalize,replacementFields,recipientFields,packageFields,changeFields,prefix,isEvent:e=>typeof e?.actions==='string'&&e.actions.startsWith(prefix)};
 })(typeof window!=='undefined'?window:globalThis);
