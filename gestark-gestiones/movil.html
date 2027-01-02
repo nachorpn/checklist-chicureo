@@ -455,8 +455,8 @@ const mobileBack=(()=>{
 })();
 function renderStats(pending){const bar=$('statbar');bar.hidden=view==='finished';const options=[{name:'Todas',color:'#34495e',tint:'#edf1f5',value:'all',count:pending.length},...states.slice(0,3).map((a,i)=>({...a,value:String(i),count:pending.filter(c=>completedState(c)===i).length}))];bar.innerHTML=options.map(a=>`<button class="stat ${$('filter').value===a.value?'active':''}" style="--status:${a.color};--soft:${a.tint}" data-filter="${a.value}" aria-pressed="${$('filter').value===a.value}"><b>${a.count}</b><span>${a.name}</span></button>`).join('');}
 function renderList(){let pending=cases.filter(c=>c.state<3).length;$('pending-count').textContent=pending;$('finished-count').textContent=cases.length-pending;$('pending').classList.toggle('active',view==='pending');$('finished').classList.toggle('active',view==='finished');$('pending').setAttribute('aria-pressed',view==='pending');$('finished').setAttribute('aria-pressed',view==='finished');$('page-title').textContent=view==='pending'?'Pendientes':'Historial';$('summary').textContent=view==='pending'?'Todas las solicitudes sin finalizar':'Historial de gestiones finalizadas';const foldQuery=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const terms=foldQuery($('query').value).trim().replace(/\b(?:\d[.\s-]?){8}\d\b/g,m=>m.replace(/\D/g,'')).split(/\s+/).filter(Boolean);
- let f=$('filter').value,t=$('requirement-filter')?.value||'all';let rows=cases.filter(c=>(t==='pending-noah'?!!globalThis.GestarkPreparacionOF?.pendingNoah(c):(t==='all'||c.type===t))&&(view==='pending'?c.state<3:c.state===3)&&(!terms.length||((line)=>terms.every(term=>line.includes(term)))(foldQuery([c.of,c.replacement,c.name,c.type,c.note,c.ticket,c.destination].filter(Boolean).join(' '))))); 
+ const exact=globalThis.GestarkAGCH?.exact();const terms=foldQuery(exact?'':$('query').value).trim().replace(/\b(?:\d[.\s-]?){8}\d\b/g,m=>m.replace(/\D/g,'')).split(/\s+/).filter(Boolean);
+ let f=$('filter').value,t=$('requirement-filter')?.value||'all';let rows=cases.filter(c=>(!exact||exact.has(c.of)||exact.has(c.replacement))&&(t==='pending-noah'?!!globalThis.GestarkPreparacionOF?.pendingNoah(c):(t==='all'||c.type===t))&&(view==='pending'?c.state<3:c.state===3)&&(!terms.length||((line)=>terms.every(term=>line.includes(term)))(foldQuery([c.of,c.replacement,c.name,c.type,c.note,c.ticket,c.destination].filter(Boolean).join(' '))))); 
  if(typeof mobileInbox!=='undefined')rows=mobileInbox.applicable(rows);
  renderStats(view==='pending'?rows:[]);
  if(view==='pending'&&f!=='all')rows=rows.filter(c=>String(completedState(c))===f);
@@ -713,4 +713,4 @@ renderList();
  window.addEventListener('online',context);window.addEventListener('offline',context);
 })();
 </script>
-<script src="../gestark-preparacion-of.js?v=20270101e"></script><script src="./preparacion-gestiones.js?v=20270101e"></script></body></html>
+<script src="../gestark-preparacion-of.js?v=20270101e"></script><script src="./preparacion-gestiones.js?v=inbox2"></script></body></html>

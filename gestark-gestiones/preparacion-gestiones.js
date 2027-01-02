@@ -104,13 +104,39 @@ function edit(c){
 modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()});
 modal.addEventListener('cancel',e=>{if(inProgress)e.preventDefault()});
 modal.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault()});
+// Personalización de UI. La autorización permanece en el perfil de servidor y las reglas.
+const inboxBinding='31158e7d0c309efd6668ad80de84944f1c5c105f10838149a164a9a8ed45b057';
+let checkedActor,loadingCompact=false;
+function eligibleInbox(){
+ return ready&&!blocked&&P.isNoah(actor)&&actor.role==='user'&&actor.uid&&
+   typeof auth!=='undefined'&&auth?.currentUser?.uid===actor.uid;
+}
+function compact(){
+ if(!eligibleInbox()){checkedActor=null;window.GestarkAGCH?.clear();return}
+ if(checkedActor===actor)return;
+ window.GestarkAGCH?.clear();
+ const identity=checkedActor=actor,token=epoch;
+ const valid=()=>eligibleInbox()&&identity===actor&&checkedActor===identity&&epoch===token;
+ const mount=()=>{if(valid())window.GestarkAGCH?.mount(valid)};
+ const key='AGCH/inbox/v1/'+auth.app.options.projectId+'/'+identity.uid;
+ globalThis.crypto?.subtle?.digest('SHA-256',new TextEncoder().encode(key)).then(bytes=>{
+  if(!valid()||Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')!==inboxBinding)return;
+  if(window.GestarkAGCH)return mount();
+  if(loadingCompact)return;
+  loadingCompact=true;
+  const script=document.createElement('script');script.src='./agch-compact.js?v=inbox2';
+  script.onload=()=>{loadingCompact=false;if(valid())mount();else{checkedActor=null;compact()}};
+  script.onerror=()=>{loadingCompact=false;script.remove()};
+  document.head.append(script);
+ }).catch(()=>{}); // Conservar la interfaz estándar si no se puede comprobar el vínculo.
+}
 const requirement=$('requirement-filter');
 if(requirement){
  const option=new Option('Pendientes de Noah','pending-noah');
  requirement.add(option,1);
  const syncFilter=()=>{option.disabled=view==='finished'};
  const previous=renderList;
- renderList=function(...args){syncFilter();return previous.apply(this,args)};
+ renderList=function(...args){syncFilter();compact();const result=previous.apply(this,args);window.GestarkAGCH?.summary();return result};
  syncFilter();
  if(ready)renderList();
 }
@@ -153,7 +179,7 @@ renderDetail=function(direction){
  }else if(can(c)&&r){
   const prep=P.read(c),section=el('div',null,'gs-prep-access'),info=el('div');
   info.append(el('strong',P.isRoute(c)?P.routeLabel(c):P.type(c)===0?'Datos del reemplazo':'Datos para DLS'),el('small',prep?.ready?'Disponible en Inicio':prep?'Borrador de Noah':'Pendiente de preparación'));
-  section.append(info,button(prep?'Editar preparación':'Preparar datos',()=>edit(c),'action'));r.prepend(section);
+  const prepare=button(prep?'Editar preparación':'Preparar datos',()=>edit(c),'action');prepare.dataset.agchPrepare='';section.append(info,prepare);r.prepend(section);
  }
  return result;
 };
