@@ -50,6 +50,12 @@ function edit(c){
  };
  function section(title){const s=el('section',null,'prep-section');s.append(el('strong',title));modal.append(s);return s}
  function fields(parent,target,pairs,wide=[]){const g=el('div',null,'prep-grid');for(const f of pairs)g.append(field(target,f,wide.includes(f[0])));parent.append(g)}
+ const sender=field(data,['rutRemitente','RUT del remitente (opcional)'],true);
+ const senderInput=sender.querySelector('input');
+ senderInput.placeholder='Solo si está verificado en la OF original';
+ senderInput.autocapitalize='characters';
+ senderInput.addEventListener('input',()=>senderInput.removeAttribute('aria-invalid'));
+ modal.append(sender);
  if(k===0){
   const sec=section('Pago y entrega'),g=el('div',null,'prep-grid');
   g.append(field(data,P.replacementFields[0],false,false,['Pagado','Por pagar','Crédito']),field(data,P.replacementFields[1],false,false,['Agencia','Domicilio']),field(data,P.replacementFields[2],true));sec.append(g);
@@ -84,6 +90,10 @@ function edit(c){
  async function save(publish){
   if(inProgress||finalizing)return;const x=current();
   if(!x){status.textContent='La ficha cambió. Cierra este formulario y vuelve a abrirla.';return}
+  if(senderInput.value.trim()&&!P.formatSenderRut(senderInput.value)){
+   status.textContent='Revisa el RUT del remitente y su dígito verificador o deja el campo vacío.';
+   senderInput.setAttribute('aria-invalid','true');senderInput.focus();return
+  }
   const clean=P.normalize(data,k);
   // Las filas vacías de bulto no implican medidas ni cantidad conocidas.
   while(clean.packages.length&&Object.values(clean.packages.at(-1)).every(v=>!v))clean.packages.pop();

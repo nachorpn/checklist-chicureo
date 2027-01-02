@@ -74,3 +74,8 @@ dialog.gs-of-camera .manual{background:transparent;color:var(--g-accent);width:1
 #gs-of-tasks .route-detail .payment-grid{background:var(--g-violet-soft,#f5f0fa);align-items:start}
 #gs-of-tasks .route-detail .payment-grid .value{justify-content:flex-start}
 #gs-of-tasks .route-detail .payment-grid .value:last-child span{color:var(--g-violet,#774997)}
+
+#gs-of-tasks .sender-rut{padding:11px 14px;border-radius:11px;background:var(--g-soft,#e2f3eb);border-inline-start:4px solid var(--g-accent,#176047)}
+#gs-of-tasks .sender-rut .value small{color:var(--g-ink);font-weight:650}
+#gs-of-tasks .sender-rut .value span{font-size:1.16rem;font-weight:750;color:var(--g-ink);padding-right:46px}
+#gs-of-tasks .sender-rut .value button{width:44px;height:44px;right:-5px;top:50%;bottom:auto;transform:translateY(-50%)}

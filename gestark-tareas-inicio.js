@@ -54,6 +54,11 @@ function mount(F,db,user,active){
  }
  function detail(r,i){
   const c=r.data,el=node('div',null,'detail'),data=P.read(c).data;
+  if(data.rutRemitente){
+   const sender=node('div',null,'sender-rut');
+   value(sender,'RUT del remitente',data.rutRemitente);
+   el.append(sender);
+  }
   if(i===2){
    el.classList.add('route-detail');
    el.append(node('strong',P.routeLabel(c),'task-title'));

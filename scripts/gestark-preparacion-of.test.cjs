@@ -72,3 +72,19 @@ for(const type of ['Reemplazo de orden','Modificación de datos','Redestinación
  assert(!P.pendingNoah(item));assert.equal(item.state,0);
  if(item.replacement)assert(P.pendingNoah({...item,replacement:'333333333'}));
 }
+for(const type of ['Reemplazo de orden','Modificación de datos','Redestinación','Devolución a origen']){
+ const item={...caseOf(),type,rut:'12345678-5'};
+ const recipient={rut:'12.345.678-5'};
+ item.history.push(P.event(item,recipient,true,noah));
+ assert.equal(P.read(item).data.rutRemitente,undefined);
+ assert.throws(()=>P.event(item,{rutRemitente:'11111111-2'},false,noah));
+ for(const ready of [false,true]){
+  item.history.push(P.event(item,{...recipient,rutRemitente:'111111111'},ready,noah));
+  assert.equal(P.read(item).data.rutRemitente,'11.111.111-1');
+  assert.equal(P.read(item).data.rut,recipient.rut);
+ }
+ item.history.push(P.event(item,{...recipient,rutRemitente:''},true,noah));
+ assert.equal(P.read(item).data.rutRemitente,undefined);
+}
+assert.equal(P.formatSenderRut('6.000.000-k'),'6.000.000-K');
+console.log('RUT remitente independiente y opcional OK');
